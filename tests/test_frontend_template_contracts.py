@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND = Path(__file__).resolve().parents[1] / "app/frontend"
-EXPECTED_FRONTEND_VERSION = "1.6.29"
+EXPECTED_FRONTEND_VERSION = "1.6.30"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
@@ -78,7 +78,7 @@ def test_navigation_and_view_hosts_are_connected():
         "analysis": ("testGroupAnalysisPanel",),
         "playback": ("visualTopologyPlayback", "visualTimeline", "visualDeviceStage"),
         "gantt": ("ganttFrame",),
-        "theory-capacity": ("theoryCapacityChart",),
+        "theory-capacity": ("studyResults", "studyMotion"),
     }.items():
         for element_id in element_ids:
             assert view in page.element(element_id).views, (view, element_id)
@@ -133,14 +133,15 @@ def test_playback_controls_and_photography_are_accessible():
 def test_theory_capacity_exposes_named_inputs_and_result_regions():
     """理论产能的静态宿主与输入可用，数值与请求竞态由 TypeScript 行为测试验证。"""
     page = _Page()
-    for element_id in ("theoryCapacityDevice", "theoryCapacityKind", "theoryCapacityLock",
-                       "theoryCapacityFirstSeconds", "theoryCapacityLastSeconds", "theoryCapacityStepSeconds", "theoryCapacitySlider"):
-        page.named(element_id)
-    for element_id in ("theoryCapacityView", "theoryCapacityApply", "theoryCapacityResults",
-                       "theoryCapacityChart", "theoryCapacityDerivation", "theoryCapacityResources"):
+    page.named("theoryCapacityDevice")
+    for element_id in ("theoryCapacityView", "theoryCapacityApply", "studyResults",
+                       "studyRows", "studyTimingRows", "studyResultAnalysis",
+                       "studyProof", "studyCycle", "studyPlay", "studyMotion"):
         page.element(element_id)
     assert page.element("theoryCapacityNotice").attributes.get("role") == "alert"
-    assert page.element("theoryCapacityResultState").attributes.get("role") == "status"
+    assert page.element("studyResults").attributes.get("aria-live") == "polite"
+    assert page.element("studyMotion").attributes.get("aria-labelledby")
+    assert page.element("studyPlay").attributes.get("aria-controls") == "studyMotion"
 
 
 def test_clean_editor_keeps_configurable_domain_inputs():

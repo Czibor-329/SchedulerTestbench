@@ -19,6 +19,7 @@ from app.backend.company_capacity_baselines import *
 from app.backend.artifacts.repository import *
 from app.backend.artifacts.deadlock_diagnostic import *
 from app.backend.schedule_analysis_service import analyze_schedule_request
+from app.backend.theory_capacity.loadlock_bounds import analyze_device_loadlocks
 from app.backend.theory_capacity_presets import read_theory_capacity_preset
 from app.backend.theory_capacity_service import (
     read_theory_capacity_derivation,
@@ -296,6 +297,17 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "baselines": read_company_capacity_baselines()})
             except Exception as error:  # noqa: BLE001
                 self._send_json({"ok": False, "error": str(error)}, HTTPStatus.BAD_REQUEST)
+            return
+        if path == "/api/theory-capacity/loadlock-study":
+            try:
+                query = parse_qs(parsed_url.query)
+                device_id = (query.get("device") or [""])[0]
+                device = get_workspace_device_overview(device_id)
+                self._send_json({"ok": True, **analyze_device_loadlocks(device["device"])})
+            except ValueError as error:
+                self._send_json({"ok": False, "error": str(error)}, HTTPStatus.BAD_REQUEST)
+            except Exception as error:
+                self._send_json({"ok": False, "error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR)
             return
         if path == "/api/theory-capacity/preset":
             try:

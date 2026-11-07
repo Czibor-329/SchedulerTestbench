@@ -213,3 +213,8 @@ export async function requestTheoryCapacityDerivation(
 export async function requestTheoryCapacityPreset(deviceId: string, values: Record<string, string>) {
   return requestJson(`/api/theory-capacity/preset?${new URLSearchParams({device: deviceId, ...values})}`);
 }
+
+/** 查询设备各 LoadLock 分工的资源上界，仅计锁口取放与切压时间。 */
+export async function requestLoadlockCapacityStudy(deviceId: string) {
+  return requestJson(`/api/theory-capacity/loadlock-study?${new URLSearchParams({device: deviceId})}`);
+}

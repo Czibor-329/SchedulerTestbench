@@ -48,8 +48,8 @@ def paired_loadlock_groups(robots, stations):
     return groups
 
 
-def _device_timing(init):
-    """读取站点与机器人；双腔只转换建图所需计时和逻辑容量。"""
+def read_device_timing(init):
+    """读取站点与机器人；双腔转换为逻辑站点的计时和容量，另返回合并映射。"""
     raw_stations, raw_robots = init['Stations'], init['Robots']
     dual = detect_dual_chamber(raw_stations)
     groups = paired_loadlock_groups(raw_robots, raw_stations) if dual else {}
@@ -151,7 +151,7 @@ def compile_capacity_input(init, update):
     Route 必须由站点和机器人交替组成。非加工中转站的停留时间沿用零秒口径；
     加工配方读取 ProcessRecipes 并加上 MoveType=9 偏移，其他动作偏移明确拒绝。
     """
-    stations, robots, merged = _device_timing(init)
+    stations, robots, merged = read_device_timing(init)
     recipes = {(row['ModuleName'], row['Name']): seconds(row['Time'], 'ProcessRecipes.Time')
                for row in update.get('ProcessRecipes', [])}
     products = []

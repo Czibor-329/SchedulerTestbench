@@ -37,3 +37,4 @@ export {
 } from "./theory_capacity_view";
 
 export {cycleDiagramLayout, cycleEdgeGeometry} from "./theory_capacity_cycle_layout";
+export {createLoadlockCapacityStudy, renderLoadlockStudyRows} from "./loadlock_capacity_study";

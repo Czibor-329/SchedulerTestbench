@@ -1,4 +1,45 @@
-/* 理论产能：spark-admin-v1.0.0.zip / assets/css/main.css 卡片规则及 dashboard.js 图表的局部版面适配。 */
+/* 理论产能文章与保留的周期推导图样式。 */
+body:has(#theoryCapacityView.active) #pageLayout { padding-inline:clamp(12px, 3vw, 48px); }
+.capacity-study { width:100%; min-width:0; max-width:1020px; margin:0 auto; padding:34px 34px 76px; color:#202124; background:#fff; font:18px/1.8 "Microsoft YaHei UI","PingFang SC",sans-serif; }
+.study-hero { padding-bottom:10px; }
+.study-hero h1 { margin:0 0 22px; font-size:clamp(28px, 4vw, 36px); line-height:1.4; text-align:center; }
+.study-hero p,.study-section p { margin:14px 0; font-size:inherit; }
+.capacity-study a { color:#2b4161; text-decoration:underline; text-underline-offset:4px; }
+.study-section { padding-top:26px; scroll-margin-top:80px; }
+.study-section h2 { margin:0 0 14px; color:#191b20; font-size:24px; line-height:1.45; }
+.study-query { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:16px 0; }
+.study-query .compact-select { min-width:190px; }
+.capacity-study .compact-select-trigger { font-size:16px; }
+.study-table-scroll { overflow-x:auto; }
+.study-table { width:100%; border-collapse:collapse; font-size:16px; line-height:1.55; border-top:2px solid #333; border-bottom:2px solid #333; font-variant-numeric:tabular-nums; }
+.study-table caption { padding-bottom:8px; color:inherit; text-align:center; }
+.study-table th,.study-table td { padding:5px 10px; text-align:center; }
+.study-table thead { border-bottom:1px solid #555; }
+.study-table tbody th { font-weight:500; white-space:nowrap; }
+.study-table-scroll + .study-table-scroll { margin-top:24px; }
+.study-steps { max-width:630px; margin-inline:auto; }
+.study-steps th:first-child { text-align:left; white-space:normal; }
+.study-equation { margin:16px 0; text-align:center; font:23px/1.5 "Cambria Math","Times New Roman",serif; }
+.study-inline-equation { font-family:"Cambria Math","Times New Roman",serif; }
+.study-replay { margin:24px auto; max-width:680px; text-align:center; }
+.study-replay svg { display:block; width:100%; height:auto; color:#28364a; }
+.study-motion-path { fill:none; stroke:#b0b7c1; stroke-dasharray:5 6; }
+.study-motion-station { fill:none; stroke:currentColor; stroke-width:1.6; }
+.study-motion-label { text-anchor:middle; font-size:17px; fill:#202124; }
+.study-motion-hand rect { fill:#f2f5fa; stroke:currentColor; stroke-width:1.5; }
+.study-motion-hand circle { fill:none; stroke:#8c9aad; stroke-dasharray:3 3; }
+.study-motion-wafer circle { fill:#e0ebfa; stroke:#35527c; stroke-width:1.5; }
+.study-motion-wafer text { text-anchor:middle; dominant-baseline:central; fill:#1f3554; font:600 14px system-ui,sans-serif; }
+.study-replay figcaption { margin-top:12px; font-size:16px; }
+.study-replay #studyAction { min-height:3.6em; margin:8px 0 4px; }
+.capacity-study .btn { border:1px solid #999; border-radius:2px; box-shadow:none; font-family:inherit; font-size:16px; }
+#theoryCapacityNotice { color:#8b311e; }
+@media(max-width:700px) {
+  .capacity-study { padding:20px 4px 40px; font-size:17px; }
+  .study-section h2 { font-size:22px; }
+  .study-table th,.study-table td { padding-inline:5px; }
+}
+
 #theoryCapacityView .card {
     background-color: var(--card-background);
     border: none;

@@ -7,7 +7,7 @@
  */
 
 // @ts-nocheck
-import { requestTheoryCapacityPreset } from "./api_client";
+import { requestLoadlockCapacityStudy } from "./api_client";
 import { createDraftChoiceDialog, resolveTestDraft } from "./test_draft_navigation";
 import { initializeConsoleShell } from "./console_shell";
 import { initializeConsoleReplayToolbar } from "./console_replay_toolbar";
@@ -32,7 +32,7 @@ import { createResultCardRunQueue } from "./result_card_run_queue";
 import { createResultTable } from "./result_table";
 import { createTestCreationCoordinator } from "./test_creation_coordinator";
 import { createBatchAnalysisContext } from "./batch_analysis_context";
-import { createTheoryCapacityView } from "./theory_capacity_view";
+import { createLoadlockCapacityStudy } from "./loadlock_capacity_study";
 import {
   CJOB_TYPES,
   TASK_MODES,
@@ -2725,6 +2725,7 @@ async function switchTab(name, managementSection = null) {
     closeStepDrawer(); closePJobRoutePicker(false);
     if (name === "schedule") renderAll();
     if (name === "gantt") ensureGanttFrameLoaded();
+    if (name === "theory-capacity") window.scrollTo(0, 0);
     renderWorkspaceControls();
   } catch (error) {
     setWorkspaceStatus(`无法离开测试：${error.message}`, "dirty");
@@ -5954,7 +5955,7 @@ window.addEventListener("pagehide", () => {
 function initializeTheoryCapacityView() {
   const root = document.getElementById("theoryCapacityView");
   if (!root) return;
-  createTheoryCapacityView({
+  createLoadlockCapacityStudy({
     root,
     listDevices: async () => {
       if (!state.workspaceDevices?.length) await loadWorkspaceCatalog();
@@ -5963,7 +5964,7 @@ function initializeTheoryCapacityView() {
         name: String(device.name || "未命名设备"),
       }));
     },
-    requestPreset: (deviceId, values) => requestTheoryCapacityPreset(deviceId, values),
+    requestStudy: requestLoadlockCapacityStudy,
     syncSelect: select => { initializeCompactSelects(); refreshCompactSelect(select); },
   }).initialize();
 }

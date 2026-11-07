@@ -4,7 +4,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// src/api_client.ts
+// app/frontend/src/api_client.ts
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   const result = await response.json();
@@ -70,11 +70,11 @@ async function requestDeadlockDiagnostic(input) {
     fileName: encodedName ? decodeURIComponent(encodedName) : fallbackName || "deadlock-diagnostic.json"
   };
 }
-async function requestTheoryCapacityPreset(deviceId, values4) {
-  return requestJson(`/api/theory-capacity/preset?${new URLSearchParams({ device: deviceId, ...values4 })}`);
+async function requestLoadlockCapacityStudy(deviceId) {
+  return requestJson(`/api/theory-capacity/loadlock-study?${new URLSearchParams({ device: deviceId })}`);
 }
 
-// src/test_draft_navigation.ts
+// app/frontend/src/test_draft_navigation.ts
 async function resolveTestDraft(dirty, choose, save, discard) {
   if (!dirty) return true;
   const choice = await choose();
@@ -99,7 +99,7 @@ function createDraftChoiceDialog(dialog) {
   };
 }
 
-// src/console_shell.ts
+// app/frontend/src/console_shell.ts
 var MOBILE_NAVIGATION_QUERY = "(max-width: 760px)";
 function initializeConsoleShell() {
   const shell = document.querySelector(".shell");
@@ -211,7 +211,7 @@ function initializeConsoleShell() {
   };
 }
 
-// src/console_replay_toolbar.ts
+// app/frontend/src/console_replay_toolbar.ts
 var COMPACT_METRIC_LABELS = ["\u4EA7\u80FD", "\u5E73\u5747\u91CD\u7B97", "\u74F6\u9888\u5229\u7528\u7387", "LoadLock \u6548\u7387"];
 function initializeConsoleReplayToolbar() {
   const shell = document.querySelector(".shell");
@@ -289,7 +289,7 @@ function initializeConsoleReplayToolbar() {
   };
 }
 
-// src/gantt_toolbar.ts
+// app/frontend/src/gantt_toolbar.ts
 var GANTT_TOOLBAR_SLOT_ID = "consoleGanttControls";
 var GANTT_FRAME_ID = "ganttFrame";
 var TOOLBAR_HEIGHT_VARIABLE = "--console-gantt-toolbar-height";
@@ -356,7 +356,7 @@ function initializeConsoleGanttToolbar() {
   };
 }
 
-// src/clean_idle_time.ts
+// app/frontend/src/clean_idle_time.ts
 var DEFAULT_IDLE_TIME_MIN = 0;
 var DEFAULT_IDLE_TIME_MAX = 99999;
 function supportsCleanIdleTime(cleanType) {
@@ -385,7 +385,7 @@ function updateCleanIdleTimeFields(root, cleanType) {
   }
 }
 
-// src/route_editor_logic.ts
+// app/frontend/src/route_editor_logic.ts
 var route_editor_logic_exports = {};
 __export(route_editor_logic_exports, {
   VISIT_SHARED_FIELDS: () => VISIT_SHARED_FIELDS,
@@ -684,7 +684,7 @@ function normalizeStageProcessRecipes(stage, recipeName, normalizeVisit2 = (valu
   return changed;
 }
 
-// src/wafer_dispatch_progress.ts
+// app/frontend/src/wafer_dispatch_progress.ts
 var PICK_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var SWAP_TYPE = 4;
 var DUMMY_MATERIAL_ID_START = 1e5;
@@ -818,7 +818,7 @@ function updateWaferProgressPanel(panel, html) {
   if (scroller) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// src/replay_throughput.ts
+// app/frontend/src/replay_throughput.ts
 var chartSources = /* @__PURE__ */ new WeakMap();
 function completedThroughputCount(points, time) {
   let left = 0;
@@ -868,7 +868,7 @@ function updateReplayThroughput(root, time, redraw) {
   }
 }
 
-// src/analysis_workspace.ts
+// app/frontend/src/analysis_workspace.ts
 var WINDOW_TITLES = { throughput: "\u4EA7\u80FD\u5206\u6790", bottleneck: "\u74F6\u9888\u5206\u6790", residence: "\u9A7B\u7559\u65F6\u95F4\u5206\u6790" };
 var controllers = /* @__PURE__ */ new WeakMap();
 function renderAnalysisPlaceholder(content) {
@@ -1030,7 +1030,7 @@ var AnalysisWorkspaceController = class {
   }
 };
 
-// src/replay_inspector_dock.ts
+// app/frontend/src/replay_inspector_dock.ts
 var mountedDocks = /* @__PURE__ */ new WeakSet();
 function setReplayInspectorExpanded(dock, expanded) {
   dock.querySelectorAll("[data-replay-dock-window]").forEach((window2) => setReplayDockExpanded(window2, expanded));
@@ -1091,7 +1091,7 @@ function mountReplayInspectorDock(dock) {
   });
 }
 
-// src/topology_robot_mechanism.ts
+// app/frontend/src/topology_robot_mechanism.ts
 var REST_REACH = 58;
 var ATR_RETRACTED_REACH = 42;
 var CLAW_SCALE = 0.8;
@@ -1204,7 +1204,7 @@ function robotArmGeometry(reach, index, count, progress, targetSeparation = 0) {
     elbowY: (shoulder + tipY) / 2 + side * reach * bend
   };
 }
-function renderParallelRobotArms(arms, distance, renderWafer, escape4, targetGeometry, occlusions = [], maskPrefix = "robot", mechanism = "articulated", stackedArms = false) {
+function renderParallelRobotArms(arms, distance, renderWafer, escape3, targetGeometry, occlusions = [], maskPrefix = "robot", mechanism = "articulated", stackedArms = false) {
   const waferLayers = [];
   const moving = arms.some((arm) => extensionFraction(arm.progress) > 0);
   const markup = arms.map((arm, index) => {
@@ -1260,7 +1260,7 @@ function renderParallelRobotArms(arms, distance, renderWafer, escape4, targetGeo
     const maskId = `robot-mask-${Array.from(maskPrefix).map((character) => character.codePointAt(0)).join("-")}-${index}`;
     const radians = localAngle * Math.PI / 180;
     const holes = occlusions.map((point) => `<circle cx="${point.x * Math.cos(radians) + point.y * Math.sin(radians)}" cy="${-point.x * Math.sin(radians) + point.y * Math.cos(radians)}" r="${point.radius}" fill="black"/>`).join("");
-    return `<div class="parallel-robot-arm${arm.progress === null ? "" : " is-transferring"}${arm.enabled ? "" : " is-disabled"}" data-arm="${escape4(arm.name)}" style="--robot-reach:${reach.toFixed(2)}px;--robot-arm-local-angle:${localAngle}deg;${hidden ? "visibility:hidden;" : faded ? "opacity:.3;" : ""}">
+    return `<div class="parallel-robot-arm${arm.progress === null ? "" : " is-transferring"}${arm.enabled ? "" : " is-disabled"}" data-arm="${escape3(arm.name)}" style="--robot-reach:${reach.toFixed(2)}px;--robot-arm-local-angle:${localAngle}deg;${hidden ? "visibility:hidden;" : faded ? "opacity:.3;" : ""}">
       <svg class="parallel-robot-arms" overflow="visible" aria-hidden="true">
         <defs><mask id="${maskId}" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="4000" height="4000"><rect x="-2000" y="-2000" width="4000" height="4000" fill="white"/>${holes}</mask></defs>
         <g mask="url(#${maskId})"><path class="parallel-robot-link" d="${linkPath}${wristPath}"/>
@@ -1271,7 +1271,7 @@ function renderParallelRobotArms(arms, distance, renderWafer, escape4, targetGeo
   return `<div class="parallel-robot-mechanism">${markup}${waferLayers.join("")}</div>`;
 }
 
-// src/topology_transfer_projection.ts
+// app/frontend/src/topology_transfer_projection.ts
 function projectTopologyTransfers(snapshot, device) {
   const modules = snapshot.modules.map((module) => ({
     ...module,
@@ -1327,7 +1327,7 @@ function projectTopologyTransfers(snapshot, device) {
   return { modules, animations };
 }
 
-// src/topology_loadlock_doors.ts
+// app/frontend/src/topology_loadlock_doors.ts
 var PREPARE = 6;
 var COMPLETE = 7;
 var TRANSFERS = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -1421,7 +1421,7 @@ function projectLoadLockDoors(moves, device, time, names) {
   return result;
 }
 
-// src/topology_atmosphere_rail.ts
+// app/frontend/src/topology_atmosphere_rail.ts
 var PRE_TRANS_MOVE = 5;
 var RAIL_PREPARATION_FRACTION = 0.25;
 function station(move, field) {
@@ -1449,8 +1449,8 @@ function atmosphereRailMotion(moves, robot, time) {
   return { source: previousTarget, target: previousTarget, progress: 1, preparationFraction: 0 };
 }
 
-// src/topology_robot_slots.ts
-function renderRobotSlotRow(robot, dual, renderSlots, escape4) {
+// app/frontend/src/topology_robot_slots.ts
+function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   const arms = robot.arms ?? configuredRobotArms({ Capacity: robot.capacity });
   const combined = dual && robot.environment === "vacuum";
   const slots = (ids) => ids.map((slot) => ({
@@ -1458,11 +1458,11 @@ function renderRobotSlotRow(robot, dual, renderSlots, escape4) {
     wafer: robot.slotWafers?.[slot] ?? "",
     processed: robot.processedWafers.includes(robot.slotWafers?.[slot] ?? "")
   }));
-  const boards = combined ? `<div class="front-module front-robot-combined"><strong>${escape4(robot.name)}</strong><div class="front-slot-board front-robot-combined-board" style="--front-slot-count:${arms.length}">${arms.map((arm) => `<div class="front-robot-arm-pair" role="group" aria-label="${escape4(arm.name)}">${renderSlots(slots(arm.slots))}</div>`).join("")}</div></div>` : arms.map((arm) => `<div class="front-module"><strong>${escape4(robot.name)}${dual ? "" : ` \xB7 ${escape4(arm.name)}`}</strong><div class="front-slot-board" style="--front-slot-count:${arm.slots.length}" role="group" aria-label="${escape4(robot.name + " " + arm.name)}">${renderSlots(slots(arm.slots))}</div></div>`).join("");
-  return `<div class="front-slot-row front-slot-row-robot" data-robot="${escape4(robot.name)}">${boards}</div>`;
+  const boards = combined ? `<div class="front-module front-robot-combined"><strong>${escape3(robot.name)}</strong><div class="front-slot-board front-robot-combined-board" style="--front-slot-count:${arms.length}">${arms.map((arm) => `<div class="front-robot-arm-pair" role="group" aria-label="${escape3(arm.name)}">${renderSlots(slots(arm.slots))}</div>`).join("")}</div></div>` : arms.map((arm) => `<div class="front-module"><strong>${escape3(robot.name)}${dual ? "" : ` \xB7 ${escape3(arm.name)}`}</strong><div class="front-slot-board" style="--front-slot-count:${arm.slots.length}" role="group" aria-label="${escape3(robot.name + " " + arm.name)}">${renderSlots(slots(arm.slots))}</div></div>`).join("");
+  return `<div class="front-slot-row front-slot-row-robot" data-robot="${escape3(robot.name)}">${boards}</div>`;
 }
 
-// src/gantt_execution_compare.ts
+// app/frontend/src/gantt_execution_compare.ts
 var MOVE_STATE_RUNNING = 0;
 var MOVE_STATE_DONE = 1;
 var MOVE_STATE_ABORTED = 2;
@@ -1611,7 +1611,7 @@ function reconstructExecutionLog(entries) {
   return { records, recomputePoints, warnings, unmatchedExecutions };
 }
 
-// src/replay_log_context.ts
+// app/frontend/src/replay_log_context.ts
 function record(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
@@ -1660,7 +1660,7 @@ function replayLogContext(entries, topology) {
   return { plan, updates, generations };
 }
 
-// src/replay_wafer_destinations.ts
+// app/frontend/src/replay_wafer_destinations.ts
 var PICK_TYPES2 = /* @__PURE__ */ new Set([0, 2]);
 var PLACE_TYPES = /* @__PURE__ */ new Set([1, 3]);
 var SWAP_TYPE2 = 4;
@@ -1862,7 +1862,7 @@ function replayWaferWaitingSeconds(input, wafer, station2) {
   return finishes.length ? Math.max(0, input.snapshot.time - Math.max(...finishes)) : null;
 }
 
-// src/replay_object_inspector.ts
+// app/frontend/src/replay_object_inspector.ts
 var TIME_TOLERANCE3 = 1e-6;
 var PICK_TYPES3 = /* @__PURE__ */ new Set([0, 2]);
 var STATUS_LABELS = {
@@ -2219,7 +2219,7 @@ var ReplayObjectInspectorController = class {
   }
 };
 
-// src/topology_scene_annotations.ts
+// app/frontend/src/topology_scene_annotations.ts
 function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   const ownerDocument = stage.ownerDocument;
   stage.querySelectorAll(".wafer-next-station, .cooler-slot-occupancy, .topology-waiting-indicator").forEach((node) => node.remove());
@@ -2261,7 +2261,7 @@ function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   }
 }
 
-// src/topology_photography.ts
+// app/frontend/src/topology_photography.ts
 var MAX_TOPOLOGY_PHOTOGRAPHS = 20;
 var PICK_MOVE_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var POSITION_CHANGE_MOVE_TYPES = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -2363,8 +2363,8 @@ function waferPositionSignature(snapshot) {
 }
 function photographyFileName(index, time) {
   const sequence = Math.max(1, Math.trunc(finiteNumber2(index, 1)));
-  const seconds3 = Math.max(0, finiteNumber2(time));
-  return `topology-${String(sequence).padStart(PHOTO_SEQUENCE_MINIMUM_DIGITS, "0")}-t${seconds3}s.png`;
+  const seconds2 = Math.max(0, finiteNumber2(time));
+  return `topology-${String(sequence).padStart(PHOTO_SEQUENCE_MINIMUM_DIGITS, "0")}-t${seconds2}s.png`;
 }
 function crc32Table() {
   const table = new Uint32Array(256);
@@ -2464,7 +2464,7 @@ async function createPhotographyArchive(files, signal) {
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
-// src/topology_photography_export.ts
+// app/frontend/src/topology_photography_export.ts
 var TOPOLOGY_PHOTO_WIDTH = 1e3;
 var PHOTO_PIXEL_SCALE = 2;
 var MAX_PHOTOGRAPHY_BYTES = 512 * 1024 * 1024;
@@ -2686,7 +2686,7 @@ function mountTopologyPhotography(root, createSession, pausePlayback, getTimeRan
   };
 }
 
-// src/workspace_visualizer.ts
+// app/frontend/src/workspace_visualizer.ts
 var ALL_ACTION_DIAGNOSTIC_STATUSES = [
   "enabled",
   "physical-blocked",
@@ -5128,10 +5128,10 @@ function renderResidenceMetricChart(samples, kind) {
   const scaleMaximum = maximumSeconds * 1.08;
   const meanHeight = Math.min(meanSeconds / scaleMaximum * plotHeight, plotHeight);
   const bars = samples.map((sample) => {
-    const seconds3 = metric.value(sample);
-    const height = Math.max(seconds3 / scaleMaximum * plotHeight, 2);
+    const seconds2 = metric.value(sample);
+    const height = Math.max(seconds2 / scaleMaximum * plotHeight, 2);
     const wafer = escapeHtml(String(sample.wafer));
-    const duration = formatSeconds2(seconds3);
+    const duration = formatSeconds2(seconds2);
     return `
       <li class="residence-metric-bar-item" role="img" aria-label="\u6676\u5706 ${wafer}\uFF0C${metric.label} ${duration} \u79D2">
         <strong>${duration}</strong>
@@ -6336,7 +6336,7 @@ function createVisualizationWorkspace(root = document) {
   return new VisualizationWorkspace(root);
 }
 
-// src/group_analysis_view.ts
+// app/frontend/src/group_analysis_view.ts
 function escapeHtml2(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -6509,7 +6509,7 @@ function renderTestGroupAnalysis(summary, groupName) {
     </div>`;
 }
 
-// src/result_card_run_queue.ts
+// app/frontend/src/result_card_run_queue.ts
 function createResultCardRunQueue(options) {
   const pendingTestIds = [];
   const queuedOrRunning = /* @__PURE__ */ new Set();
@@ -6560,7 +6560,7 @@ function createResultCardRunQueue(options) {
   };
 }
 
-// src/result_table.ts
+// app/frontend/src/result_table.ts
 var RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50];
 var DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 var MAX_VISIBLE_PAGES = 5;
@@ -6899,7 +6899,7 @@ function createResultTable(container, actions, toolbar) {
   };
 }
 
-// src/test_creation_coordinator.ts
+// app/frontend/src/test_creation_coordinator.ts
 function createTestCreationCoordinator(onPendingChange = () => {
 }) {
   let pending = null;
@@ -6928,7 +6928,7 @@ function createTestCreationCoordinator(onPendingChange = () => {
   };
 }
 
-// src/batch_analysis_context.ts
+// app/frontend/src/batch_analysis_context.ts
 var ANALYSIS_READ_CONCURRENCY = 4;
 function createBatchAnalysisContext(options) {
   const selectedIds = options.selectedTests.map((test) => String(test.id));
@@ -6954,291 +6954,7 @@ function createBatchAnalysisContext(options) {
   return context;
 }
 
-// src/theory_capacity_cycle_layout.ts
-var NODE_WIDTH = 144;
-var NODE_HEIGHT = 52;
-var PADDING = 28;
-var STEP = 176;
-var TRACK_GAP = 18;
-var PORT_MARGIN = 12;
-var ARROW_GAP = 3;
-var MIN_LANE_GAP = 160;
-var MIN_OUTER_BAND = 76;
-var BRIDGE_RADIUS = 5;
-function cycleDiagramLayout(diagram) {
-  const rounds = Math.max(1, ...diagram.events.map((event) => event.round));
-  const columns = Math.max(4, ...Array.from({ length: rounds }, (_, index) => Math.max(...["vacuum", "atmosphere"].map((lane) => diagram.events.filter((event) => event.round === index + 1 && event.lane === lane).length))));
-  const roundWidth = columns * STEP + PADDING;
-  const counters = /* @__PURE__ */ new Map();
-  const nodes = diagram.events.map((event) => {
-    const key = `${event.round}:${event.lane}`, column = counters.get(key) ?? 0;
-    counters.set(key, column + 1);
-    return { ...event, x: PADDING + (event.round - 1) * roundWidth + column * STEP, y: 0 };
-  });
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const bands = /* @__PURE__ */ new Map();
-  const ports = /* @__PURE__ */ new Map();
-  const routes = diagram.edges.map((edge) => {
-    const source = byId.get(edge.source), target = byId.get(edge.target);
-    const direct = source.lane === target.lane && !edge.cycle_shift && target.x > source.x && ["vacuum", "atmosphere"].includes(edge.category);
-    const cross = source.lane !== target.lane;
-    const band = direct ? "direct" : cross ? "middle" : source.lane === "vacuum" ? "top" : "bottom";
-    const sourceSide = direct ? "right" : cross ? source.lane === "vacuum" ? "bottom" : "top" : band === "top" ? "top" : "bottom";
-    const targetSide = direct ? "left" : cross ? target.lane === "vacuum" ? "bottom" : "top" : sourceSide;
-    const interval = [Math.min(source.x, target.x), Math.max(source.x, target.x) + NODE_WIDTH];
-    const tracks = bands.get(band) ?? [];
-    let track = tracks.findIndex((intervals) => intervals.every(([start, end]) => interval[1] + PORT_MARGIN < start || interval[0] > end + PORT_MARGIN));
-    if (track < 0) {
-      track = tracks.length;
-      tracks.push([]);
-    }
-    tracks[track].push(interval);
-    bands.set(band, tracks);
-    const route = { edge, source, target, sourceSide, targetSide, band, track, points: [] };
-    for (const isSource of [true, false]) {
-      const node = isSource ? source : target, side = isSource ? sourceSide : targetSide;
-      const key = `${node.id}:${side}`, entries = ports.get(key) ?? [];
-      entries.push({ route, source: isSource, otherX: isSource ? target.x : source.x });
-      ports.set(key, entries);
-    }
-    return route;
-  });
-  const vacuumY = Math.max(MIN_OUTER_BAND, (bands.get("top")?.length ?? 0) * TRACK_GAP + PADDING + 24);
-  const atmosphereY = vacuumY + NODE_HEIGHT + Math.max(MIN_LANE_GAP, ((bands.get("middle")?.length ?? 0) + 2) * TRACK_GAP);
-  const height = atmosphereY + NODE_HEIGHT + Math.max(MIN_OUTER_BAND, ((bands.get("bottom")?.length ?? 0) + 2) * TRACK_GAP);
-  nodes.forEach((node) => {
-    node.y = node.lane === "vacuum" ? vacuumY : atmosphereY;
-  });
-  for (const entries of ports.values()) entries.sort((a, b) => a.otherX - b.otherX || a.route.edge.id.localeCompare(b.route.edge.id) || Number(a.source) - Number(b.source));
-  const columnPorts = /* @__PURE__ */ new Map();
-  for (const entries of ports.values()) for (const entry of entries) {
-    const side = entry.source ? entry.route.sourceSide : entry.route.targetSide;
-    if (side !== "top" && side !== "bottom") continue;
-    const x = (entry.source ? entry.route.source : entry.route.target).x;
-    const column = columnPorts.get(x) ?? [];
-    column.push(entry);
-    columnPorts.set(x, column);
-  }
-  const port = (route, source) => {
-    const node = source ? route.source : route.target, side = source ? route.sourceSide : route.targetSide;
-    const horizontal = side === "top" || side === "bottom";
-    const entries = horizontal ? columnPorts.get(node.x) : ports.get(`${node.id}:${side}`);
-    const index = entries.findIndex((entry) => entry.route === route && entry.source === source);
-    const ratio = (index + 1) / (entries.length + 1);
-    return horizontal ? { x: node.x + PORT_MARGIN + ratio * (NODE_WIDTH - 2 * PORT_MARGIN), y: node.y + (side === "top" ? -ARROW_GAP : NODE_HEIGHT + ARROW_GAP) } : { x: node.x + (side === "left" ? -ARROW_GAP : NODE_WIDTH + ARROW_GAP), y: node.y + NODE_HEIGHT * ratio };
-  };
-  for (const route of routes) {
-    const source = port(route, true), target = port(route, false);
-    const y = route.band === "top" ? vacuumY - (route.track + 1) * TRACK_GAP - PORT_MARGIN : route.band === "bottom" ? atmosphereY + NODE_HEIGHT + (route.track + 1) * TRACK_GAP + PORT_MARGIN : vacuumY + NODE_HEIGHT + (route.track + 1) * TRACK_GAP + PORT_MARGIN;
-    route.points = route.band === "direct" ? [source, target] : [source, { x: source.x, y }, { x: target.x, y }, target];
-  }
-  return { nodes, rounds, roundWidth, width: rounds * roundWidth + PADDING, height, routes };
-}
-function cycleEdgeGeometry(route, routes) {
-  const points = route.points.map((point) => ({ ...point }));
-  const tip = points[points.length - 1], previous = points[points.length - 2];
-  const dx = tip.x - previous.x, dy = tip.y - previous.y, distance = Math.hypot(dx, dy);
-  const ux = dx / distance, uy = dy / distance;
-  const arrowLength = route.edge.cycle_shift ? 12 : 10, halfWidth = route.edge.cycle_shift ? 5.5 : 4.5;
-  const base = { x: tip.x - ux * arrowLength, y: tip.y - uy * arrowLength };
-  points[points.length - 1] = base;
-  let path = `M${points[0].x},${points[0].y}`;
-  for (let index = 1; index < points.length; index++) {
-    const left = points[index - 1], right = points[index];
-    const crossings = [];
-    if (left.y === right.y) {
-      for (const other of routes) {
-        if (other === route) continue;
-        for (let segment = 1; segment < other.points.length; segment++) {
-          const a = other.points[segment - 1], b = other.points[segment];
-          if (a.x === b.x && a.x > Math.min(left.x, right.x) + 2 * BRIDGE_RADIUS && a.x < Math.max(left.x, right.x) - 2 * BRIDGE_RADIUS && left.y > Math.min(a.y, b.y) && left.y < Math.max(a.y, b.y)) crossings.push(a.x);
-        }
-      }
-      const direction = right.x > left.x ? 1 : -1;
-      const ordered = [...new Set(crossings)].sort((a, b) => direction * (a - b));
-      for (let crossing = 0; crossing < ordered.length; crossing++) {
-        const first = ordered[crossing];
-        let last = first;
-        while (crossing + 1 < ordered.length && Math.abs(ordered[crossing + 1] - last) < 2 * BRIDGE_RADIUS) last = ordered[++crossing];
-        path += ` L${first - direction * BRIDGE_RADIUS},${left.y} Q${(first + last) / 2},${left.y - 2 * BRIDGE_RADIUS} ${last + direction * BRIDGE_RADIUS},${left.y}`;
-      }
-    }
-    path += ` L${right.x},${right.y}`;
-  }
-  const arrow = `${tip.x},${tip.y} ${base.x - uy * halfWidth},${base.y + ux * halfWidth} ${base.x + uy * halfWidth},${base.y - ux * halfWidth}`;
-  const hit = route.points.map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`).join(" ");
-  return { path, arrow, hit };
-}
-
-// src/theory_capacity_cycle_diagram.ts
-var CATEGORIES = {
-  overview: "\u4E3B\u5FAA\u73AF\u4E0E\u9501\u6062\u590D",
-  all: "\u5168\u90E8\u5173\u7CFB",
-  vacuum: "VAC \u987A\u5E8F",
-  atmosphere: "ATM \u987A\u5E8F",
-  lock: "\u9501\u6062\u590D\u4E0E\u4EA4\u63A5",
-  process: "PM \u52A0\u5DE5\u4E0E\u590D\u7528",
-  preparation: "\u5F00\u95E8\u51C6\u5907",
-  handoff: "\u51C6\u65F6\u4EA4\u63A5",
-  port: "LoadPort \u590D\u7528"
-};
-var MAX_DEFAULT_GRAPH_HEIGHT = 560;
-var RELATION_LEGEND = { vacuum: "VAC", atmosphere: "ATM", lock: "\u9501\u6062\u590D", process: "PM \u590D\u7528", preparation: "\u5F00\u95E8", handoff: "\u4EA4\u63A5", port: "LP \u590D\u7528" };
-function escape3(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-}
-function seconds2(value = 0) {
-  return Number(value.toFixed(3)).toString();
-}
-function cycleDiagramEdges(diagram, category = "overview", selected = "") {
-  return diagram.edges.filter((edge) => (category === "all" || (category === "overview" ? ["vacuum", "atmosphere", "lock"].includes(edge.category) : edge.category === category)) && (!selected || edge.source === selected || edge.target === selected));
-}
-function delayFormula(parts) {
-  return parts.map((part, index) => `${part.seconds < 0 ? " \u2212 " : index ? " + " : ""}${seconds2(Math.abs(part.seconds))}`).join("");
-}
-function renderEdgeInspector(diagram, edge, period) {
-  const source = diagram.events.find((event) => event.id === edge.source);
-  const target = diagram.events.find((event) => event.id === edge.target);
-  const elapsed = period === void 0 ? void 0 : target.phase_seconds - source.phase_seconds + edge.cycle_shift * period;
-  return `<div class="cycle-inspector-heading"><div class="cycle-inspector-route"><span><em>\u7B2C ${source.round} \u8F6E</em><strong>${escape3(`${source.lane === "vacuum" ? "VAC" : "ATM"} \u5728 ${source.label}`)}</strong></span><span class="cycle-inspector-arrow" aria-hidden="true">\u2192</span><span><em>\u7B2C ${target.round} \u8F6E${edge.cycle_shift ? ` \xB7 \u8DE8 ${edge.cycle_shift} \u5468\u671F` : ""}</em><strong>${escape3(`${target.lane === "vacuum" ? "VAC" : "ATM"} \u5728 ${target.label}`)}</strong></span></div><span class="cycle-inspector-badge">${escape3(edge.label)}</span></div>
-    <p class="cycle-inspector-reason">${escape3(edge.detail || edge.label)}</p>
-    <div class="cycle-inspector-content"><section class="cycle-delay-evidence" aria-label="\u7B49\u5F85\u65F6\u957F\u6765\u6E90"><h3>\u7B49\u5F85\u65F6\u957F\u6765\u6E90</h3><div class="cycle-delay-parts">${edge.parts.map((part) => `<div class="cycle-delay-part ${part.seconds < 0 ? "deduction" : ""}"><span>${escape3(part.label)}</span><b>${part.seconds < 0 ? "\u2212" : ""}${seconds2(Math.abs(part.seconds))}<span> \u79D2</span></b></div>`).join("") || "\u672A\u63D0\u4F9B\u5206\u9879"}</div><div class="cycle-delay-equation">d = ${edge.parts.length ? `${delayFormula(edge.parts)} = ` : ""}<strong>${seconds2(edge.minimum_delay_seconds)} \u79D2</strong></div></section>
-    <section class="cycle-phase-evidence" aria-label="\u7EA6\u675F\u9A8C\u7B97"><h3>\u7EA6\u675F\u9A8C\u7B97</h3><dl class="cycle-inspector-values"><div><dt>\u6700\u5C0F\u5F00\u59CB\u95F4\u9694 d</dt><dd>${seconds2(edge.minimum_delay_seconds)}<span> \u79D2</span></dd></div><div><dt>\u53EF\u884C\u89E3\u4F59\u91CF</dt><dd>${seconds2(edge.slack_seconds)}<span> \u79D2</span></dd></div></dl><details class="cycle-phase-details"><summary>\u67E5\u770B\u76F8\u4F4D\u4EE3\u5165\u9A8C\u7B97</summary><div class="cycle-phase-formula">x\u76EE\u6807 \u2212 x\u6765\u6E90 + \u03BBT \u2265 d${elapsed === void 0 ? "" : `<br>${seconds2(target.phase_seconds)} \u2212 ${seconds2(source.phase_seconds)} + ${edge.cycle_shift} \xD7 ${seconds2(period)} = ${seconds2(elapsed)} \u2265 ${seconds2(edge.minimum_delay_seconds)} \u79D2<br>\u4F59\u91CF = ${seconds2(elapsed)} \u2212 ${seconds2(edge.minimum_delay_seconds)} = ${seconds2(edge.slack_seconds)} \u79D2`}</div></details></section></div>`;
-}
-function renderCycleDiagram(diagram, category = "all", selected = "", selectedEdge = "", period) {
-  const layout = cycleDiagramLayout(diagram);
-  const nodes = new Map(layout.nodes.map((node) => [node.id, node]));
-  const edges = cycleDiagramEdges(diagram, category);
-  const activeEdge = edges.find((edge) => edge.id === selectedEdge);
-  const paths = edges.map((edge) => {
-    const related = selected && (edge.source === selected || edge.target === selected);
-    const source = nodes.get(edge.source), target = nodes.get(edge.target);
-    const route = layout.routes.find((route2) => route2.edge.id === edge.id);
-    const geometry = cycleEdgeGeometry(route, layout.routes);
-    return `<g class="cycle-relationship ${edge.id === selectedEdge || related ? "selected" : ""} ${activeEdge && edge.id !== selectedEdge || selected && !related ? "muted" : ""}" data-cycle-edge="${escape3(edge.id)}" role="button" tabindex="0" aria-pressed="${edge.id === selectedEdge}" aria-label="${escape3(source.label)} \u2192 ${escape3(target.label)}\uFF0C${escape3(edge.label)}\uFF0C\u81F3\u5C11 ${seconds2(edge.minimum_delay_seconds)} \u79D2"><path class="cycle-edge-hit" d="${geometry.hit}"/><path class="cycle-edge-clearance" d="${geometry.path}"/><path class="cycle-edge cycle-edge-${escape3(edge.category)} ${edge.cycle_shift ? "cycle-edge-next" : "cycle-edge-current"}" d="${geometry.path}"><title>${escape3(edge.detail)}\uFF1B${escape3(edge.label)} \u2265 ${seconds2(edge.minimum_delay_seconds)} \u79D2\uFF1B\u8DE8 ${edge.cycle_shift} \u5468\u671F</title></path><polygon class="cycle-arrow cycle-edge-${escape3(edge.category)}" points="${geometry.arrow}"/></g>`;
-  }).join("");
-  const boxes = layout.nodes.map((node) => `<g role="button" tabindex="0" data-cycle-node="${escape3(node.id)}" aria-label="\u7B2C ${node.round} \u8F6E ${escape3(`${node.lane === "vacuum" ? "VAC" : "ATM"} \u5728 ${node.label}`)}\uFF0C\u67E5\u770B\u5173\u8054\u7EA6\u675F" aria-pressed="${node.id === selected}" class="cycle-node ${node.lane} ${node.id === selected ? "selected" : ""} ${activeEdge ? [activeEdge.source, activeEdge.target].includes(node.id) ? "connected" : "muted" : ""}">
-    <rect x="${node.x}" y="${node.y}" width="${NODE_WIDTH}" height="${NODE_HEIGHT}" rx="7"/>
-    <text x="${node.x + NODE_WIDTH / 2}" y="${node.y + 22}" text-anchor="middle">${escape3(`${node.lane === "vacuum" ? "VAC" : "ATM"} \u5728 ${node.label}`)}</text>
-    <text class="cycle-node-time" x="${node.x + NODE_WIDTH / 2}" y="${node.y + 40}" text-anchor="middle">\u52A8\u4F5C ${seconds2(node.body_seconds)} s</text></g>`).join("");
-  const roundLabels = Array.from({ length: layout.rounds }, (_, index) => `<text class="cycle-round" x="${PADDING + index * layout.roundWidth}" y="24">\u7B2C ${index + 1} \u8F6E</text>`).join("");
-  return `<div class="cycle-toolbar"><h2 class="card-title">\u5FAA\u73AF\u7EA6\u675F\u56FE</h2><select data-cycle-category data-compact-label="\u5173\u7CFB\u7C7B\u578B" aria-label="\u5FAA\u73AF\u56FE\u5173\u7CFB\u7C7B\u578B">${Object.entries(CATEGORIES).map(([value, label]) => `<option value="${value}" ${value === category ? "selected" : ""}>${label}</option>`).join("")}</select><div class="cycle-zoom-controls" role="group" aria-label="\u753B\u5E03\u7F29\u653E"><button type="button" data-cycle-zoom="out" aria-label="\u7F29\u5C0F\u5FAA\u73AF\u56FE">\u2212</button><output data-cycle-scale>100%</output><button type="button" data-cycle-zoom="in" aria-label="\u653E\u5927\u5FAA\u73AF\u56FE">+</button><button type="button" data-cycle-reset>\u91CD\u7F6E\u89C6\u56FE</button></div><span>${layout.rounds} \u8F6E \xB7 ${edges.length} \u6761\u5173\u7CFB</span></div>
-
-    <div class="cycle-legend" aria-label="\u5173\u7CFB\u989C\u8272\u4E0E\u8DE8\u671F\u7EBF\u5BBD\u56FE\u4F8B">${Object.entries(RELATION_LEGEND).map(([key, label]) => `<span><i class="cycle-key-${key}" aria-hidden="true"></i>${label}</span>`).join("")}<span class="cycle-period-key"><i aria-hidden="true"></i>\u672C\u5468\u671F</span><span class="cycle-period-key next"><i aria-hidden="true"></i>\u4E0B\u4E00\u5468\u671F</span></div>
-    <div class="cycle-workspace"><div class="cycle-scroll" tabindex="0" role="region" aria-label="\u5FAA\u73AF\u7EA6\u675F\u56FE"><svg viewBox="0 0 ${layout.width} ${layout.height}" style="width:100%;height:auto;max-width:${Math.min(layout.width, layout.width * MAX_DEFAULT_GRAPH_HEIGHT / layout.height)}px" role="group" aria-label="\u5B8C\u6574\u76F8\u4F4D\u5468\u671F\u7684\u52A8\u4F5C\u4EA4\u4E92\u56FE">${roundLabels}${paths}${boxes}</svg></div>
-    <div class="cycle-inspector" aria-live="polite">${activeEdge ? renderEdgeInspector(diagram, activeEdge, period) : '<div class="cycle-inspector-empty">\u9009\u62E9\u8FDE\u7EBF\u67E5\u770B\u8BA1\u7B97\u4F9D\u636E</div>'}</div></div>
-    `;
-}
-function mountCycleDiagram(container, diagram, period, syncSelect) {
-  const simulation = container.parentElement?.querySelector(".theory-simulation-control");
-  container.hidden = !diagram;
-  if (!diagram) {
-    if (simulation) container.before(simulation);
-    container.innerHTML = "";
-    return;
-  }
-  let category = "all", selected = "", selectedEdge = "", zoom = 1;
-  const MIN_ZOOM = 0.25, MAX_ZOOM = 2, ZOOM_STEP = 1.25;
-  const layout = cycleDiagramLayout(diagram);
-  let panX = 0, panY = 0;
-  const applyZoom = () => {
-    const svg = container.querySelector(".cycle-scroll svg");
-    if (svg) svg.setAttribute("viewBox", `${panX + layout.width * (1 - 1 / zoom) / 2} ${panY + layout.height * (1 - 1 / zoom) / 2} ${layout.width / zoom} ${layout.height / zoom}`);
-    const output = container.querySelector("[data-cycle-scale]");
-    if (output) output.textContent = `${Math.round(zoom * 100)}%`;
-  };
-  const render = () => {
-    const previous = container.querySelector(".cycle-scroll");
-    const left = previous?.scrollLeft ?? 0, top = previous?.scrollTop ?? 0;
-    container.innerHTML = renderCycleDiagram(diagram, category, selected, selectedEdge, period);
-    if (simulation) container.querySelector(".cycle-toolbar")?.append(simulation);
-    const select = container.querySelector("[data-cycle-category]");
-    if (select) syncSelect?.(select);
-    applyZoom();
-    const viewport = container.querySelector(".cycle-scroll");
-    viewport.scrollLeft = left;
-    viewport.scrollTop = top;
-  };
-  container.onchange = (event) => {
-    const target = event.target;
-    if (target.matches("[data-cycle-category]")) {
-      category = target.value;
-      selected = "";
-      selectedEdge = "";
-      render();
-      container.querySelector(".compact-select-trigger, select")?.focus();
-    }
-  };
-  container.onclick = (event) => {
-    const target = event.target.closest("[data-cycle-node], [data-cycle-edge], [data-cycle-reset], [data-cycle-zoom]");
-    if (!target) return;
-    const zoomAction = target.dataset.cycleZoom;
-    if (zoomAction) {
-      zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * (zoomAction === "in" ? ZOOM_STEP : 1 / ZOOM_STEP)));
-      applyZoom();
-      return;
-    }
-    const node = target.dataset.cycleNode, edge = target.dataset.cycleEdge;
-    if (node !== void 0) {
-      selected = selected === node ? "" : node;
-      selectedEdge = "";
-    } else if (edge !== void 0) {
-      selectedEdge = selectedEdge === edge ? "" : edge;
-      selected = "";
-    } else {
-      selected = "";
-      selectedEdge = "";
-      category = "all";
-      zoom = 1;
-      panX = 0;
-      panY = 0;
-    }
-    const attribute = node !== void 0 ? "data-cycle-node" : edge !== void 0 ? "data-cycle-edge" : "data-cycle-reset";
-    const value = target.getAttribute(attribute);
-    render();
-    Array.from(container.querySelectorAll(`[${attribute}]`)).find((element) => element.getAttribute(attribute) === value)?.focus({ preventScroll: true });
-  };
-  container.onkeydown = (event) => {
-    if (event.key === "Escape") {
-      selected = "";
-      selectedEdge = "";
-      render();
-      container.querySelector("[data-cycle-reset]")?.focus({ preventScroll: true });
-    }
-    if ((event.key === "Enter" || event.key === " ") && event.target.matches("g[data-cycle-node], g[data-cycle-edge]")) {
-      event.preventDefault();
-      event.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    }
-  };
-  let drag;
-  container.onpointerdown = (event) => {
-    const target = event.target;
-    const viewport = target.closest(".cycle-scroll");
-    if (event.button !== 0 || !viewport || target.closest("[data-cycle-node], [data-cycle-edge]")) return;
-    drag = { x: event.clientX, y: event.clientY, left: panX, top: panY, viewport };
-    viewport.setPointerCapture(event.pointerId);
-  };
-  container.onpointermove = (event) => {
-    if (!drag) return;
-    const ratio = layout.width / drag.viewport.querySelector("svg").getBoundingClientRect().width / zoom;
-    panX = drag.left + (drag.x - event.clientX) * ratio;
-    panY = drag.top + (drag.y - event.clientY) * ratio;
-    applyZoom();
-  };
-  container.onpointerup = container.onpointercancel = () => {
-    drag = void 0;
-  };
-  render();
-}
-function renderCompactDerivation(entry) {
-  const facts = entry.facts, period = entry.period_seconds, floor = entry.resource_period_lower_bound_seconds;
-  return `<p class="theory-calculation-inputs">${escape3(entry.route_name)} \xB7 \u52A0\u5DE5 ${seconds2(entry.process_seconds?.[0])} \u79D2 \xB7 \u7CBE\u7B80\u5468\u671F\u6838</p>
-    <div class="theory-formula-step"><span class="theory-step-number">1</span><div><h3>\u8D44\u6E90\u8D1F\u8377\u4E0B\u754C</h3><p>${facts.rounds_per_cycle} \u8F6E\u7EC4\u6210\u5B8C\u6574\u5468\u671F\uFF0C\u4EA7\u51FA q = ${facts.units_per_cycle} \u7247\u3002</p><div class="theory-formula-equation">T\u8D44\u6E90 = max(W\u1D63) = ${seconds2(floor)} \u79D2</div></div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">2</span><div><h3>\u52A0\u5165\u4EA4\u63A5\u7EA6\u675F\uFF0C\u6C42\u6700\u77ED\u53EF\u884C\u5468\u671F</h3><p>\u5BF9\u8BD5\u63A2\u5468\u671F T \u68C0\u67E5\u5168\u90E8 ${entry.cycle_diagram.edges.length} \u6761\u52A8\u4F5C\u7EA6\u675F\u53CA\u8D44\u6E90\u4E0B\u754C\uFF0C\u4E8C\u5206\u6536\u655B\u5230\u6700\u5C0F\u53EF\u884C\u503C\u3002\u56FE\u4E2D\u53EF\u67E5\u770B\u6BCF\u6761\u7EA6\u675F\u548C\u4E00\u7EC4\u53EF\u884C\u76F8\u4F4D\u3002</p><div class="theory-formula-equation">x\u76EE\u6807 \u2212 x\u6765\u6E90 + \u03BBT \u2265 d<br>T\u76F8\u4F4D = ${seconds2(period)} \u79D2</div><p>\u5468\u671F\u6BD4\u8D44\u6E90\u4E0B\u754C\u591A ${seconds2(Math.max(0, period - floor))} \u79D2\uFF1B\u8FD9\u4E2A\u5DEE\u4E0D\u662F\u5404\u52A8\u4F5C\u7B49\u5F85\u65F6\u95F4\u4E4B\u548C\u3002</p></div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">3</span><div><h3>\u6362\u7B97\u4EA7\u80FD</h3><div class="theory-formula-equation">\u4E00\u6B21\u4EA4\u66FF = ${seconds2(period)} \xF7 ${facts.rounds_per_cycle} = ${seconds2(period / facts.rounds_per_cycle)} \u79D2<br>\u5E73\u5747\u7247\u95F4\u9694 = T\u76F8\u4F4D \xF7 q = ${seconds2(entry.seconds_per_unit)} \u79D2 / \u7247<br>\u4EA7\u80FD = 3600 \xD7 ${facts.units_per_cycle} \xF7 ${seconds2(period)} = ${seconds2(entry.physical_wafers_per_hour)} \u7247 / \u5C0F\u65F6</div></div></div>`;
-}
-
-// src/theory_capacity_view.ts
+// app/frontend/src/theory_capacity_view.ts
 function formatCapacity(value, digits = 2) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "\u2014";
   return value.toFixed(digits);
@@ -7250,442 +6966,254 @@ function formatSeconds3(value, digits = 2) {
 function escapeHtml3(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-function processSecondsAtPosition(clientX, left, width, first, last) {
-  if (width <= 0 || last <= first) return first;
-  const fraction = Math.max(0, Math.min(1, (clientX - left) / width));
-  return Math.round((first + fraction * (last - first)) * 10) / 10;
-}
-function renderTeachingDerivation(entry, name) {
-  if (entry.model_name === "compact-period" && entry.cycle_diagram) return renderCompactDerivation(entry);
-  if (entry.model_kind === "cycle-batch") return renderBatchDerivation(entry);
-  if (entry.model_kind === "cycle-periodic") return renderPeriodicDerivation(entry);
-  const facts = entry.facts;
-  const units = facts?.units_per_cycle ?? 0;
-  const period = entry.period_seconds ?? 0;
-  const rounds = facts?.rounds_per_cycle || 1;
-  const chain = entry.critical_chain ?? [];
-  const delay = chain.reduce((sum, edge) => sum + edge.minimum_delay_seconds, 0);
-  const shift = chain.reduce((sum, edge) => sum + edge.cycle_shift, 0);
-  const floor = entry.resource_period_lower_bound_seconds ?? 0;
-  const loads = Object.entries(entry.resource_work_seconds ?? {});
-  const services = entry.services ?? [];
-  const atmosphereStages = {
-    "atm-receive": { label: "\u6536\u6210\u54C1\u5E76\u56DE\u7A0B", seconds: 0 },
-    "atm-home": { label: "\u56DE\u76D2", seconds: 0 },
-    "atm-raw": { label: "\u53D6\u751F\u7247\u5E76\u9001\u9501", seconds: 0 },
-    "atm-feed": { label: "\u8865\u7247\u5E76\u8F6C\u4F4D", seconds: 0 }
+
+// app/frontend/src/loadlock_cycle_animation.ts
+var HOME = [320, 178];
+var LOCK_ONE = [115, 224];
+var LOCK_TWO = [525, 224];
+var PM_ONE = [320, 54];
+var HAND_OFFSET = 18;
+var MOVE_MS = 950;
+var TRANSFER_MS = 650;
+var WAIT_MS = 650;
+var INITIAL = "\u673A\u68B0\u624B\u5E26\u7740\u6210\u54C1 2\uFF0C\u51C6\u5907\u5230\u9501 1 \u6362\u7247\u3002";
+function cycleSteps() {
+  const handSlot = ([x, y], slot2) => [x + (slot2 === 0 ? -HAND_OFFSET : HAND_OFFSET), y];
+  let hand = HOME;
+  let pose = { hand, w1: PM_ONE, w2: handSlot(hand, 0), w3: LOCK_ONE, w4: LOCK_TWO };
+  const steps = [{ at: 0, pose, action: INITIAL }];
+  const add = (ms, action, positions = {}) => {
+    pose = { ...pose, ...positions };
+    steps.push({ at: steps.at(-1).at + ms, pose, action });
   };
-  for (const edge of entry.edges ?? []) {
-    if (!edge.source.startsWith("ATM_") || !edge.target.startsWith("ATM_")) continue;
-    const stage = atmosphereStages[edge.label.split(":")[0]];
-    if (stage) stage.seconds += edge.minimum_delay_seconds;
+  const exchanges = [
+    { name: "\u9501 1", station: LOCK_ONE, dock: [190, 224], pick: 3, put: 2, job: "\u628A\u6210\u54C1\u9001\u56DE\u771F\u7A7A\u9501" },
+    { name: "PM1", station: PM_ONE, dock: [320, 124], pick: 1, put: 3, job: "\u7ED9\u52A0\u5DE5\u8154\u6362\u7247" },
+    { name: "\u9501 2", station: LOCK_TWO, dock: [450, 224], pick: 4, put: 1, job: "\u628A\u6210\u54C1\u9001\u56DE\u771F\u7A7A\u9501" },
+    { name: "PM1", station: PM_ONE, dock: [320, 124], pick: 3, put: 4, job: "\u7ED9\u52A0\u5DE5\u8154\u6362\u7247" }
+  ];
+  let slot = 0;
+  for (const item of exchanges) {
+    const { name, station: station2, dock, pick, put, job } = item;
+    const atChamber = name === "PM1";
+    hand = dock;
+    add(MOVE_MS, `\u524D\u5F80 ${name}\uFF0C${job}\u3002`, { hand, [`w${put}`]: handSlot(hand, slot) });
+    const pickAction = atChamber ? `\u4ECE PM1 \u53D6\u51FA\u6210\u54C1 ${pick}\uFF0C\u817E\u51FA\u52A0\u5DE5\u4F4D\u7F6E\u3002` : `\u4ECE${name}\u53D6\u51FA\u751F\u7247 ${pick}\uFF0C\u817E\u51FA\u4F4D\u7F6E\u63A5\u6210\u54C1\u3002`;
+    const placeAction = atChamber ? `\u628A\u751F\u7247 ${put} \u653E\u5165 PM1\uFF0C\u5F00\u59CB\u52A0\u5DE5\u3002` : `\u628A\u6210\u54C1 ${put} \u653E\u5165${name}\uFF0C\u7559\u7ED9\u5927\u6C14\u4FA7\u53D6\u8D70\u3002`;
+    add(TRANSFER_MS, pickAction, { [`w${pick}`]: handSlot(hand, 1 - slot) });
+    add(TRANSFER_MS, placeAction, { [`w${put}`]: station2 });
+    slot = 1 - slot;
+    if (put === 3) add(WAIT_MS, "\u6676\u5706 3 \u7559\u5728 PM1 \u52A0\u5DE5\uFF0C\u673A\u68B0\u624B\u4E0B\u4E00\u8F6E\u53BB\u9501 2 \u6362\u7247\u3002");
   }
-  const atmosphereTotal = Object.values(atmosphereStages).reduce((sum, stage) => sum + stage.seconds, 0);
-  const atmosphereDetails = atmosphereTotal > 0 ? `<p>ATM\uFF1A${Object.values(atmosphereStages).map((stage) => `${stage.label} ${formatSeconds3(stage.seconds)}`).join(" + ")} = ${formatSeconds3(atmosphereTotal)} \u79D2</p>` : "";
-  const processServices = services.filter((service) => service.key.startsWith("process-cycle:"));
-  const chamberDetails = processServices.map((service) => {
-    const load = entry.resource_work_seconds?.[`\u52A0\u5DE5\u8154 ${service.station}`];
-    if (load == null || service.seconds <= 0) return "";
-    return `<p>${escapeHtml3(service.station)}\uFF1A${formatCapacity(load / service.seconds)} \u6B21 \xD7 (${service.parts.map((part) => `${escapeHtml3(part.label)} ${formatSeconds3(part.seconds)}`).join(" + ")}) = ${formatSeconds3(load)} \u79D2</p>`;
-  }).join("");
-  const serviceDetails = `<details class="theory-timing-details"><summary>\u67E5\u770B\u53D6\u653E\u3001\u5F00\u5173\u95E8\u3001\u8F6C\u4F4D\u4E0E\u5207\u538B\u7684\u65F6\u95F4\u4EE3\u5165</summary>${services.map((service) => `<p>${escapeHtml3(service.detail || service.key)}\uFF1A${service.parts.map((part) => `${escapeHtml3(part.label)} ${formatSeconds3(part.seconds)}`).join(" + ")} = ${formatSeconds3(service.seconds)} \u79D2</p>`).join("")}</details>`;
-  return `<p class="theory-calculation-inputs">${escapeHtml3(name)} \xB7 \u52A0\u5DE5\u65F6\u95F4 ${formatSeconds3(entry.process_seconds?.[0])} \u79D2 \xB7 \u65E0\u6E05\u6D01\u7A33\u6001\u6A21\u578B</p>
-    <div class="theory-formula-step"><span class="theory-step-number">1</span><div><h3>\u786E\u5B9A\u91CD\u590D\u5468\u671F</h3><div class="theory-formula-equation">\u4E00\u6B21\u5927\u6C14\u624B\u4EA4\u66FF\u4EA7\u51FA ${facts?.physical_members_per_unit ?? "\u2014"} \u7247\uFF1B${rounds} \u6B21\u4EA4\u66FF\u7EC4\u6210\u76F8\u4F4D\u5468\u671F</div><p>\u9501\u4E0E\u52A0\u5DE5\u8154\u7684\u8F6E\u8F6C\u76F8\u4F4D\u540C\u65F6\u590D\u4F4D\uFF0C\u624D\u6784\u6210\u5B8C\u6574\u5468\u671F\u3002</p></div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">2</span><div><h3>\u8BA1\u7B97\u5468\u671F\u4E0B\u754C</h3>${atmosphereDetails}${chamberDetails}<details class="theory-timing-details"><summary>\u5404\u8D44\u6E90\u6BCF\u76F8\u4F4D\u5468\u671F\u7684\u5DE5\u4F5C\u91CF</summary><table class="theory-timing-table"><tbody>${loads.map(([resource, seconds3]) => `<tr><th>${escapeHtml3(resource)}</th><td>${formatSeconds3(seconds3)} \u79D2</td></tr>`).join("")}</tbody></table></details><div class="theory-formula-equation">T\u8D44\u6E90 = max(W\u1D63) = ${formatSeconds3(floor)} \u79D2<br>T\u7B49\u5F85 = \u03A3d \xF7 \u03A3\u03BB = ${formatSeconds3(delay)} \xF7 ${shift} = ${shift > 0 ? formatSeconds3(delay / shift) : "\u2014"} \u79D2</div><details class="theory-timing-details"><summary>\u5173\u952E\u7B49\u5F85\u94FE\uFF1A${escapeHtml3(entry.limiting_label || "\u67E5\u770B\u7EA6\u675F")}</summary>${chain.map((edge) => `<p>${escapeHtml3(edge.detail || edge.label)}\uFF1A${formatSeconds3(edge.minimum_delay_seconds)} \u79D2\uFF0C\u8DE8 ${edge.cycle_shift} \u5468\u671F</p>`).join("")}<p>\u6BCF\u6761\u8FB9\u6EE1\u8DB3 x\u2C7C \u2212 x\u1D62 \u2265 d\u1D62\u2C7C \u2212 \u03BB\u1D62\u2C7CT\uFF1B\u6CBF\u95ED\u73AF\u76F8\u52A0\uFF0C\u5F97\u5230 T \u2265 \u03A3d / \u03A3\u03BB\u3002</p></details>${serviceDetails}</div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">3</span><div><h3>\u5468\u671F\u65F6\u95F4\u4E0E\u4EA7\u80FD</h3><strong>T\u76F8\u4F4D = max(${formatSeconds3(floor)}, ${shift > 0 ? formatSeconds3(delay / shift) : "\u2014"}) = ${formatSeconds3(period)} \u79D2</strong><div class="theory-formula-equation">\u4E00\u6B21\u4EA4\u66FF T = ${formatSeconds3(period)} \xF7 ${rounds} = <b>${formatSeconds3(period / rounds)} \u79D2</b><br>\u5E73\u5747\u51FA\u7247\u95F4\u9694 = T\u76F8\u4F4D \xF7 q = ${formatSeconds3(period)} \xF7 ${units} = ${formatSeconds3(entry.seconds_per_unit)} \u79D2 / \u7247<br>\u6BCF\u5C0F\u65F6\u4EA7\u80FD = 3600 \xD7 ${units} \xF7 ${formatSeconds3(period)} = ${formatCapacity(entry.physical_wafers_per_hour)} \u7247 / \u5C0F\u65F6</div><p>1 \u5C0F\u65F6\u6709 3600 \u79D2\uFF1B\u5468\u671F\u7531\u4E8B\u4EF6\u56FE\u9A8C\u8BC1\u53EF\u884C\u76F8\u4F4D\uFF0C\u4E0D\u542B\u542F\u52A8\u4E0E\u6536\u5C3E\u3002</p></div></div>`;
+  add(WAIT_MS, "\u4E24\u8F6E\u7ED3\u675F\u3002\u9501 1 \u51C6\u5907\u597D\u540E\uFF0C\u673A\u68B0\u624B\u5E26\u7740\u6210\u54C1 3 \u56DE\u9501 1 \u6362\u7247\u3002");
+  return steps;
 }
-function renderPeriodicDerivation(entry) {
-  const timing = entry.period_timing;
-  const period = entry.period_seconds ?? 0;
-  const job = timing.basis === "job";
-  const basis = job ? "\u4E00\u4E2A Job \xB7 13 \u7247\u4EA7\u54C1" : `WAC \u91CD\u590D\u5468\u671F \xB7 ${timing.output_wafers} \u7247\u4EA7\u54C1`;
-  return `<p class="theory-calculation-inputs">${basis}</p>
-    <div class="theory-formula-step"><span class="theory-step-number">1</span><div><h3>\u786E\u5B9A\u5468\u671F\u8FB9\u754C</h3><p>${job ? "\u8FDE\u7EED\u751F\u4EA7\u4E2D\uFF0C\u53D6\u76F8\u90BB Job \u7684\u540C\u4E00\u9636\u6BB5\u8FB9\u754C\u3002" : "WAC \u8BA1\u6570\u3001\u8154\u5BA4\u8F6E\u8F6C\u53CA LoadLock \u76F8\u4F4D\u5171\u540C\u590D\u4F4D\u3002"}</p>
-    ${!job && timing.phase_factors ? `<div class="theory-formula-equation">\u8F6E\u6570 r = lcm(${timing.phase_factors.join(", ")}) = ${timing.candidate_rounds}<br>\u5468\u671F\u4EA7\u51FA q = ${timing.candidate_rounds} \xD7 ${timing.physical_members_per_unit} = ${timing.output_wafers} \u7247</div>` : ""}
-    <div class="theory-formula-equation">T = (t\u7ED3\u675F \u2212 t\u5F00\u59CB) \xF7 ${timing.divisor}<br>= (${formatSeconds3(timing.end_seconds)} \u2212 ${formatSeconds3(timing.start_seconds)}) \xF7 ${timing.divisor} = <b>${formatSeconds3(period)} \u79D2</b></div>
-    <details class="theory-timing-details"><summary>\u5468\u671F\u8FB9\u754C\u4E0E\u91CD\u590D\u9A8C\u8BC1</summary><p>\u8FB9\u754C\uFF1A${escapeHtml3(timing.reference)}\u3002\u8FDE\u7EED ${timing.verified_repeats} \u4E2A\u7A97\u53E3\u7684\u52A8\u4F5C\u4E0E\u65F6\u523B\u91CD\u590D\u3002</p><p>${job && timing.phase_count > 1 ? `${timing.phase_count} \u4E2A Job \u540E\u5B8C\u6574\u76F8\u4F4D\u590D\u4F4D\uFF0C${formatSeconds3(timing.full_period_seconds)} \u79D2 \xF7 ${timing.phase_count}\uFF0C\u5F97\u5230\u6BCF Job \u7684\u7B49\u6548\u5468\u671F\u3002` : "\u7EDF\u8BA1\u7A97\u53E3\u4F4D\u4E8E\u65E0\u9650\u8FDE\u7EED\u4F9B\u7247\u6A21\u578B\u4E2D\u6BB5\uFF0C\u4E0D\u542B\u7A7A\u673A\u542F\u52A8\u548C\u6700\u7EC8\u6392\u7A7A\u3002"}</p><p>\u5165\u53E3\u6309\u65E0\u9650\u4F9B\u7247\u7F13\u51B2\u5C55\u5F00\uFF0CPM\u3001LoadLock \u4E0E Dummy \u5E93\u5B58\u6CBF\u7528\u8BBE\u5907\u914D\u7F6E\u3002\u8FD9\u662F Cycle \u91CD\u590D\u6392\u7A0B\u503C\uFF1B\u65E0\u6E05\u6D01\u66F2\u7EBF\u662F\u8BBA\u6587\u4E8B\u4EF6\u56FE\u53C2\u7167\u3002</p></details></div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">2</span><div><h3>\u5468\u671F\u65F6\u95F4\u5982\u4F55\u7EC4\u6210</h3><p>\u6CBF ${escapeHtml3(timing.resource)} \u65F6\u95F4\u7EBF\u5C55\u5F00\uFF0C\u91CD\u53E0\u52A8\u4F5C\u53EA\u8BA1\u4E00\u6B21\u3002</p><table class="theory-timing-table"><tbody>${timing.segments.map((row) => `<tr><th>${escapeHtml3(row.label)}</th><td>${row.terms?.map((term) => `${term.count} \xD7 ${formatSeconds3(term.seconds)}`).join(" + ") || "\u5269\u4F59\u65F6\u95F4"}</td><td>${formatSeconds3(row.seconds)} \u79D2</td></tr>`).join("")}</tbody></table>
-    <div class="theory-formula-equation">T = ${timing.segments.map((row) => formatSeconds3(row.seconds)).join(" + ")} = <b>${formatSeconds3(period)} \u79D2</b></div></div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">3</span><div><h3>\u6362\u7B97\u4EA7\u80FD</h3><strong>Q = 3600 \xD7 ${timing.output_wafers} \xF7 ${formatSeconds3(period)} = ${formatCapacity(entry.physical_wafers_per_hour)} \u7247 / \u5C0F\u65F6</strong></div></div>`;
-}
-function renderBatchDerivation(entry) {
-  const timing = entry.batch_timing;
-  const count = entry.batch_wafers ?? 0;
-  const duration = entry.period_seconds ?? 0;
-  const cleanNames2 = { preclean: "PreClean", postclean: "PostClean", wacclean: "WAC", dummy: "Dummy", dummywac: "DummyWAC" };
-  const cleaning = (entry.cleaning_types ?? []).map((type) => cleanNames2[type] ?? type).join(" + ") || "No Clean";
-  const setting = `<p class="theory-calculation-inputs">${escapeHtml3(cleaning)} \xB7 \u52A0\u5DE5 ${formatSeconds3(entry.process_seconds?.[0])} \u79D2 \xB7 ${entry.job_count} \u4E2A Job \xD7 ${entry.wafers_per_job} \u7247 = ${count} \u7247\u4EA7\u54C1</p>`;
-  const breakdown = timing ? `<table class="theory-timing-table"><tbody>
-    <tr><th>\u9996\u7247\u56DE\u76D2 t\u2081</th><td>${formatSeconds3(timing.first_return_seconds)} \u79D2</td><td>\u4ECE\u7A7A\u673A\u542F\u52A8\u5230\u9996\u7247\u5B8C\u6210\u56DE\u76D2</td></tr>
-    <tr><th>\u540E\u7EED\u51FA\u7247 \u03A3\u0394t</th><td>${formatSeconds3(timing.remaining_returns_seconds)} \u79D2</td><td>\u672B\u7247\u56DE\u76D2 \u2212 \u9996\u7247\u56DE\u76D2</td></tr>
-    <tr><th>\u6536\u5C3E t\u5C3E</th><td>${formatSeconds3(timing.tail_seconds)} \u79D2</td><td>\u5168\u90E8\u52A8\u4F5C\u7ED3\u675F \u2212 \u672B\u7247\u56DE\u76D2</td></tr>
-    </tbody></table><div class="theory-formula-equation">T = (t\u2081 + \u03A3\u0394t + t\u5C3E)${timing.repeat_count > 1 ? ` \xD7 ${timing.repeat_count}` : ""}<br>
-    = (${formatSeconds3(timing.first_return_seconds)} + ${formatSeconds3(timing.remaining_returns_seconds)} + ${formatSeconds3(timing.tail_seconds)})${timing.repeat_count > 1 ? ` \xD7 ${timing.repeat_count}` : ""} = <b>${formatSeconds3(duration)} \u79D2</b></div>
-    <details class="theory-timing-details"><summary>\u51FA\u7247\u95F4\u9694\u660E\u7EC6\uFF08${timing.return_intervals.reduce((sum, row) => sum + row.count, 0)} \u4E2A\u95F4\u9694\uFF09</summary>
-    <p>\u0394t\u1D62 = \u7B2C i \u7247\u56DE\u76D2\u65F6\u523B \u2212 \u4E0A\u4E00\u7247\u56DE\u76D2\u65F6\u523B\uFF1B\u540C\u65F6\u56DE\u76D2\u8BB0 0 \u79D2\u3002</p>
-    <div>${timing.return_intervals.map((row) => `${row.count} \xD7 ${formatSeconds3(row.seconds)}`).join(" + ")} \u2248 ${formatSeconds3(timing.remaining_returns_seconds)} \u79D2</div></details>` : `<div class="theory-formula-equation">T = \u5168\u90E8\u52A8\u4F5C\u6700\u665A\u7ED3\u675F\u65F6\u523B \u2212 0 = ${formatSeconds3(duration)} \u79D2</div><p>\u91CD\u542F\u670D\u52A1\u540E\u53EF\u67E5\u770B\u9996\u7247\u3001\u540E\u7EED\u51FA\u7247\u53CA\u6536\u5C3E\u660E\u7EC6\u3002</p>`;
-  const cleanRows = entry.cleaning_types?.length && entry.cleaning_summary?.length ? `<details class="theory-timing-details"><summary>${escapeHtml3(cleaning)} \u5982\u4F55\u8BA1\u5165\u5468\u671F</summary>${entry.cleaning_summary.map((row) => `<p>${escapeHtml3(row.station)} \xB7 ${escapeHtml3(row.task)}\uFF1A${row.count} \u6B21\uFF0C\u7D2F\u8BA1 ${formatSeconds3(row.seconds)} \u79D2</p>`).join("")}<p>\u6E05\u6D01\u6309\u5B9E\u9645\u6392\u7A0B\u8FDB\u5165\u9996\u7247\u3001\u51FA\u7247\u95F4\u9694\u6216\u6536\u5C3E\uFF1B\u5E76\u884C\u65F6\u95F4\u4E0D\u91CD\u590D\u76F8\u52A0\u3002</p></details>` : "";
-  return `${setting}<div class="theory-formula-step"><span class="theory-step-number">1</span><div><h3>\u8BA1\u7B97\u6279\u6B21\u5468\u671F T</h3>${breakdown}${cleanRows}<p>\u7531 Cycle \u642C\u8FD0\u3001\u52A0\u5DE5\u548C\u538B\u529B\u5207\u6362\u6392\u7A0B\u5F97\u5230\uFF1B\u6B64\u5904\u662F\u5B8C\u6574\u6279\u6B21\u8017\u65F6\u3002</p></div></div>
-    <div class="theory-formula-step"><span class="theory-step-number">2</span><div><h3>\u6362\u7B97\u4EA7\u80FD</h3><div class="theory-formula-equation">Q = 3600 \xD7 \u4EA7\u54C1\u6570 \xF7 T</div><strong>3600 \xD7 ${count} \xF7 ${formatSeconds3(duration)} = ${formatCapacity(entry.physical_wafers_per_hour)} \u7247 / \u5C0F\u65F6</strong></div></div>`;
-}
-var CLEANING_PARAMETER_INPUTS = [
-  "theoryPreSeconds",
-  "theoryPostSeconds",
-  "theoryWacSeconds",
-  "theoryWacInterval",
-  "theoryDummySeconds",
-  "theoryDummyVisits",
-  "theoryDummyInventory"
-];
-var MAX_CLEANING_CONTROL_SECONDS = 200;
-var MAX_CLEANING_CONTROL_COUNT = 3;
-var CAPACITY_AXIS_HEADROOM = 1.1;
-function createTheoryCapacityView(options) {
-  const root = options.root;
-  const select = (id) => root.querySelector(`#${id}`);
-  const device = select("theoryCapacityDevice");
-  const kind = select("theoryCapacityKind");
-  const lock = select("theoryCapacityLock");
-  const button = root.querySelector("#theoryCapacityApply");
-  const notice = root.querySelector("#theoryCapacityNotice");
-  const results = root.querySelector("#theoryCapacityResults");
-  const abort = new AbortController();
-  let generation = 0;
-  let chart = null;
-  let activated = false;
-  let destroyed = false;
-  let dragPointer = null;
-  let previewSamples = [];
-  let baselineSamples = [];
-  let baselineKey = "";
-  let capacityAxisMaximum = 0;
-  function simulate(seconds3) {
-    generation++;
-    root.setAttribute?.("aria-busy", "false");
-    root.setAttribute?.("data-result-stale", "true");
-    button.disabled = false;
-    button.textContent = "\u91CD\u65B0\u8BA1\u7B97";
-    root.querySelector("#theoryCapacityResultState").textContent = "\u5F85\u66F4\u65B0";
-    root.querySelector("#theoryCapacitySlider").value = String(seconds3);
-    root.querySelector("#theoryProcessReadout").textContent = `${formatSeconds3(seconds3)} \u79D2`;
-    if (!chart || !previewSamples.length) return;
-    const upperIndex = previewSamples.findIndex((point) => point.x >= seconds3);
-    const right = previewSamples[upperIndex < 0 ? previewSamples.length - 1 : upperIndex];
-    const left = previewSamples[Math.max(0, upperIndex - 1)];
-    const fraction = right.x > left.x ? Math.max(0, Math.min(1, (seconds3 - left.x) / (right.x - left.x))) : 0;
-    const rate = upperIndex < 0 ? right.y : left.y + fraction * (right.y - left.y);
-    void chart.updateOptions({ annotations: { points: [{
-      x: seconds3,
-      y: rate,
-      marker: { size: 8, fillColor: "#B4F105", strokeColor: "#072F1F" }
-    }] } }, false, false);
-  }
-  function dragTo(event) {
-    const grid = root.querySelector("#theoryCapacityChart .apexcharts-grid");
-    if (!grid) return;
-    const bounds = grid.getBoundingClientRect();
-    const inputs = values4();
-    simulate(processSecondsAtPosition(event.clientX, bounds.left, bounds.width, Number(inputs.first), Number(inputs.last)));
-  }
-  function values4() {
-    const input = (id) => root.querySelector(`#${id}`).value;
-    const clean = select("theoryCleaningType").value || "";
-    const cleaning = {};
-    if (clean === "preclean") cleaning.pre_seconds = input("theoryPreSeconds");
-    if (clean === "postclean") cleaning.post_seconds = input("theoryPostSeconds");
-    if (clean === "wacclean" || clean === "dummywac") cleaning.wac_seconds = input("theoryWacSeconds");
-    if (clean === "wacclean") cleaning.wac_interval = input("theoryWacInterval");
-    if (clean === "dummy" || clean === "dummywac") {
-      cleaning.dummy_seconds = input("theoryDummySeconds");
-      cleaning.dummy_visits = input("theoryDummyVisits");
-      cleaning.dummy_inventory = input("theoryDummyInventory");
+function bindLoadlockCycleAnimation(root, signal) {
+  const button = root.querySelector("#studyPlay");
+  const diagram = root.querySelector("#studyMotion");
+  const description = root.querySelector("#studyAction");
+  if (!button || !diagram || !description) return { pause() {
+  } };
+  const steps = cycleSteps();
+  const duration = steps.at(-1).at;
+  const parts = Array.from(diagram.querySelectorAll("[data-cycle-part]"));
+  let elapsed = 0;
+  let previous;
+  let frame;
+  function paint() {
+    const index = steps.findIndex((step) => step.at >= elapsed);
+    const end = steps[index], start = steps[Math.max(0, index - 1)];
+    const t = end === start ? 0 : (elapsed - start.at) / (end.at - start.at);
+    const progress = t * t * (3 - 2 * t);
+    for (const part of parts) {
+      const name = part.dataset.cyclePart;
+      const [x, y] = start.pose[name], [endX, endY] = end.pose[name];
+      part.setAttribute("transform", `translate(${x + (endX - x) * progress} ${y + (endY - y) * progress})`);
     }
-    return {
-      kind: kind.value,
-      lock: lock.value,
-      first: input("theoryCapacityFirstSeconds"),
-      last: input("theoryCapacityLastSeconds"),
-      step: input("theoryCapacityStepSeconds"),
-      process: input("theoryCapacitySlider"),
-      mode: clean ? "periodic" : "steady",
-      clean,
-      ...cleaning
-    };
+    if (description.textContent !== end.action) description.textContent = end.action;
   }
-  function syncCleaningControls() {
-    const clean = select("theoryCleaningType").value || "";
-    root.querySelector(".theory-cleaning-experiment").hidden = !clean;
-    root.querySelector("#theoryPreSettings").hidden = clean !== "preclean";
-    root.querySelector("#theoryPostSettings").hidden = clean !== "postclean";
-    root.querySelector("#theoryDummySettings").hidden = !["dummy", "dummywac"].includes(clean);
-    root.querySelector("#theoryWacSettings").hidden = !["wacclean", "dummywac"].includes(clean);
-    root.querySelector("#theoryWacIntervalLabel").hidden = clean !== "wacclean";
-    for (const id of CLEANING_PARAMETER_INPUTS) {
-      const input = root.querySelector(`#${id}`);
-      const slider = root.querySelector(`#${id}Slider`);
-      input.max = slider.max = String(id.endsWith("Seconds") ? MAX_CLEANING_CONTROL_SECONDS : MAX_CLEANING_CONTROL_COUNT);
-      slider.value = input.value;
-    }
+  function pause() {
+    if (frame !== void 0) cancelAnimationFrame(frame);
+    frame = previous = void 0;
+    button.textContent = elapsed === duration ? "\u91CD\u64AD" : elapsed === 0 ? "\u64AD\u653E" : "\u7EE7\u7EED\u64AD\u653E";
   }
-  function markChanged() {
-    generation++;
-    root.setAttribute?.("data-result-stale", "true");
-    root.setAttribute?.("aria-busy", "false");
-    button.disabled = false;
-    button.textContent = "\u91CD\u65B0\u8BA1\u7B97";
-    root.querySelector("#theoryCapacityResultState").textContent = "\u5F85\u66F4\u65B0";
+  function tick(now) {
+    if (previous !== void 0 && !document.hidden) elapsed = Math.min(duration, elapsed + Math.min(now - previous, 50));
+    previous = now;
+    paint();
+    if (elapsed === duration) pause();
+    else frame = requestAnimationFrame(tick);
   }
-  function showError(error) {
-    notice.textContent = error instanceof Error ? error.message : String(error);
-    notice.hidden = false;
-  }
-  async function calculate(preserveBaseline = false) {
-    const processInput = root.querySelector("#theoryCapacitySlider");
-    if (processInput?.checkValidity && !processInput.checkValidity()) {
-      showError(new Error("\u52A0\u5DE5\u65F6\u95F4\u5FC5\u987B\u4E3A\u975E\u8D1F\u6570"));
+  button.addEventListener("click", () => {
+    if (frame !== void 0) {
+      pause();
       return;
     }
+    if (elapsed === duration) {
+      elapsed = 0;
+      paint();
+    }
+    button.textContent = "\u6682\u505C";
+    frame = requestAnimationFrame(tick);
+  }, { signal });
+  paint();
+  return { pause };
+}
+
+// app/frontend/src/loadlock_capacity_study.ts
+function describeLockConfiguration(code) {
+  const fixed = /^F(\d+)$/.exec(code);
+  if (fixed) return { strategy: "F \u56FA\u5B9A\u540C\u9501", configuration: `\u9501 ${fixed[1]}` };
+  const dedicated = /^D(\d+)→(\d+)$/.exec(code);
+  if (dedicated) return { strategy: "D \u56FA\u5B9A\u5206\u5DE5", configuration: `\u9501 ${dedicated[1]} \u8FDB\uFF0C\u9501 ${dedicated[2]} \u51FA` };
+  const alternating = /^X(\d+)\/(\d+)$/.exec(code);
+  if (alternating) return { strategy: "R\u3001X \u4E24\u79CD\u8F6E\u6362", configuration: `\u9501 ${alternating[1]} \u4E0E\u9501 ${alternating[2]}` };
+  return { strategy: code, configuration: "\u2014" };
+}
+function renderLoadlockStudyRows(rows) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const { strategy, configuration } = describeLockConfiguration(row.code);
+    const group = groups.get(strategy) ?? [];
+    group.push({ row, configuration });
+    groups.set(strategy, group);
+  }
+  return Array.from(groups, ([strategy, group]) => group.map(({ row, configuration }, index) => {
+    const heading = index === 0 ? `<th rowspan="${group.length}">${escapeHtml3(strategy)}</th>` : "";
+    return `<tr>${heading}<th scope="row">${escapeHtml3(configuration)}</th>
+      <td>${row.batch}</td><td>${escapeHtml3(row.limiting_channels?.join("\u3001") ?? "\u2014")}</td>
+      <td>${row.status === "bounded" ? formatCapacity(row.upper_wph) : escapeHtml3(row.reason ?? "\u2014")}</td></tr>`;
+  }).join("")).join("");
+}
+function explainLoadlockStudy({ rows, channels }) {
+  const paragraphs = [];
+  const finiteRows = rows.filter((row) => row.status === "bounded" && typeof row.upper_wph === "number" && Number.isFinite(row.upper_wph));
+  const find = (code, batch = 1) => finiteRows.find((row) => row.code === code && row.batch === batch);
+  const rate = (value) => `${formatCapacity(value)} \u7247/\u5C0F\u65F6`;
+  const [left, right] = channels;
+  const fixedLeft = left && find(`F${left.number}`);
+  const fixedRight = right && find(`F${right.number}`);
+  const alternating = left && right && find(`X${left.number}/${right.number}`);
+  const dedicated = left && right && find(`D${left.number}\u2192${right.number}`);
+  if (fixedLeft && fixedRight && alternating) {
+    const bestFixed = Math.max(fixedLeft.upper_wph, fixedRight.upper_wph);
+    const same = formatCapacity(alternating.upper_wph) === formatCapacity(bestFixed);
+    const comparison = same ? "\u4E0E\u8F83\u5FEB\u7684\u56FA\u5B9A\u7B56\u7565\u76F8\u540C\uFF08\u6309\u8868\u4E2D\u7CBE\u5EA6\uFF09" : alternating.upper_wph > bestFixed ? "\u6BD4\u53EA\u7528\u5176\u4E2D\u4EFB\u4E00\u628A\u9501\u90FD\u9AD8" : "\u4F4E\u4E8E\u53EA\u7528\u8F83\u5FEB\u7684\u9501";
+    paragraphs.push(`\u6BCF\u6279\u4E00\u5355\u5143\u65F6\uFF0CF \u9009\u9501 ${left.number} \u548C\u9501 ${right.number} \u7684\u4E0A\u754C\u5206\u522B\u4E3A ${formatCapacity(fixedLeft.upper_wph)} \u548C ${rate(fixedRight.upper_wph)}\u3002R \u548C X \u5747\u4E3A ${rate(alternating.upper_wph)}\uFF0C${comparison}\u3002\u4E24\u628A\u9501\u901F\u5EA6\u63A5\u8FD1\u65F6\uFF0C\u8F6E\u6D41\u5206\u62C5\u6279\u6B21\u53EF\u4EE5\u63D0\u9AD8\u4E0A\u754C\u3002\u5982\u679C\u4E00\u628A\u9501\u6162\u5F97\u591A\uFF0C\u5FEB\u9501\u4E5F\u4E0D\u80FD\u591A\u63A5\u4E00\u6279\u6765\u8865\u4E0A\u3002`);
+  }
+  if (dedicated && alternating) {
+    const [limiting] = dedicated.limiting_channels ?? [];
+    const bottleneck = dedicated.limiting_channels?.length === 1 ? `\u8FD9\u7EC4\u5206\u5DE5\u53D7\u9501 ${limiting} \u7684${limiting === left.number ? "\u8FDB\u7247" : "\u51FA\u7247"}\u901F\u5EA6\u9650\u5236\u3002` : "";
+    paragraphs.push(`D \u9009\u9501 ${left.number} \u8FDB\u3001\u9501 ${right.number} \u51FA\u65F6\uFF0C\u6BCF\u6279\u4E00\u5355\u5143\u7684\u4E0A\u754C\u4E3A ${rate(dedicated.upper_wph)}\u3002${bottleneck}R \u548C X \u7684\u6BCF\u628A\u9501\u5206\u522B\u627F\u62C5\u4E00\u534A\u8FDB\u7247\u548C\u4E00\u534A\u51FA\u7247\u3002D \u7684\u5165\u53E3\u627F\u62C5\u5168\u90E8\u8FDB\u7247\uFF0C\u51FA\u53E3\u627F\u62C5\u5168\u90E8\u51FA\u7247\uFF0C\u4E24\u628A\u9501\u6BCF\u6279\u90FD\u8981\u62BD\u6C14\u548C\u5145\u6C14\u3002`);
+  }
+  const singleBatch = finiteRows.find((row) => row.batch === 1 && find(row.code, 2));
+  const doubleBatch = singleBatch && find(singleBatch.code, 2);
+  if (singleBatch && doubleBatch) {
+    const { strategy, configuration } = describeLockConfiguration(singleBatch.code);
+    paragraphs.push(`\u4EE5${strategy}\uFF08${configuration}\uFF09\u4E3A\u4F8B\uFF0C\u6BCF\u6279\u4ECE\u4E00\u5355\u5143\u6539\u4E3A\u4E24\u5355\u5143\uFF0C\u4E0A\u754C\u4ECE ${rate(singleBatch.upper_wph)}\u53D8\u4E3A ${rate(doubleBatch.upper_wph)}\u3002\u4E24\u5355\u5143\u5171\u7528\u4E00\u6B21\u62BD\u6C14\u548C\u4E00\u6B21\u5145\u6C14\uFF0C\u5404\u81EA\u7684\u53D6\u653E\u65F6\u95F4\u4ECD\u8981\u8BA1\u5165\u3002`);
+  } else if (rows.some((row) => row.batch === 2 && row.status === "unsupported")) {
+    paragraphs.push("\u8868\u4E2D\u6807\u4E3A\u201C\u9501\u5BB9\u91CF\u4E0D\u8DB3\u201D\u7684\u7B56\u7565\u65E0\u6CD5\u88C5\u6EE1\u4E24\u5355\u5143\uFF0C\u56E0\u800C\u6CA1\u6709\u4E24\u5355\u5143\u5207\u538B\u7684\u4E0A\u754C\u53EF\u4F9B\u6BD4\u8F83\u3002");
+  }
+  return paragraphs;
+}
+function createLoadlockCapacityStudy(options) {
+  const { root } = options;
+  const element = (id) => root.querySelector(`#${id}`);
+  const device = element("theoryCapacityDevice");
+  const apply = element("theoryCapacityApply");
+  const notice = element("theoryCapacityNotice");
+  const results = element("studyResults");
+  const abort = new AbortController();
+  let animation;
+  let initialized = false;
+  let destroyed = false;
+  let generation = 0;
+  function setBusy(busy) {
+    root.setAttribute("aria-busy", String(busy));
+    apply.disabled = busy;
+    apply.textContent = busy ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u4E0A\u754C";
+  }
+  async function query() {
     const request = ++generation;
-    root.setAttribute?.("aria-busy", "true");
-    root.querySelector("#theoryCapacityResultState").textContent = "\u8BA1\u7B97\u4E2D\u2026";
+    results.hidden = true;
     notice.hidden = true;
-    button.disabled = true;
-    button.textContent = "\u8BA1\u7B97\u4E2D\u2026";
     try {
-      if (!device.value) throw new Error("\u8BF7\u9009\u62E9\u8BBE\u5907");
-      for (const id of CLEANING_PARAMETER_INPUTS) {
-        const input = root.querySelector(`#${id}`);
-        if (input.closest?.("[hidden]")) continue;
-        if (input.checkValidity && !input.checkValidity()) throw new Error("\u6E05\u6D01\u53C2\u6570\u8D85\u51FA\u5141\u8BB8\u8303\u56F4\uFF0C\u8BF7\u68C0\u67E5\u6570\u503C\u6846");
-      }
-      const requestValues = values4();
-      const payload = await options.requestPreset(device.value, requestValues);
+      if (!device.value) throw new Error("\u5F53\u524D\u6CA1\u6709\u53EF\u67E5\u8BE2\u7684\u8BBE\u5907");
+      setBusy(true);
+      const data = await options.requestStudy(device.value);
       if (request !== generation || destroyed) return;
-      const entry = payload.derivation;
-      if (requestValues.clean && (entry?.model_kind !== "cycle-periodic" || !payload.baseline_points)) {
-        throw new Error("\u5F53\u524D\u670D\u52A1\u672A\u8FD4\u56DE\u6E05\u6D01\u8BA1\u7B97\u7ED3\u679C\uFF0C\u8BF7\u91CD\u542F\u8C03\u5EA6\u5E73\u53F0\u670D\u52A1\u540E\u91CD\u8BD5");
-      }
-      const q = entry.facts?.units_per_cycle ?? 0;
-      const period = entry.period_seconds ?? 0;
-      const seconds3 = entry.process_seconds?.[0] ?? 0;
-      const chain = entry.critical_chain ?? [];
-      const delay = chain.reduce((sum, edge) => sum + edge.minimum_delay_seconds, 0);
-      const shift = chain.reduce((sum, edge) => sum + edge.cycle_shift, 0);
-      const floor = entry.resource_period_lower_bound_seconds ?? 0;
-      const batch = entry.model_kind === "cycle-batch";
-      root.setAttribute?.("data-result-stale", "false");
-      root.setAttribute?.("data-result-unavailable", "false");
-      root.querySelector("#theoryCapacityChartSection").hidden = false;
-      root.querySelector("#theoryCapacityResultState").textContent = "";
-      root.querySelector("#theoryCapacityComparison").textContent = `\u52A0\u5DE5 ${formatSeconds3(seconds3)} \u79D2 \xB7 ${entry.period_timing ? entry.period_timing.basis === "wac" ? `WAC \u5468\u671F ${entry.period_timing.output_wafers} \u7247` : "\u8FDE\u7EED\u751F\u4EA7 \xB7 13 \u7247 / Job" : "\u5927\u6C14\u624B\u4EA4\u66FF\u5468\u671F"}`;
-      root.querySelector("#theoryCapacityScope").textContent = entry.scope_note ?? "\u8BBA\u6587\u56FA\u5B9A\u5468\u671F\u6A21\u578B\u7684\u7406\u8BBA\u503C\u3002";
-      root.querySelector("#theoryCapacityDerivation").innerHTML = renderTeachingDerivation(entry, payload.name);
-      const cycleContainer = root.querySelector("#theoryCapacityCycleDiagram");
-      if (cycleContainer) mountCycleDiagram(cycleContainer, entry.cycle_diagram, entry.period_seconds, options.syncSelect);
-      root.querySelector("#theoryCapacityCurrentRate").textContent = formatCapacity(entry.physical_wafers_per_hour);
-      root.querySelector("#theoryCapacityResources").innerHTML = Object.entries(entry.resource_work_seconds ?? {}).map(([name, seconds4]) => `<div><small>${escapeHtml3(name)}</small><strong>${formatSeconds3(seconds4)} <span>\u79D2 / ${batch ? "\u6279\u6B21" : "\u5468\u671F"}</span></strong><progress max="${period}" value="${Math.min(seconds4, period)}" aria-label="${escapeHtml3(name)}\u5360\u603B\u8017\u65F6\u7684\u6BD4\u4F8B"></progress></div>`).join("");
-      root.querySelector("#theoryCapacityFloor").textContent = `\u6700\u7E41\u5FD9\u8D44\u6E90 ${formatSeconds3(floor)} \u79D2 / ${batch ? "\u6279\u6B21" : "\u5468\u671F"}`;
+      const name = device.selectedOptions?.[0]?.text;
+      const names = data.channels.map((channel) => `\u9501 ${channel.number} \u4E3A ${channel.name}`).join("\uFF0C");
+      element("studyResultContext").textContent = `${name ? `\u5F53\u524D\u8BBE\u5907\u4E3A ${name}\u3002` : ""}${names}\u3002\u6BCF\u5355\u5143\u542B ${data.members_per_unit} \u7247\u6676\u5706\u3002`;
+      element("studyRows").innerHTML = renderLoadlockStudyRows(data.rows);
+      element("studyTimingRows").innerHTML = data.channels.map((channel) => `<tr><th scope="row">${channel.number}</th>
+        <td>${escapeHtml3(channel.name)}</td><td>${channel.capacity}</td>
+        ${[channel.pump, channel.vent, channel.inbound, channel.outbound].map((value) => `<td>${formatSeconds3(value)}</td>`).join("")}</tr>`).join("");
+      element("studyResultAnalysis").innerHTML = explainLoadlockStudy(data).map((paragraph) => `<p>${escapeHtml3(paragraph)}</p>`).join("");
       results.hidden = false;
-      const ApexCharts = window.ApexCharts;
-      if (!ApexCharts) throw new Error("\u6A21\u677F\u56FE\u8868\u7EC4\u4EF6\u672A\u52A0\u8F7D\uFF0C\u8BF7\u5237\u65B0\u9875\u9762");
-      previewSamples = payload.points.process_seconds.map((x, index) => ({ x, y: payload.points.physical_wafers_per_hour[index] }));
-      const nextBaselineKey = JSON.stringify([
-        device.value,
-        requestValues.kind,
-        requestValues.lock,
-        requestValues.first,
-        requestValues.last,
-        requestValues.step
-      ]);
-      if (!preserveBaseline || nextBaselineKey !== baselineKey) {
-        baselineKey = nextBaselineKey;
-        baselineSamples = payload.baseline_points?.process_seconds.map((x, index) => ({ x, y: payload.baseline_points.physical_wafers_per_hour[index] })) ?? previewSamples.map((point) => ({ ...point }));
-        capacityAxisMaximum = Math.max(1, ...baselineSamples.map((point) => point.y), ...previewSamples.map((point) => point.y)) * CAPACITY_AXIS_HEADROOM;
-      }
-      const chartOptions = {
-        series: [
-          { name: requestValues.clean ? "\u5E26\u6E05\u6D01" : "\u4E0D\u5E26\u6E05\u6D01", data: previewSamples },
-          ...requestValues.clean && baselineSamples.length ? [{ name: "\u4E0D\u5E26\u6E05\u6D01", data: baselineSamples }] : []
-        ],
-        chart: {
-          type: "area",
-          height: "100%",
-          parentHeightOffset: 0,
-          toolbar: { show: false },
-          zoom: { enabled: false },
-          animations: { enabled: false },
-          fontFamily: "Plus Jakarta Sans, sans-serif"
-        },
-        colors: ["#072F1F", "#b4553a"],
-        stroke: { curve: "straight", width: 2, dashArray: [0, 6] },
-        fill: { opacity: 0.1, type: "solid" },
-        dataLabels: { enabled: false },
-        grid: { borderColor: "#E9EFEF", strokeDashArray: 4, xaxis: { lines: { show: false } } },
-        xaxis: {
-          type: "numeric",
-          min: Number(requestValues.first),
-          max: Number(requestValues.last),
-          tickAmount: 4,
-          title: { text: "\u52A0\u5DE5\u65F6\u95F4\uFF08\u79D2\uFF09" },
-          axisBorder: { show: false },
-          axisTicks: { show: false },
-          labels: { formatter: (value) => Number(value).toFixed(0), style: { colors: "#6C7E75", fontSize: "14px" } }
-        },
-        yaxis: { min: 0, max: capacityAxisMaximum, labels: { formatter: (value) => value.toFixed(0), style: { colors: "#6C7E75", fontSize: "14px" } } },
-        tooltip: {
-          theme: "dark",
-          x: { formatter: (value) => `${value} \u79D2` },
-          y: { formatter: (value) => `${value.toFixed(2)} \u7247/h` }
-        },
-        annotations: { points: [
-          {
-            x: seconds3,
-            y: entry.physical_wafers_per_hour,
-            marker: { size: 8, fillColor: "#B4F105", strokeColor: "#072F1F" }
-          },
-          ...requestValues.clean ? [{
-            x: seconds3,
-            y: entry.baseline_wafers_per_hour,
-            marker: { size: 5, fillColor: "#ffffff", strokeColor: "#b4553a" }
-          }] : []
-        ] }
-      };
-      if (chart) await chart.updateOptions(chartOptions, false, false);
-      else {
-        chart = new ApexCharts(root.querySelector("#theoryCapacityChart"), chartOptions);
-        await chart.render();
-      }
-      const slider = root.querySelector("#theoryCapacitySlider");
-      slider.min = requestValues.first;
-      slider.max = requestValues.last;
-      slider.value = String(seconds3);
-      root.querySelector("#theoryProcessReadout").textContent = `${formatSeconds3(seconds3)} \u79D2`;
     } catch (error) {
-      if (request === generation && !destroyed) {
-        results.hidden = !device.value;
-        chart?.destroy();
-        chart = null;
-        root.setAttribute?.("data-result-unavailable", "true");
-        root.querySelector("#theoryCapacityChartSection").hidden = true;
-        root.querySelector("#theoryCapacityCurrentRate").textContent = "\u2014";
-        root.querySelector("#theoryCapacityComparison").textContent = "\u8BF7\u8C03\u6574\u53C2\u6570\u540E\u91CD\u8BD5";
-        root.querySelector("#theoryCapacityResultState").textContent = "\u8BA1\u7B97\u5931\u8D25";
-        const cycleContainer = root.querySelector("#theoryCapacityCycleDiagram");
-        if (cycleContainer) mountCycleDiagram(cycleContainer);
-        showError(error);
-      }
+      if (request !== generation || destroyed) return;
+      notice.textContent = error instanceof Error ? error.message : String(error);
+      notice.hidden = false;
     } finally {
-      if (request === generation && !destroyed) {
-        root.setAttribute?.("aria-busy", "false");
-        button.disabled = false;
-        button.textContent = "\u91CD\u65B0\u8BA1\u7B97";
-      }
+      if (request === generation && !destroyed) setBusy(false);
     }
   }
   async function activate() {
-    if (activated || !root.classList.contains("active")) return;
-    activated = true;
+    if (!root.classList.contains("active")) {
+      animation?.pause();
+      return;
+    }
+    if (initialized) return;
+    initialized = true;
     try {
       const devices = await options.listDevices();
       if (destroyed) return;
       device.replaceChildren(...devices.map((item) => new Option(item.name, item.id)));
       options.syncSelect?.(device);
-      await calculate();
+      if (!devices.length) {
+        notice.textContent = "\u5F53\u524D\u6CA1\u6709\u8BBE\u5907\u53EF\u67E5\u8BE2\u3002";
+        notice.hidden = false;
+      }
     } catch (error) {
-      showError(error);
+      if (destroyed) return;
+      initialized = false;
+      notice.textContent = String(error);
+      notice.hidden = false;
     }
   }
   const observer = new MutationObserver(() => {
     void activate();
   });
   return {
-    initialize: () => {
-      syncCleaningControls();
-      for (const id of CLEANING_PARAMETER_INPUTS) {
-        const input = root.querySelector(`#${id}`);
-        const slider = root.querySelector(`#${id}Slider`);
-        let inputEdited = false;
-        slider.addEventListener("input", () => {
-          input.value = slider.value;
-          markChanged();
-        }, { signal: abort.signal });
-        slider.addEventListener("change", () => {
-          void calculate(true);
-        }, { signal: abort.signal });
-        input.addEventListener("input", () => {
-          inputEdited = true;
-          syncCleaningControls();
-          markChanged();
-        }, { signal: abort.signal });
-        input.addEventListener("change", () => {
-          inputEdited = false;
-          void calculate(true);
-        }, { signal: abort.signal });
-        input.addEventListener("blur", () => {
-          if (inputEdited) {
-            inputEdited = false;
-            void calculate(true);
-          }
-        }, { signal: abort.signal });
-        input.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" && inputEdited) {
-            event.preventDefault();
-            inputEdited = false;
-            void calculate(true);
-          }
-        }, { signal: abort.signal });
-      }
-      button.addEventListener("click", () => {
-        void calculate();
+    /** 绑定设备选择、查询按钮和演示动画。 */
+    initialize() {
+      animation = bindLoadlockCycleAnimation(root, abort.signal);
+      device.addEventListener("change", () => {
+        options.syncSelect?.(device);
+        generation++;
+        results.hidden = true;
+        notice.hidden = true;
+        setBusy(false);
       }, { signal: abort.signal });
-      const chartHost = root.querySelector("#theoryCapacityChart");
-      chartHost.addEventListener("pointerdown", (event) => {
-        if (!event.target.closest(".apexcharts-point-annotation-marker")) return;
-        event.preventDefault();
-        dragPointer = event.pointerId;
-        chartHost.setPointerCapture(event.pointerId);
-        dragTo(event);
+      apply.addEventListener("click", () => {
+        void query();
       }, { signal: abort.signal });
-      chartHost.addEventListener("pointermove", (event) => {
-        if (event.pointerId === dragPointer) dragTo(event);
-      }, { signal: abort.signal });
-      chartHost.addEventListener("pointerup", (event) => {
-        if (event.pointerId !== dragPointer) return;
-        dragTo(event);
-        dragPointer = null;
-        chartHost.releasePointerCapture(event.pointerId);
-        void calculate(true);
-      }, { signal: abort.signal });
-      chartHost.addEventListener("pointercancel", () => {
-        dragPointer = null;
-      }, { signal: abort.signal });
-      root.querySelector("#theoryCapacitySlider").addEventListener("input", (event) => {
-        simulate(Number(event.target.value));
-      }, { signal: abort.signal });
-      root.querySelector("#theoryCapacitySlider").addEventListener("change", () => {
-        void calculate(true);
-      }, { signal: abort.signal });
-      for (const element of Array.from(root.querySelectorAll("select, .theory-capacity-filters input"))) {
-        element.addEventListener("change", () => {
-          if (element instanceof HTMLSelectElement) options.syncSelect?.(element);
-          syncCleaningControls();
-          markChanged();
-        }, { signal: abort.signal });
-      }
       observer.observe(root, { attributes: true, attributeFilter: ["class"] });
       void activate();
     },
-    destroy: () => {
+    /** 解绑事件并阻止已销毁页面接受迟到响应。 */
+    destroy() {
       destroyed = true;
       generation++;
+      animation?.pause();
       abort.abort();
       observer.disconnect();
-      chart?.destroy();
     }
   };
 }
 
-// src/editor_models.ts
+// app/frontend/src/editor_models.ts
 var CJOB_TYPES = ["NormalLot", "HighestLot", "HigherLot"];
 var TASK_MODES = ["Smart", "Pipeline", "Sequential", "Concurrent"];
 function stringList(value) {
@@ -7851,7 +7379,7 @@ function normalizeRound(raw, roundIndex, fallbackTime, firstTaskId = roundIndex,
   };
 }
 
-// src/config_editor.ts
+// app/frontend/src/config_editor.ts
 var { VISIT_SHARED_FIELDS: VISIT_SHARED_FIELDS2, automaticTemplateName: automaticTemplateName2 } = route_editor_logic_exports;
 var DEFAULT_COUNT_CLEAN_UPPER = 9999;
 var DEFAULT_IDLE_TIME_CLEAN_UPPER = 999999;
@@ -10013,6 +9541,7 @@ async function switchTab(name, managementSection = null) {
     closePJobRoutePicker(false);
     if (name === "schedule") renderAll();
     if (name === "gantt") ensureGanttFrameLoaded();
+    if (name === "theory-capacity") window.scrollTo(0, 0);
     renderWorkspaceControls();
   } catch (error) {
     setWorkspaceStatus(`\u65E0\u6CD5\u79BB\u5F00\u6D4B\u8BD5\uFF1A${error.message}`, "dirty");
@@ -11457,8 +10986,8 @@ function readableLogFileName(testName) {
 function formatRunElapsed(milliseconds) {
   const totalTenths = Math.max(0, Math.floor(Number(milliseconds || 0) / 100));
   const minutes = Math.floor(totalTenths / 600);
-  const seconds3 = Math.floor(totalTenths / 10) % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds3).padStart(2, "0")}.${totalTenths % 10}`;
+  const seconds2 = Math.floor(totalTenths / 10) % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds2).padStart(2, "0")}.${totalTenths % 10}`;
 }
 function startRunStatus(title, initialLabel = "\u6B63\u5728\u51C6\u5907") {
   const card = document.getElementById("runStatusCard");
@@ -12956,7 +12485,7 @@ window.addEventListener("pagehide", () => {
 function initializeTheoryCapacityView() {
   const root = document.getElementById("theoryCapacityView");
   if (!root) return;
-  createTheoryCapacityView({
+  createLoadlockCapacityStudy({
     root,
     listDevices: async () => {
       if (!state.workspaceDevices?.length) await loadWorkspaceCatalog();
@@ -12965,7 +12494,7 @@ function initializeTheoryCapacityView() {
         name: String(device.name || "\u672A\u547D\u540D\u8BBE\u5907")
       }));
     },
-    requestPreset: (deviceId, values4) => requestTheoryCapacityPreset(deviceId, values4),
+    requestStudy: requestLoadlockCapacityStudy,
     syncSelect: (select) => {
       initializeCompactSelects();
       refreshCompactSelect(select);
