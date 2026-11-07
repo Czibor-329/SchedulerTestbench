@@ -1847,7 +1847,7 @@ function resetRunResult() {
   closeBatchTestDetails();
   updateAnalysisReportAvailability();
   updateBatchLogDownload({});
-  resetBatchGanttLink();
+  resetBatchGanttButton();
   resetSearchTelemetryView();
   writeTerminal("$ 测试集已就绪，等待运行…");
 }
@@ -2688,24 +2688,37 @@ function updateAnalysisReportAvailability() {
   button.title = enabled ? "配置并生成测试组分析报告" : "至少完成一项可分析测试后才能生成分析报告";
 }
 
-/** 切换页面；编辑草稿解决前不离开，运行中保持配置稳定但允许查看回放。 */
-async function switchTab(name, managementSection = null) {
+/**
+ * 切换已获准的工作台页面。诊断需要首页结果，且仅接受专用返回操作。
+ * 完成草稿处理后才切换视图，并在返回首页前释放当前诊断。
+ */
+async function switchTab(name, managementSection = null, { result, returnFromDiagnostic = false } = {}) {
   if (navigationPending) return;
   const requestedManagementSection = managementSection || (name === "route" ? "routes" : name === "device-config" ? "devices" : null);
   if (requestedManagementSection) name = "test-management";
-  if (document.querySelector("[data-tab-view].active")?.dataset.tabView === name) {
+  const currentPage = document.querySelector("[data-tab-view].active")?.dataset.tabView;
+  const leavingDiagnostic = currentPage === "playback" || currentPage === "gantt";
+  const enteringDiagnostic = name === "playback" || name === "gantt";
+  if (leavingDiagnostic && (name !== "schedule" || !returnFromDiagnostic)) return;
+  if (enteringDiagnostic && (currentPage !== "schedule" || !result?.url)) return;
+  if (currentPage === name) {
     if (requestedManagementSection) await switchManagementSection(requestedManagementSection);
     return;
   }
   if ((runPreparationActive || state.batchRunning) && !["schedule", "analysis", "playback", "gantt", "theory-capacity"].includes(name)) return;
   navigationPending = true;
   try {
-    if (!await settleTestDraft()) return;
-    if (activeManagementSection === "routes" && name !== "test-management" && state.routeDirty) {
+    if (!leavingDiagnostic && !await settleTestDraft()) return;
+    if (!leavingDiagnostic && activeManagementSection === "routes" && name !== "test-management" && state.routeDirty) {
       document.getElementById("testDraftTitle").textContent = "路径模板有未保存的修改";
       try {
         if (!await resolveTestDraft(true, chooseTestDraft, saveRoutes, async () => discardRouteChanges())) return;
       } finally { document.getElementById("testDraftTitle").textContent = "测试有未保存的修改"; }
+    }
+    if (currentPage === "playback") visualizationWorkspace.clearReplay();
+    if (currentPage === "gantt") {
+      closeGanttViewer?.();
+      closeGanttViewer = null;
     }
     document.querySelectorAll(".primary-sidebar [data-tab-target]").forEach(button => {
       button.classList.toggle("active", button.dataset.tabTarget === name);
@@ -2724,7 +2737,12 @@ async function switchTab(name, managementSection = null) {
     if (name === "test-management" && activeManagementSection === "devices") renderDeviceTimingConfiguration();
     closeStepDrawer(); closePJobRoutePicker(false);
     if (name === "schedule") renderAll();
-    if (name === "gantt") ensureGanttFrameLoaded();
+    if (name === "gantt") closeGanttViewer = mountGanttViewer(result.url);
+    if (name === "playback") {
+      visualizationWorkspace.setDevice(state.device);
+      visualizationWorkspace.loadResult(result.url, result.name, result.logUrl)
+        .catch(error => writeTerminal(`$ 回放诊断加载失败\n  ${error.message || "未知错误"}`, true));
+    }
     if (name === "theory-capacity") window.scrollTo(0, 0);
     renderWorkspaceControls();
   } catch (error) {
@@ -5191,40 +5209,26 @@ function batchGanttUrl(items) {
   return params.size ? `/movelist_gantt_viewer.html?${params.toString()}` : "";
 }
 
-/** 无指定结果时“甘特图”页签加载的独立查看器地址：仍可使用其自带的文件导入。 */
-const GANTT_VIEWER_URL = "/movelist_gantt_viewer.html";
-/** “甘特图”页签当前已载入的查看器地址；相同地址不重复加载，保留缩放、筛选与搜索状态。 */
-let ganttFrameUrl = "";
+let closeGanttViewer: (() => void) | null = null;
 
-/** 在“甘特图”页签内载入指定查看器地址；空地址或重复地址不重新加载。 */
-function loadGanttFrame(url) {
-  const target = String(url || "");
-  if (!target || target === ganttFrameUrl) return;
-  ganttFrameUrl = target;
-  const frame = document.getElementById("ganttFrame") as HTMLIFrameElement | null;
-  if (frame) frame.src = target;
+/** 挂载选定结果的甘特图。清理时撤下顶栏和 iframe，销毁查看器的浏览上下文。 */
+function mountGanttViewer(url: string): () => void {
+  const template = document.getElementById("ganttFrameTemplate") as HTMLTemplateElement;
+  const frame = template.content.firstElementChild!.cloneNode(true) as HTMLIFrameElement;
+  frame.src = url;
+  template.after(frame);
+  const disposeToolbar = initializeConsoleGanttToolbar();
+  return () => {
+    disposeToolbar();
+    frame.remove();
+  };
 }
 
-/**
- * 首次进入“甘特图”页签时载入内容：优先当前批次的全部结果，没有结果时载入空查看器。
- * 之后保留用户已经在查看器里选定的内容，重新进入页签不会覆盖。
- */
-function ensureGanttFrameLoaded() {
-  if (ganttFrameUrl) return;
-  loadGanttFrame(batchGanttUrl(state.batchResult?.items || []) || GANTT_VIEWER_URL);
-}
-
-/** 从应用内入口打开甘特图：载入目标地址并切换到“甘特图”页签。 */
-function openGanttViewer(url) {
-  loadGanttFrame(url);
-  void switchTab("gantt");
-}
-
-/** 清空底部“全部甘特图”入口，防止它沿用上一批测试结果。 */
-function resetBatchGanttLink() {
-  const link = document.getElementById("batchGanttButton");
-  link.href = "#";
-  link.setAttribute("aria-disabled", "true");
+/** 清空“全部甘特图”入口，防止它沿用上一批测试结果。 */
+function resetBatchGanttButton() {
+  const button = document.getElementById("batchGanttButton");
+  delete button.dataset.ganttResult;
+  button.disabled = true;
 }
 
 /** 更新当前批量任务的 ZIP 日志下载入口；执行中可下载已完成测试的日志。 */
@@ -5266,7 +5270,7 @@ function showBatchResult(result) {
   renderBatchItems(result.items);
   const allGanttUrl = batchGanttUrl(result.items);
   const allGantt = document.getElementById("batchGanttButton");
-  if (allGanttUrl) { allGantt.href = allGanttUrl; allGantt.removeAttribute("aria-disabled"); }
+  if (allGanttUrl) { allGantt.dataset.ganttResult = allGanttUrl; allGantt.disabled = false; }
 }
 
 /** 显示运行指标和逐轮日志。 */
@@ -5276,7 +5280,7 @@ function showResult(result) {
   document.getElementById("batchResults").innerHTML = "";
   updateAnalysisReportAvailability();
   updateBatchLogDownload({});
-  resetBatchGanttLink();
+  resetBatchGanttButton();
   writeTerminal(["$ 调度完成", ...(result.rounds || []).map(round => {
     if (round.kind === "initial") return `  #${round.index} 首次 | ${round.elapsedMs.toFixed(1)} ms`;
     const request = Number(round.requestedTime);
@@ -5745,20 +5749,9 @@ document.getElementById("analysisOptionsForm").addEventListener("submit", event 
 document.querySelectorAll(".batch-log-download").forEach(button => {
   button.addEventListener("click", event => { if (event.currentTarget.getAttribute("aria-disabled") === "true") event.preventDefault(); });
 });
-document.getElementById("batchGanttButton").addEventListener("click", event => { if (event.currentTarget.getAttribute("aria-disabled") === "true") event.preventDefault(); });
 document.getElementById("exportMetricsCsvButton").addEventListener("click", exportResultMetricsCsv);
-/**
- * 甘特图入口统一在应用内“甘特图”页签打开：结果行菜单、结果区“全部甘特图”、
- * 回放工具栏和对象卡片都指向同一个查看器。按住 Ctrl/⌘/Shift 或中键点击仍按
- * 浏览器默认行为在新标签打开，便于并排对照。
- */
-document.addEventListener("click", event => {
-  const link = (event.target as Element | null)?.closest?.('a[href*="movelist_gantt_viewer.html"]') as HTMLAnchorElement | null;
-  if (!link || event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  if (link.getAttribute("aria-disabled") === "true") return;
-  event.preventDefault();
-  openGanttViewer(link.getAttribute("href") || link.href);
+document.getElementById("diagnosticBackButton").addEventListener("click", () => {
+  void switchTab("schedule", null, { returnFromDiagnostic: true });
 });
 document.getElementById("closeDrawer").addEventListener("click", closeStepDrawer);
 document.getElementById("drawerLayer").addEventListener("click", event => { if (event.target.id === "drawerLayer") closeStepDrawer(); });
@@ -5863,7 +5856,12 @@ document.addEventListener("change", event => {
   }
 });
 document.addEventListener("click", event => {
-  const tab = event.target.closest("[data-tab-target]"); if (tab) switchTab(tab.dataset.tabTarget);
+  const tab = event.target.closest("[data-tab-target]");
+  if (tab) {
+    event.preventDefault();
+    void switchTab(tab.dataset.tabTarget);
+    return;
+  }
   const transferFillButton = event.target.closest("[data-robot-transfer-fill]");
   if (transferFillButton) {
     fillRobotTransferTimes(transferFillButton);
@@ -5891,18 +5889,11 @@ document.addEventListener("click", event => {
     openBatchErrorDialog(batchErrorButton.dataset.batchError);
     return;
   }
-  const playbackResult = event.target.closest("[data-playback-result]");
-  if (playbackResult) {
-    visualizationWorkspace.loadResult(playbackResult.dataset.playbackResult, playbackResult.dataset.playbackName, playbackResult.dataset.playbackLog || "")
-      .then(() => visualizationWorkspace.showPlayback())
-      .catch(error => writeTerminal(`$ 回放诊断加载失败\n  ${error.message || "未知错误"}`, true));
-    return;
-  }
-  const workspaceResult = event.target.closest("[data-workspace-result]");
-  if (workspaceResult) {
-    visualizationWorkspace.loadResult(workspaceResult.dataset.workspaceResult, workspaceResult.dataset.workspaceName)
-      .then(() => visualizationWorkspace.show())
-      .catch(error => writeTerminal(`$ 工作台加载失败\n  ${error.message || "未知错误"}`, true));
+  const diagnosticEntry = event.target.closest("button[data-playback-result], button[data-gantt-result]");
+  if (diagnosticEntry?.closest('[data-tab-view="schedule"].active') && !diagnosticEntry.disabled) {
+    const { playbackResult, playbackName, playbackLog, ganttResult } = diagnosticEntry.dataset;
+    if (ganttResult) void switchTab("gantt", null, { result: { url: ganttResult } });
+    else void switchTab("playback", null, { result: { url: playbackResult, name: playbackName, logUrl: playbackLog } });
     return;
   }
   const batchTestCard = event.target.closest("[data-batch-test-card]");
@@ -5974,7 +5965,6 @@ for (const id of ["routeManagementSection", "deviceManagementSection"]) manageme
 initializeCompactSelects();
 initializeConsoleShell();
 initializeConsoleReplayToolbar();
-initializeConsoleGanttToolbar();
 initializeTheoryCapacityView();
 renderAll(); renderWorkspaceControls(); renderDeviceTimingConfiguration(); checkService();
 loadRunSettingsPreferences().catch(error => writeTerminal(`$ 运行设置读取失败\n  ${error.message || "未知错误"}`, true));

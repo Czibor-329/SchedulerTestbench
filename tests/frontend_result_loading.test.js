@@ -138,9 +138,14 @@ test("清空后迟到的结果或错误不会重新显示回放", async t => {
     const root = playbackDocument();
     const workspace = createVisualizationWorkspace(root);
     const result = deferredResponse();
-    t.mock.method(global, "fetch", () => result.promise);
+    let signal;
+    t.mock.method(global, "fetch", (_url, options) => {
+      signal = options.signal;
+      return result.promise;
+    });
     const loading = workspace.loadResult("first");
-    workspace.clear();
+    workspace.clearReplay();
+    assert.equal(signal.aborted, true);
     if (fail) result.reject(new Error("迟到的读取错误"));
     else result.resolve(jsonResponse(processingResult(10)));
     await loading;

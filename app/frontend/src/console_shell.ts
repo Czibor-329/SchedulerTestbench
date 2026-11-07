@@ -13,11 +13,12 @@ export function initializeConsoleShell(): () => void {
   const shell = document.querySelector<HTMLElement>(".shell");
   const sidebar = document.getElementById("primarySidebar");
   const toggle = document.getElementById("sidebarToggle");
+  const diagnosticBack = document.getElementById("diagnosticBackButton");
   const backdrop = document.getElementById("sidebarBackdrop");
   const closeButton = document.getElementById("sidebarClose");
   const breadcrumb = document.getElementById("consoleBreadcrumb");
   const layout = document.getElementById("pageLayout");
-  if (!shell || !sidebar || !toggle || !backdrop || !breadcrumb || !layout) {
+  if (!shell || !sidebar || !toggle || !diagnosticBack || !backdrop || !breadcrumb || !layout) {
     return () => {};
   }
 
@@ -54,7 +55,7 @@ export function initializeConsoleShell(): () => void {
     if (restoreFocus) toggle.focus();
   }
 
-  /** 仅从成功激活的业务页签同步标题，取消草稿离开时不会提前切换。 */
+  /** 同步已激活页面的标题；诊断页用返回按钮接替全局导航并接收焦点。 */
   function synchronizePage(): void {
     const activeView = document.querySelector<HTMLElement>("[data-tab-view].active");
     const view = activeView?.dataset.tabView || "schedule";
@@ -63,10 +64,17 @@ export function initializeConsoleShell(): () => void {
       : null;
     const activeLink = section || sidebar.querySelector<HTMLElement>(`.tab[data-tab-target="${view}"]`);
     const page = section?.dataset.managementTarget || view;
-    const title = activeLink?.textContent?.trim() || "运行分析";
+    const diagnosticTitle = activeView?.dataset.diagnosticTitle;
+    const diagnostic = Boolean(diagnosticTitle);
+    const wasDiagnostic = !diagnosticBack.hidden;
+    const title = diagnosticTitle || activeLink?.textContent?.trim() || "运行分析";
     breadcrumb.textContent = section ? `测试管理 / ${title}` : title;
     document.title = `${title} · 调度平台`;
-    if (currentPage && currentPage !== page && mobileOpen) closeNavigation(true);
+    if (currentPage && currentPage !== page && mobileOpen) closeNavigation(!diagnostic);
+    shell.classList.toggle("console-diagnostic-view", diagnostic);
+    sidebar.hidden = toggle.hidden = diagnostic;
+    diagnosticBack.hidden = !diagnostic;
+    if (diagnostic !== wasDiagnostic) (diagnostic ? diagnosticBack : toggle).focus({ preventScroll: true });
     currentPage = page;
   }
 
@@ -135,6 +143,9 @@ export function initializeConsoleShell(): () => void {
     sidebar.removeEventListener("click", handleCurrentNavigation);
     document.removeEventListener("keydown", handleNavigationKey);
     mobile.removeEventListener("change", resizeNavigation);
+    shell.classList.remove("console-diagnostic-view");
+    sidebar.hidden = toggle.hidden = false;
+    diagnosticBack.hidden = true;
     sidebar.inert = layout.inert = false;
     const replayControls = document.getElementById("consoleReplayControls");
     if (replayControls) replayControls.inert = false;

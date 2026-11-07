@@ -2,7 +2,7 @@
 <!-- MoveList 甘特图查看器：绘制已合并的时间线；对象定位规则由 gantt_replay_focus.ts 提供。 -->
 <html lang="en">
 <head>
-  <!-- 独立 MoveList 甘特图：负责时间轴、筛选与详情；动作翻译由 gantt_move_semantics 提供。 -->
+  <!-- 控制台内嵌 MoveList 甘特图：负责时间轴、筛选与详情；动作翻译由 gantt_move_semantics 提供。 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Movelist Gantt Viewer</title>
@@ -1301,11 +1301,16 @@
   <script src="/assets/result_artifact_urls.js"></script>
   <script src="/assets/gantt_move_semantics.js"></script>
   <script>
+  (() => {
     "use strict";
 
-    // 内嵌在控制台“甘特图”页签时，工具条由控制台顶栏承载：在首次布局前就释放它原来的占位，
-    // 之后的绘制仍按去掉工具条后的可用高度计算。独立打开本页时保持原有工具条。
-    if (window.self !== window.top) document.documentElement.classList.add("toolbar-detached");
+    // 只有控制台为已激活的甘特图创建的 iframe 才启动查看器和结果加载。
+    if (!window.frameElement?.closest('[data-tab-view="gantt"].active > #ganttFrame')) {
+      document.documentElement.hidden = true;
+      if (window.self === window.top) window.location.replace("/");
+      return;
+    }
+    document.documentElement.classList.add("toolbar-detached");
 
     const LANE_H = 28;
     const SUBLANE_H = 28;
@@ -3303,7 +3308,7 @@ const INITIAL_VIEW_SECONDS = 1500;
     }
 
     loadQuerySource();
-
+  })();
   </script>
 </body>
 </html>

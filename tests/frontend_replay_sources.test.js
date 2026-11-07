@@ -22,7 +22,6 @@ test("迟到的旧结果日志不覆盖后来已加载的结果来源",async()=>
     const old=workspace.loadResult("old","旧结果","/slow-log");await requested.promise;
     await workspace.loadResult("new","新结果");log.resolve(response([]));await old;
     assert.equal(root.getElementById("visualSource").textContent,"新结果");
-    assert.equal(root.getElementById("visualOpenGantt").href,"/movelist_gantt_viewer.html?src=%2Fapi%2Fresults%2Fnew");
     assert.equal(workspace.hasReplaySource,true);workspace.destroy();
   }finally{global.fetch=original;}
 });

@@ -63,7 +63,6 @@ __export(workspace_visualizer_test_entry_exports, {
   replayMoveMatchesObject: () => replayMoveMatchesObject,
   replayMoveMaterials: () => replayMoveMaterials,
   replayObjectEvents: () => replayObjectEvents,
-  replayObjectGanttUrl: () => replayObjectGanttUrl,
   replayObjectIsCurrent: () => replayObjectIsCurrent,
   replayObjectKey: () => replayObjectKey,
   replayWaferWaitingSeconds: () => replayWaferWaitingSeconds,
@@ -91,9 +90,10 @@ async function requestJson(url, options = {}) {
   }
   return result;
 }
-async function requestScheduleAnalysis(input) {
+async function requestScheduleAnalysis(input, signal) {
   const result = await requestJson("/api/analysis/schedule", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input)
   });
@@ -102,17 +102,19 @@ async function requestScheduleAnalysis(input) {
     bottleneck: result.bottleneck ?? null
   };
 }
-async function requestReplayDecision(input) {
+async function requestReplayDecision(input, signal) {
   const result = await requestJson("/api/analysis/replay-decision", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input)
   });
   return result.decision;
 }
-async function requestDeadlockDiagnostic(input) {
+async function requestDeadlockDiagnostic(input, signal) {
   const response = await fetch("/api/analysis/deadlock-diagnostic", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input)
   });
@@ -334,6 +336,9 @@ function mountAnalysisWorkspace(panel, redrawThroughput, options = {}) {
   controller.onExpand = options.onExpand;
   controller.mount(options.resetExpanded);
 }
+function closeAnalysisWorkspace(panel) {
+  controllers.get(panel)?.close();
+}
 var AnalysisWorkspaceController = class {
   /** 委托标签点击和方向键导航；尺寸观察仅重绘现有曲线。 */
   constructor(panel, redrawThroughput) {
@@ -384,6 +389,12 @@ var AnalysisWorkspaceController = class {
   expanded = false;
   topLayer = 1e3;
   resizeObserver;
+  /** 退出回放后释放当前窗口的布局观察和加载回调。 */
+  close() {
+    this.resizeObserver.disconnect();
+    this.expanded = false;
+    this.onExpand = void 0;
+  }
   /** 创建紧凑标题栏，保留筛选控件节点及其事件，右侧标签与控件同栏。 */
   mount(resetExpanded = false) {
     if (resetExpanded) this.expanded = false;
@@ -486,7 +497,7 @@ function observeAnalysisBoundary(dock) {
   if (!workspace || !panel) return;
   let pending = false;
   const update = () => {
-    if (pending) return;
+    if (pending || workspace.hidden) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
@@ -1396,14 +1407,6 @@ function replayActionMatchesObject(action, selection) {
   if (selection.kind === "slot") return action.source === selection.name && action.sourceSlot === selection.slot || action.destination === selection.name && action.destinationSlot === selection.slot;
   return [action.robot, action.source, action.destination].includes(selection.name ?? "");
 }
-function replayObjectGanttUrl(resultUrl, selection, time, moveId) {
-  if (!resultUrl) return "";
-  const parameters = new URLSearchParams({ src: resultUrl, time: String(time) });
-  if (selection.kind === "wafer" && selection.wafer) parameters.set("wafer", selection.wafer);
-  else if (selection.name) parameters.set("resource", selection.name);
-  if (moveId !== void 0) parameters.set("moveId", String(moveId));
-  return `/movelist_gantt_viewer.html?${parameters}`;
-}
 function waferLocation(input, wafer) {
   for (const module2 of input.snapshot.modules) {
     if (!module2.wafers.includes(wafer)) continue;
@@ -1509,20 +1512,14 @@ function projectReplayObjectDetails(input, selection) {
     fields,
     relatedActions,
     previousEvent: events.previousEvent,
-    nextEvent: events.nextEvent,
-    ganttUrl: replayObjectGanttUrl(
-      input.resultUrl,
-      selection,
-      snapshot.time,
-      active[0]?.MoveID ?? events.previousEvent?.moveId
-    )
+    nextEvent: events.nextEvent
   };
 }
 function renderReplayObjectDetails(details, filtered = false) {
   const eventButton = (event, direction) => `<button type="button" data-replay-seek="${event?.time ?? ""}"${event ? "" : " disabled"} title="${escape2(event ? `${event.label} \xB7 ${seconds(event.time)}` : "\u6CA1\u6709\u76F8\u5173\u4E8B\u4EF6")}">${direction}</button>`;
   return `<section class="replay-object-details" aria-label="${escape2(details.title)} \u5BF9\u8C61\u4FE1\u606F"><header class="replay-object-heading"><h3>${escape2(details.title)}</h3><time>${seconds(details.time)}</time><button type="button" data-replay-clear aria-label="\u5173\u95ED\u5BF9\u8C61\u4FE1\u606F">\xD7</button></header>
     <dl>${details.fields.map((field) => `<div><dt>${escape2(field.label)}</dt><dd>${escape2(field.value)}</dd></div>`).join("")}</dl>
-    <footer>${eventButton(details.previousEvent, "\u4E0A\u4E00\u4E8B\u4EF6")}${eventButton(details.nextEvent, "\u4E0B\u4E00\u4E8B\u4EF6")}<button type="button" data-replay-filter aria-pressed="${filtered}">${filtered ? "\u663E\u793A\u5168\u90E8\u52A8\u4F5C" : "\u4EC5\u770B\u5173\u8054\u52A8\u4F5C"}</button>${details.ganttUrl ? `<a href="${escape2(details.ganttUrl)}" target="_blank" rel="noopener">\u7518\u7279\u56FE\u5B9A\u4F4D</a>` : ""}</footer></section>`;
+    <footer>${eventButton(details.previousEvent, "\u4E0A\u4E00\u4E8B\u4EF6")}${eventButton(details.nextEvent, "\u4E0B\u4E00\u4E8B\u4EF6")}<button type="button" data-replay-filter aria-pressed="${filtered}">${filtered ? "\u663E\u793A\u5168\u90E8\u52A8\u4F5C" : "\u4EC5\u770B\u5173\u8054\u52A8\u4F5C"}</button></footer></section>`;
 }
 function selectionFromElement(element, input) {
   const kind = element.dataset.replayKind;
@@ -1608,6 +1605,11 @@ var ReplayObjectInspectorController = class {
     this.filtered = false;
     if (wasFiltered) this.options.onFilter?.(null);
     this.render();
+  }
+  /** 回放关闭后释放最近一帧的快照与 MoveList。 */
+  reset() {
+    this.clear();
+    this.input = null;
   }
   /** 设置新对象；再次点击同一业务键会清除选择。 */
   select(selection) {
@@ -3288,8 +3290,6 @@ function collectElements(root) {
     fileInput: required("visualFileInput"),
     importButton: root.getElementById("visualImportButton"),
     exportDiagnosticButton: root.getElementById("visualExportDeadlockDiagnostic"),
-    openGantt: required("visualOpenGantt"),
-    resultButton: root.getElementById("workspaceResultButton"),
     performance: required("visualPerformance"),
     performanceWindow: required("performanceWindow")
   };
@@ -4879,6 +4879,7 @@ var VisualizationWorkspace = class {
   objectInspector;
   replaySourceRevision = 0;
   replaySourceLoading = false;
+  replayRequests = new AbortController();
   actionsEnabled = false;
   waferProgressEnabled = false;
   actionStatusFilters = [...ALL_ACTION_DIAGNOSTIC_STATUSES];
@@ -4891,7 +4892,6 @@ var VisualizationWorkspace = class {
   replayDecisionErrorMessage = "";
   replayDecisionRequestVersion = 0;
   sourceName = "";
-  resultUrl = "";
   analysisResultId = "";
   analysis = null;
   cpuTimeMs = null;
@@ -4984,7 +4984,6 @@ var VisualizationWorkspace = class {
         normalizeLoadPortReplenishments(payload),
         file.name,
         "",
-        "",
         null,
         0
       );
@@ -5015,7 +5014,6 @@ var VisualizationWorkspace = class {
         replayLog.loadPortReplenishments,
         file.name,
         "",
-        "",
         null,
         0
       );
@@ -5028,12 +5026,13 @@ var VisualizationWorkspace = class {
   /** 从后端保存的运行结果加载 MoveList。 */
   async loadResult(resultIdOrUrl, sourceName = "\u5F53\u524D\u8FD0\u884C\u7ED3\u679C", logUrl = "") {
     const sourceRevision = ++this.replaySourceRevision;
+    const signal = this.replayRequests.signal;
     this.analysisRequestVersion += 1;
     this.replaySourceLoading = true;
     const resultUrl = resultIdOrUrl.startsWith("/") ? resultIdOrUrl : `/api/results/${encodeURIComponent(resultIdOrUrl)}`;
     this.setLoading(true, "\u6B63\u5728\u52A0\u8F7D\u8FD0\u884C\u7ED3\u679C\u2026");
     try {
-      const response = await fetch(resultUrl, { cache: "no-store" });
+      const response = await fetch(resultUrl, { cache: "no-store", signal });
       const payload = await response.json();
       if (sourceRevision !== this.replaySourceRevision) return;
       if (!response.ok) {
@@ -5061,7 +5060,7 @@ var VisualizationWorkspace = class {
       if (!hasEmbeddedPlan) this.setReplayPlan(null);
       if (logUrl) {
         try {
-          const logResponse = await fetch(logUrl, { cache: "no-store" });
+          const logResponse = await fetch(logUrl, { cache: "no-store", signal });
           if (logResponse.ok) {
             const logPayload = await logResponse.json();
             if (sourceRevision !== this.replaySourceRevision) return;
@@ -5078,7 +5077,6 @@ var VisualizationWorkspace = class {
         normalizeDecisionTrace(payload),
         normalizeLoadPortReplenishments(payload),
         sourceName,
-        resultUrl,
         resultId,
         null,
         0
@@ -5132,7 +5130,6 @@ var VisualizationWorkspace = class {
     this.moves = [];
     this.loadPortReplenishments = [];
     this.sourceName = sourceName;
-    this.resultUrl = "";
     this.analysisResultId = "";
     this.analysis = null;
     this.cpuTimeMs = null;
@@ -5145,8 +5142,6 @@ var VisualizationWorkspace = class {
     this.elements.range.value = "0";
     this.elements.range.disabled = true;
     this.elements.playButton.disabled = true;
-    this.elements.openGantt.href = "#";
-    this.elements.openGantt.setAttribute("aria-disabled", "true");
     if (this.elements.exportDiagnosticButton) this.elements.exportDiagnosticButton.disabled = true;
     this.showSingleResult();
     this.setTopologyVisible(true);
@@ -5190,11 +5185,6 @@ var VisualizationWorkspace = class {
     this.elements.range.value = String(bounded);
     this.render();
   }
-  /** 切换到独立拓扑回放标签。 */
-  showPlayback() {
-    const tab = this.root.querySelector('[data-tab-target="playback"]');
-    tab?.click();
-  }
   /** 返回与诊断面板一致的稳态瓶颈候选利用率，供运行结果摘要复用。 */
   getBottleneckUtilization() {
     return this.bottleneckSummary ? structuredClone(this.bottleneckSummary) : null;
@@ -5202,10 +5192,6 @@ var VisualizationWorkspace = class {
   /** 返回当前 MoveList 在前端回放终点识别出的持片满腔死锁。 */
   getTerminalDeadlock() {
     return detectTerminalPlaybackDeadlock(this.moves, this.device, this.replayPlan);
-  }
-  /** 单次结果入口直接进入回放诊断；结果分析页仅用于测试组报告。 */
-  show() {
-    this.showPlayback();
   }
   /** 显示测试组统计，并隐藏当前单例诊断；独立回放页保留已加载的数据。 */
   showGroupAnalysis(markup) {
@@ -5215,25 +5201,30 @@ var VisualizationWorkspace = class {
     this.elements.groupAnalysis.innerHTML = markup;
     this.elements.groupAnalysis.hidden = false;
   }
-  /** 停止播放并释放动画帧。 */
+  /** 终止工作台回放及摄影，释放待处理请求。 */
   destroy() {
-    this.replaySourceRevision += 1;
-    this.analysisRequestVersion += 1;
-    this.replaySourceLoading = false;
-    this.pause();
+    this.clearReplay();
     this.photography.destroy();
   }
-  /** 清除旧测试结果，避免切换测试后继续误看上一份 MoveList。 */
-  clear() {
+  /** 停止回放、撤销待处理请求并释放诊断内容，保留测试组分析报告。 */
+  clearReplay() {
     this.replaySourceRevision += 1;
     this.analysisRequestVersion += 1;
+    this.replayDecisionRequestVersion += 1;
+    this.replayRequests.abort();
+    this.replayRequests = new AbortController();
     this.replaySourceLoading = false;
-    this.pause();
     this.photography.cancel();
     this.photography.setAvailable(false);
     this.liveSolving = false;
+    this.device = null;
+    this.analysisRoutes = [];
+    this.analysisRounds = [];
     this.moves = [];
-    this.objectInspector.clear();
+    this.loadPortReplenishments = [];
+    this.objectInspector.reset();
+    this.relatedObjectFilter = null;
+    this.replayPlan = null;
     this.replayUpdates = [];
     this.replayGenerations = [];
     this.liveDecision = null;
@@ -5243,37 +5234,43 @@ var VisualizationWorkspace = class {
     this.pendingReplayDecisionKeys.clear();
     this.replayDecisionErrorKey = "";
     this.replayDecisionErrorMessage = "";
-    this.replayDecisionRequestVersion += 1;
     this.sourceName = "";
-    this.resultUrl = "";
     this.analysisResultId = "";
     this.analysis = null;
     this.cpuTimeMs = null;
     this.recomputeCount = 0;
     this.bottleneckSummary = null;
-    this.analysisRequestVersion += 1;
+    this.pendingAnalysisVersion = null;
     this.time = 0;
-    if (this.elements.resultButton) this.elements.resultButton.disabled = true;
+    this.elements.range.value = this.elements.range.max = "0";
     this.elements.range.disabled = false;
     this.elements.playButton.disabled = false;
-    this.elements.openGantt.href = "#";
-    this.elements.openGantt.setAttribute("aria-disabled", "true");
+    if (this.elements.exportDiagnosticButton) this.elements.exportDiagnosticButton.disabled = true;
+    closeAnalysisWorkspace(this.elements.performance);
+    for (const element of [this.elements.stage, this.elements.frontSlotOverview, this.elements.activeMoves, this.elements.decisionLens, this.elements.performance]) {
+      element.innerHTML = "";
+    }
+    const kpis = this.root.getElementById("visualReplayKpis");
+    if (kpis) kpis.textContent = "";
     this.elements.toolbar.hidden = false;
-    this.elements.groupAnalysis.hidden = true;
-    this.elements.groupAnalysis.innerHTML = "";
     this.elements.content.hidden = true;
-    this.elements.empty.hidden = false;
-    this.elements.playbackEmpty.hidden = false;
     this.setTopologyVisible(false);
-    this.elements.empty.classList.remove("is-loading", "is-error");
     this.elements.playbackEmpty.classList.remove("is-loading", "is-error");
     this.elements.playbackEmpty.innerHTML = `
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="m7 7.3 2.8 2.8M17 7.3l-2.8 2.8M7 16.7l2.8-2.8M17 16.7l-2.8-2.8"/></svg>
       <strong>\u7B49\u5F85\u56DE\u653E\u6570\u636E</strong>
-      <span>\u8FD0\u884C\u4E00\u6B21\u8BA1\u5212\uFF0C\u6216\u4F7F\u7528\u53F3\u4E0A\u89D2\u201C\u5BFC\u5165\u65E5\u5FD7\u201D\u8F7D\u5165\u5E73\u53F0\u590D\u73B0\u65E5\u5FD7\u540E\u5F00\u59CB\u56DE\u653E\u3002</span>`;
+      <span>\u6B63\u5728\u51C6\u5907\u9996\u9875\u9009\u4E2D\u7684\u6D4B\u8BD5\u7ED3\u679C\u3002</span>`;
+  }
+  /** 切换测试时同时清除旧回放和测试组报告，并恢复报告的生成入口。 */
+  clear() {
+    this.clearReplay();
+    this.elements.groupAnalysis.hidden = true;
+    this.elements.groupAnalysis.innerHTML = "";
+    this.elements.empty.hidden = false;
+    this.elements.empty.classList.remove("is-loading", "is-error");
   }
   /** 接收规范化后的 MoveList 并重置时间轴；分析保持折叠，首次展开后才请求指标。 */
-  async loadMoves(moves, _decisionTrace, loadPortReplenishments, sourceName, resultUrl, analysisResultId, cpuTimeMs = null, recomputeCount = 0) {
+  async loadMoves(moves, _decisionTrace, loadPortReplenishments, sourceName, analysisResultId, cpuTimeMs = null, recomputeCount = 0) {
     if (!moves.length) throw new Error("MoveList \u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u5EFA\u7ACB\u53EF\u89C6\u5316\u56DE\u653E");
     this.pause();
     this.photography.cancel();
@@ -5289,7 +5286,6 @@ var VisualizationWorkspace = class {
     this.replayDecisionErrorMessage = "";
     this.replayDecisionRequestVersion += 1;
     this.sourceName = sourceName;
-    this.resultUrl = resultUrl;
     this.analysisResultId = analysisResultId;
     this.objectInspector.clear();
     this.analysis = null;
@@ -5304,12 +5300,9 @@ var VisualizationWorkspace = class {
     this.elements.range.value = "0";
     this.elements.range.disabled = false;
     this.elements.playButton.disabled = false;
-    this.elements.openGantt.href = resultUrl ? `/movelist_gantt_viewer.html?src=${encodeURIComponent(resultUrl)}` : "#";
-    this.elements.openGantt.setAttribute("aria-disabled", resultUrl ? "false" : "true");
     if (this.elements.exportDiagnosticButton) {
       this.elements.exportDiagnosticButton.disabled = !this.replayPlan;
     }
-    if (this.elements.resultButton) this.elements.resultButton.disabled = false;
     this.showSingleResult();
     this.setTopologyVisible(true);
     this.render(snapshot);
@@ -5370,9 +5363,8 @@ var VisualizationWorkspace = class {
     this.elements.fileInput.addEventListener("change", () => {
       const file = this.elements.fileInput.files?.item(0);
       if (!file) return;
-      this.loadReplayLogFile(file).catch((error) => this.showError(error instanceof Error ? error.message : String(error))).finally(() => {
-        this.elements.fileInput.value = "";
-      });
+      this.elements.fileInput.value = "";
+      this.loadReplayLogFile(file).catch((error) => this.showError(error instanceof Error ? error.message : String(error)));
     });
     this.elements.range.addEventListener("input", () => {
       this.time = finiteNumber3(this.elements.range.value);
@@ -5393,10 +5385,6 @@ var VisualizationWorkspace = class {
       this.performanceWindowMode = this.elements.performanceWindow.value === "full" ? "full" : "steady";
       void this.renderPerformance();
     });
-    this.elements.resultButton?.addEventListener("click", () => this.show());
-    this.elements.openGantt.addEventListener("click", (event) => {
-      if (this.elements.openGantt.getAttribute("aria-disabled") === "true") event.preventDefault();
-    });
   }
   /** 导出当前回放帧及算法候选动作，供离线复现死锁。 */
   async exportDeadlockDiagnostic() {
@@ -5405,6 +5393,7 @@ var VisualizationWorkspace = class {
       return;
     }
     const button = this.elements.exportDiagnosticButton;
+    const signal = this.replayRequests.signal;
     if (button) button.disabled = true;
     try {
       const snapshot = buildWorkspaceSnapshot(
@@ -5421,7 +5410,8 @@ var VisualizationWorkspace = class {
         time: this.time,
         includeActions: this.actionsEnabled,
         snapshot
-      });
+      }, signal);
+      if (signal.aborted) return;
       const downloadUrl = URL.createObjectURL(result.blob);
       const link = this.root.createElement("a");
       link.href = downloadUrl;
@@ -5429,9 +5419,9 @@ var VisualizationWorkspace = class {
       link.click();
       URL.revokeObjectURL(downloadUrl);
     } catch (error) {
-      this.showError(error instanceof Error ? error.message : String(error));
+      if (!signal.aborted) this.showError(error instanceof Error ? error.message : String(error));
     } finally {
-      if (button) button.disabled = false;
+      if (button && !signal.aborted) button.disabled = false;
     }
   }
   /** 从当前时间开始播放；到达末尾时自动回到起点。 */
@@ -5554,12 +5544,7 @@ var VisualizationWorkspace = class {
     };
     const destinations = projectReplayWaferDestinations(replayInput);
     annotateReplayTopology(this.elements.stage, topologySnapshot, destinations, replayInput);
-    this.objectInspector.update({
-      ...replayInput,
-      destinations,
-      decision: currentDecision,
-      resultUrl: this.resultUrl
-    });
+    this.objectInspector.update({ ...replayInput, destinations, decision: currentDecision });
     const requestState = this.pendingReplayDecisionKeys.has(replayKey) ? "loading" : this.replayDecisionErrorKey === replayKey ? "error" : "idle";
     const relatedActions = currentDecision?.actionDiagnostics.filter((action) => !this.relatedObjectFilter || replayObjectIsCurrent(replayInput, this.relatedObjectFilter) && replayActionMatchesObject(action, this.relatedObjectFilter)) ?? [];
     this.elements.decisionLens.innerHTML = !this.actionsEnabled ? "" : renderDecisionLens(
@@ -5617,6 +5602,7 @@ var VisualizationWorkspace = class {
   /** 异步请求当前 Machine 候选；过期响应不会覆盖用户已经拖到的新时刻。 */
   async refreshReplayDecision(replayKey, replayTime) {
     const requestVersion = ++this.replayDecisionRequestVersion;
+    const signal = this.replayRequests.signal;
     this.pendingReplayDecisionKeys.add(replayKey);
     if (this.replayDecisionErrorKey === replayKey) {
       this.replayDecisionErrorKey = "";
@@ -5630,7 +5616,7 @@ var VisualizationWorkspace = class {
         plan: this.replayPlan,
         updates: this.analysisResultId ? void 0 : this.replayUpdates,
         time: replayTime
-      });
+      }, signal);
       const decision = normalizeDecisionTrace({ DecisionTrace: [rawDecision] })[0] ?? null;
       if (requestVersion !== this.replayDecisionRequestVersion || !decision) return;
       this.replayDecisionCache.set(replayKey, decision);
@@ -5646,7 +5632,7 @@ var VisualizationWorkspace = class {
         renderFailure = true;
       }
     } finally {
-      this.pendingReplayDecisionKeys.delete(replayKey);
+      if (!signal.aborted) this.pendingReplayDecisionKeys.delete(replayKey);
       if (renderFailure && this.replayStateKey(this.replayDecisionTime(this.time)) === replayKey) {
         this.render();
       }
@@ -5700,7 +5686,7 @@ var VisualizationWorkspace = class {
         rounds: this.analysisRounds,
         cpuTimeMs: this.analysisResultId ? void 0 : this.cpuTimeMs,
         recomputeCount: this.analysisResultId ? void 0 : this.recomputeCount
-      });
+      }, this.replayRequests.signal);
       if (requestVersion !== this.analysisRequestVersion) return;
       const analysis = result.analysis;
       this.analysis = analysis;
@@ -5788,9 +5774,9 @@ var VisualizationWorkspace = class {
     this.elements.playbackEmpty.classList.remove("is-loading");
     this.elements.playbackEmpty.classList.add("is-error");
     const errorMarkup = `
-      <strong>\u65E0\u6CD5\u52A0\u8F7D\u590D\u73B0\u65E5\u5FD7</strong>
+      <strong>\u65E0\u6CD5\u663E\u793A\u56DE\u653E</strong>
       <span>${escapeHtml(message)}</span>
-      <span>\u8BF7\u4F7F\u7528\u53F3\u4E0A\u89D2\u201C\u5BFC\u5165\u65E5\u5FD7\u201D\u91CD\u65B0\u9009\u62E9\u6587\u4EF6\u3002</span>`;
+      <span>\u53EF\u8FD4\u56DE\u9996\u9875\u91CD\u65B0\u6253\u5F00\uFF0C\u6216\u4F7F\u7528\u201C\u5BFC\u5165\u65E5\u5FD7\u201D\u9009\u62E9\u590D\u73B0\u6587\u4EF6\u3002</span>`;
     this.elements.playbackEmpty.innerHTML = errorMarkup;
   }
 };
@@ -6027,7 +6013,6 @@ function movelistResultSourceUrl(source, pageUrl) {
   replayMoveMatchesObject,
   replayMoveMaterials,
   replayObjectEvents,
-  replayObjectGanttUrl,
   replayObjectIsCurrent,
   replayObjectKey,
   replayWaferWaitingSeconds,

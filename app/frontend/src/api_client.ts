@@ -40,12 +40,13 @@ export async function requestScheduleAnalysis(input: {
   cpuTimeMs?: number | null;
   recomputeCount?: number;
   metricGroups?: string[];
-}): Promise<{
+}, signal?: AbortSignal): Promise<{
   analysis: SchedulePerformance;
   bottleneck: BottleneckUtilizationSummary | null;
 }> {
   const result = await requestJson("/api/analysis/schedule", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
@@ -74,9 +75,10 @@ export async function requestReplayDecision(input: {
   plan?: Record<string, any> | null;
   updates?: Record<string, any>[];
   time: number;
-}): Promise<Record<string, any>> {
+}, signal?: AbortSignal): Promise<Record<string, any>> {
   const result = await requestJson("/api/analysis/replay-decision", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
@@ -120,9 +122,10 @@ export async function requestDeadlockDiagnostic(input: {
   time: number;
   snapshot: Record<string, any>;
   includeActions?: boolean;
-}): Promise<{ blob: Blob; fileName: string }> {
+}, signal?: AbortSignal): Promise<{ blob: Blob; fileName: string }> {
   const response = await fetch("/api/analysis/deadlock-diagnostic", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });

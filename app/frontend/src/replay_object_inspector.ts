@@ -21,7 +21,6 @@ export interface ReplayObjectSelection {
 
 export interface ReplayObjectInspectorInput extends ReplayDestinationInput {
   decision?: DecisionTraceStep | null;
-  resultUrl?: string;
   destinations?: Map<string, ReplayWaferDestination>;
 
 }
@@ -43,7 +42,6 @@ export interface ReplayObjectDetails {
   relatedActions: ReplayActionDiagnostic[];
   previousEvent: ReplayObjectEvent | null;
   nextEvent: ReplayObjectEvent | null;
-  ganttUrl: string;
 }
 
 const TIME_TOLERANCE = 1e-6;
@@ -128,16 +126,6 @@ export function replayActionMatchesObject(action: ReplayActionDiagnostic, select
   if (selection.kind === "slot") return action.source === selection.name && action.sourceSlot === selection.slot
     || action.destination === selection.name && action.destinationSlot === selection.slot;
   return [action.robot, action.source, action.destination].includes(selection.name ?? "");
-}
-
-/** 生成甘特定位链接；缺少已保存结果时不制造不可用链接。 */
-export function replayObjectGanttUrl(resultUrl: string | undefined, selection: ReplayObjectSelection, time: number, moveId?: number): string {
-  if (!resultUrl) return "";
-  const parameters = new URLSearchParams({ src: resultUrl, time: String(time) });
-  if (selection.kind === "wafer" && selection.wafer) parameters.set("wafer", selection.wafer);
-  else if (selection.name) parameters.set("resource", selection.name);
-  if (moveId !== undefined) parameters.set("moveId", String(moveId));
-  return `/movelist_gantt_viewer.html?${parameters}`;
 }
 
 /** 根据完成边界快照返回晶圆当前位置，保持内部 ID 与用户显示编号分开。 */
@@ -234,9 +222,7 @@ export function projectReplayObjectDetails(input: ReplayObjectInspectorInput, se
   } else add("动作诊断", input.decision ? "当前算法未提供动作诊断" : "查询未开启或未加载");
   const events = replayObjectEvents(input, selection);
   return { key: replayObjectKey(selection), selection, title, time: snapshot.time, summary, fields, relatedActions,
-    previousEvent: events.previousEvent, nextEvent: events.nextEvent,
-    ganttUrl: replayObjectGanttUrl(input.resultUrl, selection, snapshot.time,
-      active[0]?.MoveID ?? events.previousEvent?.moveId) };
+    previousEvent: events.previousEvent, nextEvent: events.nextEvent };
 }
 
 /** 渲染唯一信息卡；事件按钮给出明确时刻，内容不重建业务状态。 */
@@ -244,7 +230,7 @@ export function renderReplayObjectDetails(details: ReplayObjectDetails, filtered
   const eventButton = (event: ReplayObjectEvent | null, direction: string): string => `<button type="button" data-replay-seek="${event?.time ?? ""}"${event ? "" : " disabled"} title="${escape(event ? `${event.label} · ${seconds(event.time)}` : "没有相关事件")}">${direction}</button>`;
   return `<section class="replay-object-details" aria-label="${escape(details.title)} 对象信息"><header class="replay-object-heading"><h3>${escape(details.title)}</h3><time>${seconds(details.time)}</time><button type="button" data-replay-clear aria-label="关闭对象信息">×</button></header>
     <dl>${details.fields.map(field => `<div><dt>${escape(field.label)}</dt><dd>${escape(field.value)}</dd></div>`).join("")}</dl>
-    <footer>${eventButton(details.previousEvent, "上一事件")}${eventButton(details.nextEvent, "下一事件")}<button type="button" data-replay-filter aria-pressed="${filtered}">${filtered ? "显示全部动作" : "仅看关联动作"}</button>${details.ganttUrl ? `<a href="${escape(details.ganttUrl)}" target="_blank" rel="noopener">甘特图定位</a>` : ""}</footer></section>`;
+    <footer>${eventButton(details.previousEvent, "上一事件")}${eventButton(details.nextEvent, "下一事件")}<button type="button" data-replay-filter aria-pressed="${filtered}">${filtered ? "显示全部动作" : "仅看关联动作"}</button></footer></section>`;
 }
 
 /** 读取节点业务属性，晶圆选择即时保存当前实例，不依赖 DOM 生命周期。 */
@@ -330,6 +316,12 @@ export class ReplayObjectInspectorController {
     this.selected = null; this.filtered = false;
     if (wasFiltered) this.options.onFilter?.(null);
     this.render();
+  }
+
+  /** 回放关闭后释放最近一帧的快照与 MoveList。 */
+  reset(): void {
+    this.clear();
+    this.input = null;
   }
 
   /** 设置新对象；再次点击同一业务键会清除选择。 */

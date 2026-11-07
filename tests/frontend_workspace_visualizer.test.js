@@ -373,25 +373,19 @@ function fakeWorkspaceDocument() {
     "visualPlayButton",
     "visualSpeed",
     "visualFileInput",
-    "visualOpenGantt",
-    "workspaceResultButton",
     "visualPerformance",
     "performanceWindow",
   ];
   const elements = new Map(ids.map(id => [id, new FakeElement()]));
   // 此夹具不包含真实画布祖先；补齐 DOM 查询接口，保持原有业务测试边界。
   elements.get("visualDeviceStage").closest = () => null;
-  const workspaceTab = new FakeElement();
-  const playbackTab = new FakeElement();
   return {
     elements,
-    workspaceTab,
-    playbackTab,
     getElementById(id) {
       return elements.get(id) ?? null;
     },
-    querySelector(selector) {
-      return selector === '[data-tab-target="workspace"]' ? workspaceTab : selector === '[data-tab-target="playback"]' ? playbackTab : null;
+    querySelector() {
+      return null;
     },
     querySelectorAll() {
       return [];
@@ -494,11 +488,12 @@ test("结果分析与拓扑回放使用独立界面并共享当前 MoveList", as
   assert.equal(topology.hidden, false);
   assert.equal(root.elements.get("visualContent").hidden, true);
 
-  workspace.show();
+  workspace.clearReplay();
   assert.equal(root.elements.get("testGroupAnalysisPanel").hidden, false);
+  assert.equal(root.elements.get("testGroupAnalysisPanel").innerHTML, "<h2>组级统计</h2>");
   assert.equal(root.elements.get("visualContent").hidden, true);
-  assert.notEqual(root.workspaceTab.clicked, true);
-  assert.equal(root.playbackTab.clicked, true);
+  assert.equal(topology.hidden, true);
+  assert.equal(workspace.hasReplaySource, false);
 });
 
 test("动作空间按状态筛选并把原因放进悬浮提示", () => {

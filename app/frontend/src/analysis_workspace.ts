@@ -39,6 +39,11 @@ export function mountAnalysisWorkspace(
   controller.mount(options.resetExpanded);
 }
 
+/** 关闭当前分析窗口并取消尺寸观察；下一次打开时复用面板的交互监听。 */
+export function closeAnalysisWorkspace(panel: HTMLElement): void {
+  controllers.get(panel)?.close();
+}
+
 /** 管理固定位置、全局展开状态和右侧选择，展开仅提升显示层级，不支持拖动或缩放。 */
 class AnalysisWorkspaceController {
   onExpand?: () => void;
@@ -46,6 +51,13 @@ class AnalysisWorkspaceController {
   private expanded = false;
   private topLayer = 1000;
   private resizeObserver: ResizeObserver;
+
+  /** 退出回放后释放当前窗口的布局观察和加载回调。 */
+  close(): void {
+    this.resizeObserver.disconnect();
+    this.expanded = false;
+    this.onExpand = undefined;
+  }
 
   /** 委托标签点击和方向键导航；尺寸观察仅重绘现有曲线。 */
   constructor(private panel: HTMLElement, redrawThroughput: (chart: HTMLElement, range: string) => void) {

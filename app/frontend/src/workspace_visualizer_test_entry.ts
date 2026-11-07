@@ -40,7 +40,7 @@ export { waferDispatchProgress, renderWaferDispatchProgress, updateWaferProgress
 export { renderTestGroupAnalysis, testGroupSummaryCsv } from "./group_analysis_view";
 export { movelistResultSourceUrl } from "./result_artifact_urls";
 export { projectReplayWaferDestinations, replayMaterialInstanceKey, replayMoveMaterials, replayWaferWaitingSeconds } from "./replay_wafer_destinations";
-export { replayObjectKey, replayObjectIsCurrent, replayObjectEvents, replayMoveMatchesObject, replayActionMatchesObject, replayObjectGanttUrl,
+export { replayObjectKey, replayObjectIsCurrent, replayObjectEvents, replayMoveMatchesObject, replayActionMatchesObject,
   projectReplayObjectDetails, renderReplayObjectDetails, applyReplayObjectSelection, ReplayObjectInspectorController } from "./replay_object_inspector";
 export { annotateReplayTopology } from "./topology_scene_annotations";
 export { replayLogContext, replayCommittedGenerations } from "./replay_log_context";

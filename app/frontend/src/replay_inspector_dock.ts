@@ -20,7 +20,7 @@ function observeAnalysisBoundary(dock: HTMLElement): void {
   if (!workspace || !panel) return;
   let pending = false;
   const update = (): void => {
-    if (pending) return;
+    if (pending || workspace.hidden) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;

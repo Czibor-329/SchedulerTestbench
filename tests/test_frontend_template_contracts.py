@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND = Path(__file__).resolve().parents[1] / "app/frontend"
-EXPECTED_FRONTEND_VERSION = "1.6.30"
+EXPECTED_FRONTEND_VERSION = "1.6.31"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
@@ -73,6 +73,8 @@ def test_navigation_and_view_hosts_are_connected():
     views = {element.attributes["data-tab-view"] for element in page.elements if "data-tab-view" in element.attributes}
     targets = {element.attributes["data-tab-target"] for element in page.elements if "data-tab-target" in element.attributes}
     assert targets <= views
+    assert not {"playback", "gantt"} & targets
+    page.named("diagnosticBackButton")
     for view, element_ids in {
         "schedule": ("runPreviewArea", "batchResults"),
         "analysis": ("testGroupAnalysisPanel",),

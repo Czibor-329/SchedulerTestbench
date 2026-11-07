@@ -101,6 +101,7 @@ test("表格保留表头和原生行语义，提供键盘详情、运行和结�
   assert.match(markup, /data-result-table-details="test-1" aria-expanded="true" aria-controls="batchTestDetails"/);
   assert.match(markup, /data-result-table-run="test-1"/);
   assert.match(markup, /data-playback-result="\/api\/results\/result"/);
+  assert.match(markup, /<button[^>]+data-gantt-result="\/movelist_gantt_viewer\.html\?src=result"/);
   assert.match(markup, /data-batch-error="test-1"/);
   assert.match(markup, /download="日志.json"/);
   assert.ok(markup.includes("18.5/20.0"));

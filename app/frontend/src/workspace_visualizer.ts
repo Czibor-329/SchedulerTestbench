@@ -14,7 +14,7 @@ import {
 } from "./api_client";
 import { renderWaferDispatchProgress, updateWaferProgressPanel } from "./wafer_dispatch_progress";
 import { updateReplayThroughput } from "./replay_throughput";
-import { mountAnalysisWorkspace, renderAnalysisPlaceholder } from "./analysis_workspace";
+import { closeAnalysisWorkspace, mountAnalysisWorkspace, renderAnalysisPlaceholder } from "./analysis_workspace";
 import { mountReplayInspectorDock, setReplayInspectorExpanded } from "./replay_inspector_dock";
 import { configuredRobotArms, renderParallelRobotArms, robotSlotWafers, type RobotArmDefinition } from "./topology_robot_mechanism";
 import { projectTopologyTransfers } from "./topology_transfer_projection";
@@ -255,8 +255,6 @@ interface WorkspaceElements {
   fileInput: HTMLInputElement;
   importButton: HTMLButtonElement | null;
   exportDiagnosticButton: HTMLButtonElement | null;
-  openGantt: HTMLAnchorElement;
-  resultButton: HTMLButtonElement | null;
   performance: HTMLElement;
   performanceWindow: HTMLSelectElement;
 }
@@ -1830,8 +1828,6 @@ function collectElements(root: Document): WorkspaceElements {
     fileInput: required<HTMLInputElement>("visualFileInput"),
     importButton: root.getElementById("visualImportButton") as HTMLButtonElement | null,
     exportDiagnosticButton: root.getElementById("visualExportDeadlockDiagnostic") as HTMLButtonElement | null,
-    openGantt: required<HTMLAnchorElement>("visualOpenGantt"),
-    resultButton: root.getElementById("workspaceResultButton") as HTMLButtonElement | null,
     performance: required("visualPerformance"),
     performanceWindow: required<HTMLSelectElement>("performanceWindow"),
   };
@@ -4040,6 +4036,7 @@ export class VisualizationWorkspace {
   private readonly objectInspector: ReplayObjectInspectorController;
   private replaySourceRevision = 0;
   private replaySourceLoading = false;
+  private replayRequests = new AbortController();
   private actionsEnabled = false;
   private waferProgressEnabled = false;
   private actionStatusFilters: ActionDiagnosticStatus[] = [...ALL_ACTION_DIAGNOSTIC_STATUSES];
@@ -4052,7 +4049,6 @@ export class VisualizationWorkspace {
   private replayDecisionErrorMessage = "";
   private replayDecisionRequestVersion = 0;
   private sourceName = "";
-  private resultUrl = "";
   private analysisResultId = "";
   private analysis: SchedulePerformance | null = null;
   private cpuTimeMs: number | null = null;
@@ -4145,7 +4141,6 @@ export class VisualizationWorkspace {
         normalizeLoadPortReplenishments(payload),
         file.name,
         "",
-        "",
         null,
         0,
       );
@@ -4177,7 +4172,6 @@ export class VisualizationWorkspace {
         replayLog.loadPortReplenishments,
         file.name,
         "",
-        "",
         null,
         0,
       );
@@ -4191,6 +4185,7 @@ export class VisualizationWorkspace {
   /** 从后端保存的运行结果加载 MoveList。 */
   async loadResult(resultIdOrUrl: string, sourceName = "当前运行结果", logUrl = ""): Promise<void> {
     const sourceRevision = ++this.replaySourceRevision;
+    const signal = this.replayRequests.signal;
     this.analysisRequestVersion += 1;
     this.replaySourceLoading = true;
     const resultUrl = resultIdOrUrl.startsWith("/")
@@ -4198,7 +4193,7 @@ export class VisualizationWorkspace {
       : `/api/results/${encodeURIComponent(resultIdOrUrl)}`;
     this.setLoading(true, "正在加载运行结果…");
     try {
-      const response = await fetch(resultUrl, { cache: "no-store" });
+      const response = await fetch(resultUrl, { cache: "no-store", signal });
       const payload = await response.json() as unknown;
       if (sourceRevision !== this.replaySourceRevision) return;
       if (!response.ok) {
@@ -4231,7 +4226,7 @@ export class VisualizationWorkspace {
       if (logUrl) {
         // 复现日志保留每代已发布计划；没有日志时只确认结果中已承诺的旧代动作。
         try {
-          const logResponse = await fetch(logUrl, { cache: "no-store" });
+          const logResponse = await fetch(logUrl, { cache: "no-store", signal });
           if (logResponse.ok) {
             const logPayload = await logResponse.json();
             if (sourceRevision !== this.replaySourceRevision) return;
@@ -4249,7 +4244,6 @@ export class VisualizationWorkspace {
         normalizeDecisionTrace(payload),
         normalizeLoadPortReplenishments(payload),
         sourceName,
-        resultUrl,
         resultId,
         null,
         0,
@@ -4313,7 +4307,6 @@ export class VisualizationWorkspace {
     this.moves = [];
     this.loadPortReplenishments = [];
     this.sourceName = sourceName;
-    this.resultUrl = "";
     this.analysisResultId = "";
     this.analysis = null;
     this.cpuTimeMs = null;
@@ -4326,8 +4319,6 @@ export class VisualizationWorkspace {
     this.elements.range.value = "0";
     this.elements.range.disabled = true;
     this.elements.playButton.disabled = true;
-    this.elements.openGantt.href = "#";
-    this.elements.openGantt.setAttribute("aria-disabled", "true");
     if (this.elements.exportDiagnosticButton) this.elements.exportDiagnosticButton.disabled = true;
     this.showSingleResult();
     this.setTopologyVisible(true);
@@ -4384,12 +4375,6 @@ export class VisualizationWorkspace {
     this.render();
   }
 
-  /** 切换到独立拓扑回放标签。 */
-  showPlayback(): void {
-    const tab = this.root.querySelector<HTMLElement>('[data-tab-target="playback"]');
-    tab?.click();
-  }
-
   /** 返回与诊断面板一致的稳态瓶颈候选利用率，供运行结果摘要复用。 */
   getBottleneckUtilization(): BottleneckUtilizationSummary | null {
     return this.bottleneckSummary ? structuredClone(this.bottleneckSummary) : null;
@@ -4398,11 +4383,6 @@ export class VisualizationWorkspace {
   /** 返回当前 MoveList 在前端回放终点识别出的持片满腔死锁。 */
   getTerminalDeadlock(): PlaybackDeadlock | null {
     return detectTerminalPlaybackDeadlock(this.moves, this.device, this.replayPlan);
-  }
-
-  /** 单次结果入口直接进入回放诊断；结果分析页仅用于测试组报告。 */
-  show(): void {
-    this.showPlayback();
   }
 
   /** 显示测试组统计，并隐藏当前单例诊断；独立回放页保留已加载的数据。 */
@@ -4414,26 +4394,31 @@ export class VisualizationWorkspace {
     this.elements.groupAnalysis.hidden = false;
   }
 
-  /** 停止播放并释放动画帧。 */
+  /** 终止工作台回放及摄影，释放待处理请求。 */
   destroy(): void {
-    this.replaySourceRevision += 1;
-    this.analysisRequestVersion += 1;
-    this.replaySourceLoading = false;
-    this.pause();
+    this.clearReplay();
     this.photography.destroy();
   }
 
-  /** 清除旧测试结果，避免切换测试后继续误看上一份 MoveList。 */
-  clear(): void {
+  /** 停止回放、撤销待处理请求并释放诊断内容，保留测试组分析报告。 */
+  clearReplay(): void {
     this.replaySourceRevision += 1;
     this.analysisRequestVersion += 1;
+    this.replayDecisionRequestVersion += 1;
+    this.replayRequests.abort();
+    this.replayRequests = new AbortController();
     this.replaySourceLoading = false;
-    this.pause();
     this.photography.cancel();
     this.photography.setAvailable(false);
     this.liveSolving = false;
+    this.device = null;
+    this.analysisRoutes = [];
+    this.analysisRounds = [];
     this.moves = [];
-    this.objectInspector.clear();
+    this.loadPortReplenishments = [];
+    this.objectInspector.reset();
+    this.relatedObjectFilter = null;
+    this.replayPlan = null;
     this.replayUpdates = [];
     this.replayGenerations = [];
     this.liveDecision = null;
@@ -4443,35 +4428,41 @@ export class VisualizationWorkspace {
     this.pendingReplayDecisionKeys.clear();
     this.replayDecisionErrorKey = "";
     this.replayDecisionErrorMessage = "";
-    this.replayDecisionRequestVersion += 1;
     this.sourceName = "";
-    this.resultUrl = "";
     this.analysisResultId = "";
     this.analysis = null;
     this.cpuTimeMs = null;
     this.recomputeCount = 0;
     this.bottleneckSummary = null;
-    this.analysisRequestVersion += 1;
+    this.pendingAnalysisVersion = null;
     this.time = 0;
-    if (this.elements.resultButton) this.elements.resultButton.disabled = true;
+    this.elements.range.value = this.elements.range.max = "0";
     this.elements.range.disabled = false;
     this.elements.playButton.disabled = false;
-    this.elements.openGantt.href = "#";
-    this.elements.openGantt.setAttribute("aria-disabled", "true");
+    if (this.elements.exportDiagnosticButton) this.elements.exportDiagnosticButton.disabled = true;
+    closeAnalysisWorkspace(this.elements.performance);
+    for (const element of [this.elements.stage, this.elements.frontSlotOverview, this.elements.activeMoves, this.elements.decisionLens, this.elements.performance]) {
+      element.innerHTML = "";
+    }
+    const kpis = this.root.getElementById("visualReplayKpis");
+    if (kpis) kpis.textContent = "";
     this.elements.toolbar.hidden = false;
-    this.elements.groupAnalysis.hidden = true;
-    this.elements.groupAnalysis.innerHTML = "";
     this.elements.content.hidden = true;
-    this.elements.empty.hidden = false;
-    this.elements.playbackEmpty.hidden = false;
     this.setTopologyVisible(false);
-    // 分析报告空状态连同“生成分析报告”按钮由页面骨架持有，这里只恢复可见性，避免重建控件。
-    this.elements.empty.classList.remove("is-loading", "is-error");
     this.elements.playbackEmpty.classList.remove("is-loading", "is-error");
     this.elements.playbackEmpty.innerHTML = `
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="m7 7.3 2.8 2.8M17 7.3l-2.8 2.8M7 16.7l2.8-2.8M17 16.7l-2.8-2.8"/></svg>
       <strong>等待回放数据</strong>
-      <span>运行一次计划，或使用右上角“导入日志”载入平台复现日志后开始回放。</span>`;
+      <span>正在准备首页选中的测试结果。</span>`;
+  }
+
+  /** 切换测试时同时清除旧回放和测试组报告，并恢复报告的生成入口。 */
+  clear(): void {
+    this.clearReplay();
+    this.elements.groupAnalysis.hidden = true;
+    this.elements.groupAnalysis.innerHTML = "";
+    this.elements.empty.hidden = false;
+    this.elements.empty.classList.remove("is-loading", "is-error");
   }
 
   /** 接收规范化后的 MoveList 并重置时间轴；分析保持折叠，首次展开后才请求指标。 */
@@ -4480,7 +4471,6 @@ export class VisualizationWorkspace {
     _decisionTrace: DecisionTraceStep[],
     loadPortReplenishments: LoadPortReplenishment[],
     sourceName: string,
-    resultUrl: string,
     analysisResultId: string,
     cpuTimeMs: number | null = null,
     recomputeCount = 0,
@@ -4500,7 +4490,6 @@ export class VisualizationWorkspace {
     this.replayDecisionErrorMessage = "";
     this.replayDecisionRequestVersion += 1;
     this.sourceName = sourceName;
-    this.resultUrl = resultUrl;
     this.analysisResultId = analysisResultId;
     this.objectInspector.clear();
     this.analysis = null;
@@ -4515,14 +4504,9 @@ export class VisualizationWorkspace {
     this.elements.range.value = "0";
     this.elements.range.disabled = false;
     this.elements.playButton.disabled = false;
-    this.elements.openGantt.href = resultUrl
-      ? `/movelist_gantt_viewer.html?src=${encodeURIComponent(resultUrl)}`
-      : "#";
-    this.elements.openGantt.setAttribute("aria-disabled", resultUrl ? "false" : "true");
     if (this.elements.exportDiagnosticButton) {
       this.elements.exportDiagnosticButton.disabled = !this.replayPlan;
     }
-    if (this.elements.resultButton) this.elements.resultButton.disabled = false;
     this.showSingleResult();
     this.setTopologyVisible(true);
     this.render(snapshot);
@@ -4583,9 +4567,9 @@ export class VisualizationWorkspace {
     this.elements.fileInput.addEventListener("change", () => {
       const file = this.elements.fileInput.files?.item(0);
       if (!file) return;
+      this.elements.fileInput.value = "";
       this.loadReplayLogFile(file)
-        .catch(error => this.showError(error instanceof Error ? error.message : String(error)))
-        .finally(() => { this.elements.fileInput.value = ""; });
+        .catch(error => this.showError(error instanceof Error ? error.message : String(error)));
     });
     this.elements.range.addEventListener("input", () => {
       this.time = finiteNumber(this.elements.range.value);
@@ -4608,10 +4592,6 @@ export class VisualizationWorkspace {
       this.performanceWindowMode = this.elements.performanceWindow.value === "full" ? "full" : "steady";
       void this.renderPerformance();
     });
-    this.elements.resultButton?.addEventListener("click", () => this.show());
-    this.elements.openGantt.addEventListener("click", event => {
-      if (this.elements.openGantt.getAttribute("aria-disabled") === "true") event.preventDefault();
-    });
   }
 
   /** 导出当前回放帧及算法候选动作，供离线复现死锁。 */
@@ -4621,6 +4601,7 @@ export class VisualizationWorkspace {
       return;
     }
     const button = this.elements.exportDiagnosticButton;
+    const signal = this.replayRequests.signal;
     if (button) button.disabled = true;
     try {
       const snapshot = buildWorkspaceSnapshot(
@@ -4637,7 +4618,8 @@ export class VisualizationWorkspace {
         time: this.time,
         includeActions: this.actionsEnabled,
         snapshot: snapshot as unknown as Record<string, any>,
-      });
+      }, signal);
+      if (signal.aborted) return;
       const downloadUrl = URL.createObjectURL(result.blob);
       const link = this.root.createElement("a");
       link.href = downloadUrl;
@@ -4645,9 +4627,9 @@ export class VisualizationWorkspace {
       link.click();
       URL.revokeObjectURL(downloadUrl);
     } catch (error) {
-      this.showError(error instanceof Error ? error.message : String(error));
+      if (!signal.aborted) this.showError(error instanceof Error ? error.message : String(error));
     } finally {
-      if (button) button.disabled = false;
+      if (button && !signal.aborted) button.disabled = false;
     }
   }
 
@@ -4788,8 +4770,7 @@ export class VisualizationWorkspace {
     };
     const destinations = projectReplayWaferDestinations(replayInput);
     annotateReplayTopology(this.elements.stage, topologySnapshot, destinations, replayInput);
-    this.objectInspector.update({ ...replayInput, destinations,
-      decision: currentDecision, resultUrl: this.resultUrl });
+    this.objectInspector.update({ ...replayInput, destinations, decision: currentDecision });
     const requestState = this.pendingReplayDecisionKeys.has(replayKey)
       ? "loading"
       : this.replayDecisionErrorKey === replayKey ? "error" : "idle";
@@ -4856,6 +4837,7 @@ export class VisualizationWorkspace {
   /** 异步请求当前 Machine 候选；过期响应不会覆盖用户已经拖到的新时刻。 */
   private async refreshReplayDecision(replayKey: string, replayTime: number): Promise<void> {
     const requestVersion = ++this.replayDecisionRequestVersion;
+    const signal = this.replayRequests.signal;
     this.pendingReplayDecisionKeys.add(replayKey);
     if (this.replayDecisionErrorKey === replayKey) {
       this.replayDecisionErrorKey = "";
@@ -4869,7 +4851,7 @@ export class VisualizationWorkspace {
         plan: this.replayPlan,
         updates: this.analysisResultId ? undefined : this.replayUpdates,
         time: replayTime,
-      });
+      }, signal);
       const decision = normalizeDecisionTrace({ DecisionTrace: [rawDecision] })[0] ?? null;
       if (requestVersion !== this.replayDecisionRequestVersion || !decision) return;
       this.replayDecisionCache.set(replayKey, decision);
@@ -4887,7 +4869,7 @@ export class VisualizationWorkspace {
         renderFailure = true;
       }
     } finally {
-      this.pendingReplayDecisionKeys.delete(replayKey);
+      if (!signal.aborted) this.pendingReplayDecisionKeys.delete(replayKey);
       if (
         renderFailure
         && this.replayStateKey(this.replayDecisionTime(this.time)) === replayKey
@@ -4944,7 +4926,7 @@ export class VisualizationWorkspace {
         rounds: this.analysisRounds,
         cpuTimeMs: this.analysisResultId ? undefined : this.cpuTimeMs,
         recomputeCount: this.analysisResultId ? undefined : this.recomputeCount,
-      });
+      }, this.replayRequests.signal);
       if (requestVersion !== this.analysisRequestVersion) return;
       const analysis = result.analysis;
       this.analysis = analysis;
@@ -5032,9 +5014,9 @@ export class VisualizationWorkspace {
     this.elements.playbackEmpty.classList.remove("is-loading");
     this.elements.playbackEmpty.classList.add("is-error");
     const errorMarkup = `
-      <strong>无法加载复现日志</strong>
+      <strong>无法显示回放</strong>
       <span>${escapeHtml(message)}</span>
-      <span>请使用右上角“导入日志”重新选择文件。</span>`;
+      <span>可返回首页重新打开，或使用“导入日志”选择复现文件。</span>`;
     this.elements.playbackEmpty.innerHTML = errorMarkup;
   }
 }

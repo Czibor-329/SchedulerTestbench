@@ -211,7 +211,7 @@ function renderResultRow(row: ResultTableRow, expandedTestId: string): string {
       <div class="result-table-menu" id="${menuId}" popover="auto" role="menu" aria-label="${name} 的结果操作" data-result-table-menu="${testId}">
         ${logUrl ? `<a role="menuitem" data-result-table-menu-action="log" href="${logUrl}" download="${escapeResultText(row.logFileName)}">下载日志</a>` : '<button role="menuitem" type="button" disabled>下载日志</button>'}
         ${resultUrl ? `<button role="menuitem" data-result-table-menu-action="playback" type="button" data-playback-result="${resultUrl}" data-playback-name="${name}" data-playback-log="${logUrl}">回放诊断</button>` : '<button role="menuitem" type="button" disabled>回放诊断</button>'}
-        ${ganttUrl ? `<a role="menuitem" data-result-table-menu-action="gantt" href="${ganttUrl}" target="_blank" rel="noopener">查看甘特图</a>` : '<button role="menuitem" type="button" disabled>查看甘特图</button>'}
+        ${ganttUrl ? `<button role="menuitem" data-result-table-menu-action="gantt" type="button" data-gantt-result="${ganttUrl}">查看甘特图</button>` : '<button role="menuitem" type="button" disabled>查看甘特图</button>'}
         ${row.errorText ? `<button role="menuitem" data-result-table-menu-action="error" class="danger" type="button" data-batch-error="${testId}">查看报错</button>` : ""}
       </div>
     </div></td>

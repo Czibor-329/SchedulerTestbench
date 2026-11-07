@@ -7,18 +7,18 @@
   <title>调度平台</title>
   <link rel="stylesheet" href="/assets/tabler.min.css">
   <link rel="stylesheet" href="/assets/katex.min.css?v=1.4.4">
-  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/theory_capacity.css?v=1.6.30">
-  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.30">
+  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/theory_capacity.css?v=1.6.31">
+  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.31">
   <script src="/assets/vendor/apexcharts.min.js"></script>
 </head>
 <body class="theme-light" data-bs-theme="light">
@@ -50,15 +50,6 @@
           <button class="sidebar-subtab" type="button" data-management-target="devices"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h3M16 16h.01"/></svg><span>设备配置</span></button>
         </div>
         </div>
-        <div class="sidebar-nav-group" role="group" aria-labelledby="diagnosticNavigationTitle">
-        <div class="sidebar-section-label" id="diagnosticNavigationTitle">结果诊断</div>
-        <button class="tab" data-tab-target="playback" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="m7 7.3 2.8 2.8M17 7.3l-2.8 2.8M7 16.7l2.8-2.8M17 16.7l-2.8-2.8"/></svg><span>回放诊断</span>
-        </button>
-        <button class="tab" data-tab-target="gantt" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14h16M8 15v-3m4 3V8m4 7v-5"/></svg><span>甘特图</span>
-        </button>
-        </div>
         <div class="sidebar-nav-group" role="group" aria-labelledby="capacityNavigationTitle">
         <div class="sidebar-section-label" id="capacityNavigationTitle">产能研究</div>
         <button class="tab" data-tab-target="theory-capacity" type="button">
@@ -68,7 +59,7 @@
       </nav>
       <div class="sidebar-footer">
         <span class="sidebar-footer-label">本地调度工作台</span>
-        <span class="frontend-version">V1.6.30</span>
+        <span class="frontend-version">V1.6.31</span>
       </div>
     </aside>
     <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="关闭导航" tabindex="-1" hidden></button>
@@ -78,6 +69,10 @@
         <div class="console-topbar-start">
           <button class="console-menu-toggle" id="sidebarToggle" type="button" aria-label="折叠导航" aria-controls="primarySidebar" aria-expanded="true" title="折叠导航">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.854 3.646a.5.5 0 0 1 0 .708L8.207 8l3.647 3.646a.5.5 0 0 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 0 1 .708 0"/><path d="M4.5 1a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 1 0v-13a.5.5 0 0 0-.5-.5"/></svg>
+          </button>
+          <button class="console-menu-toggle" id="diagnosticBackButton" type="button" aria-label="返回主页" title="返回主页" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>
+            <span>返回主页</span>
           </button>
           <div class="console-breadcrumb"><strong id="consoleBreadcrumb">运行分析</strong></div>
         </div>
@@ -112,7 +107,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="result-toolbar-actions"><a class="btn batch-log-download" id="resultBatchLogButton" href="#" download aria-disabled="true">导出日志</a><a class="btn" id="batchGanttButton" href="#" target="_blank" aria-disabled="true">全部甘特图</a><button class="btn" id="exportMetricsCsvButton" type="button">导出指标 CSV</button><button class="btn small" id="batchResultFilterButton" type="button">选择测试</button></div>
+                <div class="result-toolbar-actions"><a class="btn batch-log-download" id="resultBatchLogButton" href="#" download aria-disabled="true">导出日志</a><button class="btn" id="batchGanttButton" type="button" disabled>全部甘特图</button><button class="btn" id="exportMetricsCsvButton" type="button">导出指标 CSV</button><button class="btn small" id="batchResultFilterButton" type="button">选择测试</button></div>
               </div>
               <div class="result-table-container" id="batchResults"></div>
               <div class="result-error-panel" id="resultErrorPanel" role="alert" hidden>
@@ -183,7 +178,7 @@
           </div>
         </div>
 
-        <div class="tab-view" data-tab-view="playback">
+        <div class="tab-view" data-tab-view="playback" data-diagnostic-title="回放诊断">
           <article class="visual-workbench playback-workbench">
             <div class="visual-toolbar playback-toolbar-placeholder" id="visualToolbar" aria-hidden="true"></div>
             <div class="playback-log-import">
@@ -250,12 +245,6 @@
                         <option value="32">32×</option>
                       </select>
                     </label>
-                    <div class="topology-toolbar-actions" aria-label="回放工具">
-                      <a class="btn toolbar-gantt" id="visualOpenGantt" href="#" target="_blank" aria-label="打开甘特图" aria-disabled="true">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14h16M8 15v-3m4 3V8m4 7v-5"/></svg>
-                        <span class="toolbar-label-full">打开甘特图</span><span class="toolbar-label-compact">甘特图</span>
-                      </a>
-                    </div>
                   </div>
                 </section>
                 <section class="replay-kpi-section" aria-label="回放核心指标"><div id="visualReplayKpis"></div></section>
@@ -300,8 +289,8 @@
           </article>
         </div>
 
-        <div class="tab-view" data-tab-view="gantt">
-          <iframe class="gantt-frame" id="ganttFrame" title="MoveList 甘特图查看器"></iframe>
+        <div class="tab-view" data-tab-view="gantt" data-diagnostic-title="甘特图">
+          <template id="ganttFrameTemplate"><iframe class="gantt-frame" id="ganttFrame" title="MoveList 甘特图查看器"></iframe></template>
         </div>
 
         <div class="tab-view" data-tab-view="theory-capacity" id="theoryCapacityView">
@@ -947,7 +936,7 @@
     </aside>
   </dialog>
 
-  <script type="module" src="/assets/config_editor.js?v=1.6.30"></script>
+  <script type="module" src="/assets/config_editor.js?v=1.6.31"></script>
   <dialog id="testDraftDialog" aria-labelledby="testDraftTitle">
     <h2 id="testDraftTitle">测试有未保存的修改</h2><p>保存后再离开，或放弃本次修改。</p>
     <form method="dialog" class="editor-save-actions"><button class="btn" value="cancel" autofocus>继续编辑</button><button class="btn" value="discard">放弃修改</button><button class="btn primary" value="save">保存并继续</button></form>

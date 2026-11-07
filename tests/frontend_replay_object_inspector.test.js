@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { replayObjectKey, replayObjectIsCurrent, replayObjectEvents, replayActionMatchesObject, replayObjectGanttUrl,
+const { replayObjectKey, replayObjectIsCurrent, replayObjectEvents, replayActionMatchesObject,
   projectReplayObjectDetails, renderReplayObjectDetails, applyReplayObjectSelection,
   ReplayObjectInspectorController } = require(process.env.CT_WORKSPACE_VISUALIZER_TEST_BUILD);
 
@@ -64,17 +64,13 @@ test("关联动作复用算法原因和完成边界，槽位按端点匹配", ()
 });
 
 
-test("卡片安全转义并提供精确甘特定位参数，缺结果隐藏链接", () => {
+test("卡片安全转义，事件操作保留在回放内", () => {
   const details = projectReplayObjectDetails(input(),{kind:"module",name:"PM1"});
   details.title = '<img src=x onerror=alert(1)>';
   details.fields.push({label:"原因",value:'<script>bad</script>'});
-  assert.doesNotMatch(renderReplayObjectDetails(details),/<script>|<img/);
-  const url = replayObjectGanttUrl("/r?a=1&b=2",{kind:"wafer",wafer:"1"},5,3);
-  const parameters = new URL(url,"http://localhost").searchParams;
-  assert.equal(parameters.get("src"),"/r?a=1&b=2");
-  assert.equal(parameters.get("wafer"),"1");
-  assert.equal(parameters.get("moveId"),"3");
-  assert.equal(replayObjectGanttUrl("",{kind:"module",name:"PM1"},5),"");
+  const markup = renderReplayObjectDetails(details);
+  assert.doesNotMatch(markup, /<script>|<img|<a\b/);
+  assert.match(markup, /data-replay-seek/);
 });
 
 test("补片复用后旧实例选择保持未在机，不显示新片下一站", () => {
@@ -109,7 +105,6 @@ test("复用MatID的旧实例卡屏蔽当前诊断，保留旧实例历史事件
     MatIDList:[1],SlotList:[1],TaskID:["next"],PJobName:["P"]}];
   data.decision = {time:11,actionDiagnosticsSource:"algorithm",actionDiagnostics:[{actionId:"new-pick",robot:"VTR",
     source:"PM1",sourceSlot:1,destination:"VTR",destinationSlot:1,materialIds:["1"],status:"physical-blocked",reason:"新片门未开启"}]};
-  data.resultUrl = "/api/results/reuse";
   const oldSelection = {kind:"wafer",wafer:"1",instanceKey:JSON.stringify(["1","T","P"])};
   const oldDetails = projectReplayObjectDetails(data,oldSelection);
   assert.equal(oldDetails.fields.find(field=>field.label==="当前位置").value,"当前实例未在机");
@@ -122,7 +117,6 @@ test("复用MatID的旧实例卡屏蔽当前诊断，保留旧实例历史事件
   }
   assert.equal(oldDetails.previousEvent.moveId,3);
   assert.equal(oldDetails.nextEvent,null);
-  assert.equal(new URL(oldDetails.ganttUrl,"http://localhost").searchParams.get("moveId"),"3");
   // 同一帧的新实例必须仍展示自己的动作，不能全局取消诊断。
   const newDetails = projectReplayObjectDetails(data,{...oldSelection,instanceKey:JSON.stringify(["1","next","P"])});
   assert.equal(newDetails.fields.find(field=>field.label==="当前位置").value,"PM1.1");

@@ -8,7 +8,7 @@ function playbackDocument() {
     "visualContent", "visualTopologyPlayback", "visualDeviceStage", "visualFrontSlotOverview",
     "visualDecisionLens", "visualActiveMoves", "visualSource", "visualCurrentTime",
     "visualTotalTime", "visualProgressText", "visualMoveText", "visualWaferText",
-    "visualTimeline", "visualPlayButton", "visualSpeed", "visualFileInput", "visualOpenGantt",
+    "visualTimeline", "visualPlayButton", "visualSpeed", "visualFileInput",
     "visualPerformance", "performanceWindow", "visualReplayKpis", "visualReplayObjectDetails",
   ];
   const elements = new Map(identifiers.map(id => {
