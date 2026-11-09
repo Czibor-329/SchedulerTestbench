@@ -38,12 +38,12 @@ function sampleSummary(overrides = {}) {
 
 test("导出 CSV 的表头带单位，指标单元格只写数字", () => {
   const [header, row] = testGroupSummaryCsv(sampleSummary()).split("\r\n");
-  assert.match(header, /^测试,产能（片\/小时）,平均重算时间（ms）,产能基线（片\/小时）,产能比,瓶颈,Makespan（s）,校验结果,算法总耗时（ms）,利用率（%）,/);
+  assert.match(header, /^测试,产能（片\/小时）,平均重算时间（ms）,产能基线（片\/小时）,产能比,瓶颈利用率（%）,Makespan（s）,校验结果,算法总耗时（ms）,出站 CV,/);
   assert.equal(
     row,
-    "产能样例,120.5,12.5,100.0,1.21,PM1 +1 个候选,40.50,通过,1500.0,85.23,0.12,1.50,0.80,90.12,0.05",
+    "产能样例,120.5,12.5,100.0,1.21,85.23,40.50,通过,1500.0,0.12,1.50,0.80,90.12,0.05",
   );
-  assert.doesNotMatch(row, / s| ms|%|片\/h|片\/小时|片\b/);
+  assert.doesNotMatch(row, / s| ms|%|片\/h|片\/小时|片\b|PM1|候选/);
 });
 
 test("缺失的已选指标保持占位符，短 CPU 时间仍按毫秒导出数字", () => {
@@ -66,4 +66,12 @@ test("未勾选、未计算的指标不会出现在 CSV 列中", () => {
   assert.equal(header, "测试,产能（片/小时）,Makespan（s）,校验结果,算法总耗时（ms）,出站 CV");
   assert.equal(row, "产能样例,120.5,40.50,通过,1500.0,0.12");
   assert.doesNotMatch(header, /Baseline|改善|瓶颈|利用率|驻留|系统停留|基线/);
+});
+
+test("旧报告里的资源利用率指标不再单独出列，瓶颈利用率只有一个百分比列", () => {
+  const [header, row] = testGroupSummaryCsv(sampleSummary({
+    selectedMetricIds: ["bottleneck_candidates", "resource_utilization"],
+  })).split("\r\n");
+  assert.equal(header, "测试,瓶颈利用率（%）");
+  assert.equal(row, "产能样例,85.23");
 });

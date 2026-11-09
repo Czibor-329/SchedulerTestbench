@@ -60,18 +60,13 @@ function csvEscape(value: string): string {
 const DEFAULT_SELECTED_METRIC_IDS = [
   "throughput", "average_recompute_time", "company_capacity_baseline",
   "company_capacity_ratio", "bottleneck_candidates", "makespan", "validation",
-  "cpu_time", "resource_utilization", "departure_interval_cv",
-  "process_chamber_dwell", "robot_wafer_dwell", "system_residence",
-  "system_residence_cv",
+  "cpu_time", "departure_interval_cv", "process_chamber_dwell",
+  "robot_wafer_dwell", "system_residence", "system_residence_cv",
 ];
 
 /** 解析本次分析实际勾选并计算的指标，缺省时与报告表默认列一致。 */
 function selectedMetricIds(summary: TestGroupPerformanceSummary): Set<string> {
   return new Set(summary.selectedMetricIds ?? DEFAULT_SELECTED_METRIC_IDS);
-}
-
-function bottleneckText(item: TestGroupCasePerformance): string {
-  return `${item.bottleneckResource || "—"}${item.bottleneckCandidateCount > 1 ? ` +${item.bottleneckCandidateCount - 1} 个候选` : ""}`;
 }
 
 function validationText(item: TestGroupCasePerformance): string {
@@ -92,11 +87,10 @@ const CSV_COLUMNS: CsvColumn[] = [
   { metricId: "average_recompute_time", header: "平均重算时间（ms）", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
   { metricId: "company_capacity_baseline", header: "产能基线（片/小时）", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },
   { metricId: "company_capacity_ratio", header: "产能比", value: (item) => csvNumber(item.companyCapacityRatio ?? null, 2) },
-  { metricId: "bottleneck_candidates", header: "瓶颈", value: bottleneckText },
+  { metricId: "bottleneck_candidates", header: "瓶颈利用率（%）", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "makespan", header: "Makespan（s）", value: (item) => csvNumber(item.makespan, 2) },
   { metricId: "validation", header: "校验结果", value: validationText },
   { metricId: "cpu_time", header: "算法总耗时（ms）", value: (item) => csvNumber(item.cpuTimeMs, 1) },
-  { metricId: "resource_utilization", header: "利用率（%）", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "departure_interval_cv", header: "出站 CV", value: (item) => csvNumber(item.departureIntervalCv, 2) },
   { metricId: "process_chamber_dwell", header: "加工腔驻留均值（s）", value: (item) => csvNumber(item.processChamberDwellMeanSeconds, 2) },
   { metricId: "robot_wafer_dwell", header: "机器手驻留均值（s）", value: (item) => csvNumber(item.robotWaferDwellMeanSeconds, 2) },
@@ -130,13 +124,12 @@ function resultTable(summary: TestGroupPerformanceSummary, selected: Set<string>
       const ratio = item.companyCapacityRatio ?? null;
       cells.push(`<td class="${(ratio ?? 1) < 1 ? "loss" : "gain"}">${finiteText(ratio, 2)}</td>`);
     }
-    if (selected.has("bottleneck_candidates")) cells.push(`<td>${escapeHtml(item.bottleneckResource || "—")}${item.bottleneckCandidateCount > 1 ? ` <small>+${item.bottleneckCandidateCount - 1} 个候选</small>` : ""}</td>`);
+    if (selected.has("bottleneck_candidates")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("makespan")) cells.push(`<td>${finiteText(item.makespan, 2, " s")}</td>`);
     if (selected.has("validation")) cells.push(`<td>${item.analysisStatus && item.analysisStatus !== "completed"
       ? `<span class="group-fail">${escapeHtml(item.error || item.analysisStatus)}</span>`
       : item.validationPassed ? '<span class="group-pass">通过</span>' : `<span class="group-fail">${escapeHtml(item.validation || item.status)}</span>`}</td>`);
     if (selected.has("cpu_time")) cells.push(`<td>${durationText(item.cpuTimeMs)}</td>`);
-    if (selected.has("resource_utilization")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("departure_interval_cv")) cells.push(`<td>${finiteText(item.departureIntervalCv, 2)}</td>`);
     if (selected.has("process_chamber_dwell")) cells.push(`<td>${finiteText(item.processChamberDwellMeanSeconds, 2, " s")}</td>`);
     if (selected.has("robot_wafer_dwell")) cells.push(`<td>${finiteText(item.robotWaferDwellMeanSeconds, 2, " s")}</td>`);
@@ -161,9 +154,9 @@ export function renderTestGroupAnalysis(
   const selectedLabels: Record<string, string> = {
     throughput: "产能", average_recompute_time: "平均重算时间",
     company_capacity_baseline: "产能基线", company_capacity_ratio: "产能比",
-    bottleneck_candidates: "瓶颈", makespan: "Makespan", validation: "校验结果",
-    cpu_time: "算法总耗时", resource_utilization: "资源利用率",
-    departure_interval_cv: "出站间隔 CV", process_chamber_dwell: "加工腔驻留",
+    bottleneck_candidates: "瓶颈利用率", makespan: "Makespan", validation: "校验结果",
+    cpu_time: "算法总耗时", departure_interval_cv: "出站间隔 CV",
+    process_chamber_dwell: "加工腔驻留",
     robot_wafer_dwell: "机器手驻留", system_residence: "系统停留",
     system_residence_cv: "系统停留 CV", loadlock_wafers_per_cycle: "LoadLock 每周期晶圆",
     loadlock_full_cycle_ratio: "LoadLock 满载周期率", loadlock_empty_cycle_ratio: "LoadLock 空载周期率",
@@ -173,11 +166,10 @@ export function renderTestGroupAnalysis(
   if (selected.has("average_recompute_time")) tableHeaders.push("<th>平均重算时间</th>");
   if (selected.has("company_capacity_baseline")) tableHeaders.push("<th>产能基线</th>");
   if (selected.has("company_capacity_ratio")) tableHeaders.push("<th>产能比</th>");
-  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>瓶颈</th>");
+  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>瓶颈利用率</th>");
   if (selected.has("makespan")) tableHeaders.push("<th>Makespan</th>");
   if (selected.has("validation")) tableHeaders.push("<th>校验结果</th>");
   if (selected.has("cpu_time")) tableHeaders.push("<th>算法总耗时</th>");
-  if (selected.has("resource_utilization")) tableHeaders.push("<th>利用率</th>");
   if (selected.has("departure_interval_cv")) tableHeaders.push("<th>出站 CV</th>");
   if (selected.has("process_chamber_dwell")) tableHeaders.push("<th>加工腔驻留均值</th>");
   if (selected.has("robot_wafer_dwell")) tableHeaders.push("<th>机器手驻留均值</th>");

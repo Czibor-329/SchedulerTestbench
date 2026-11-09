@@ -36,7 +36,7 @@ def _analysis_settings(**overrides) -> dict:
         "metricIds": [
             "throughput", "average_recompute_time", "company_capacity_baseline",
             "company_capacity_ratio", "bottleneck_candidates", "makespan",
-            "validation", "cpu_time", "resource_utilization", "departure_interval_cv",
+            "validation", "cpu_time", "departure_interval_cv",
             "process_chamber_dwell", "robot_wafer_dwell", "system_residence",
             "system_residence_cv", "loadlock_wafers_per_cycle",
             "loadlock_full_cycle_ratio", "loadlock_empty_cycle_ratio",
@@ -98,12 +98,23 @@ def test_released_preference_migrations_keep_values_backups_and_idempotence(tmp_
     old_v2 = _settings()
     old_v2.pop("executionTimingEnabled")
     v3 = json.loads((Path(__file__).parent / "fixtures/run_preferences_v3.json").read_text(encoding="utf-8"))
+    v6 = {
+        "schemaVersion": 6,
+        "runSettings": _settings(),
+        "analysisSettings": {
+            "metricIds": ["throughput", "resource_utilization", "bottleneck_candidates"],
+            "windowMode": "steady",
+            "timeBudgetSeconds": 120,
+        },
+    }
     cases = [
         ({"schemaVersion": 1, "runSettings": old_v1}, _settings(), _analysis_settings()),
         ({"schemaVersion": 2, "runSettings": old_v2}, _settings(), _analysis_settings()),
         (v3, _settings(**{key: value for key, value in v3["runSettings"].items() if key in _settings()}), _analysis_settings()),
         ({"schemaVersion": 4, "runSettings": {**_settings(executionTimingEnabled=True), "compatibilityMode": True}, "analysisSettings": _analysis_settings(windowMode="full")}, _settings(executionTimingEnabled=True), _analysis_settings(windowMode="full")),
         ({"schemaVersion": 5, "runSettings": _settings(), "analysisSettings": {"metricIds": ["average_recompute_time", "throughput", "company_capacity_baseline", "company_capacity_improvement", "baseline_improvement"], "windowMode": "steady", "timeBudgetSeconds": 300}}, _settings(), _analysis_settings(metricIds=["throughput", "average_recompute_time", "company_capacity_baseline", "company_capacity_ratio"], timeBudgetSeconds=300)),
+        # v7 把重复的“资源利用率”并入“瓶颈利用率”，旧 v6 偏好仍应读成同一口径。
+        (v6, _settings(), _analysis_settings(metricIds=["throughput", "bottleneck_candidates"])),
     ]
     for original, run, analysis in cases:
         version = original["schemaVersion"]

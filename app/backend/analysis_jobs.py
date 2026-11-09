@@ -34,6 +34,8 @@ SUPPORTED_METRIC_GROUPS = frozenset({
 })
 METRIC_ID_ALIASES = {
     "company_capacity_improvement": "company_capacity_ratio",
+    # 旧的“资源利用率”列展示的就是主瓶颈利用率，合并到瓶颈指标。
+    "resource_utilization": "bottleneck_candidates",
 }
 REMOVED_METRIC_IDS = frozenset({"baseline_improvement"})
 METRIC_GROUP_BY_ID = {
@@ -49,8 +51,7 @@ METRIC_GROUP_BY_ID = {
     "robot_wafer_dwell": "residence",
     "system_residence": "residence",
     "system_residence_cv": "residence",
-    # 组级“资源利用率”展示主要瓶颈候选的利用率；瓶颈阶段会复用资源占用计算。
-    "resource_utilization": "bottleneck",
+    # 瓶颈利用率与候选排序共用瓶颈阶段，该阶段会复用资源占用计算。
     "bottleneck_candidates": "bottleneck",
     "loadlock_wafers_per_cycle": "loadlock",
     "loadlock_full_cycle_ratio": "loadlock",
@@ -158,7 +159,10 @@ def create_test_group_analysis_job(payload: Mapping[str, Any]) -> Dict[str, Any]
         for metric_id in raw_metric_ids:
             if metric_id in REMOVED_METRIC_IDS:
                 continue
-            normalized_metric_ids.append(METRIC_ID_ALIASES.get(metric_id, metric_id))
+            # 多个旧 ID 可能映射到同一指标，按首次出现保留一项。
+            normalized = METRIC_ID_ALIASES.get(metric_id, metric_id)
+            if normalized not in normalized_metric_ids:
+                normalized_metric_ids.append(normalized)
         unknown_metric_ids = set(normalized_metric_ids) - set(METRIC_GROUP_BY_ID)
         if unknown_metric_ids:
             raise ValueError(f"不支持的分析指标：{', '.join(sorted(unknown_metric_ids))}")
