@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from app.backend.theory_capacity.compact_period import calculate_period
-from app.backend.theory_capacity.device_input import _device_timing
+from app.backend.theory_capacity.device_input import read_device_timing
 from app.backend.theory_capacity.input_model import CapacityInput, DeviceDurations
 from prototypes.loadlock_research.structures import (
     add_atmosphere, atmosphere_cycles, build_vacuum, close_atmosphere,
@@ -39,7 +39,7 @@ def read_timing(path):
     """从显式设备 JSON 读取计时并返回 SHA-256；不访问缓存或测试持久数据。"""
     data = path.read_bytes()
     payload = json.loads(data.decode('utf-8-sig'))
-    stations, robots, _ = _device_timing(payload)
+    stations, robots, _ = read_device_timing(payload)
     if any(stations[name].capacity != 2 for name in ('LA', 'LB')):
         raise ValueError('研究入口要求 LA/LB 各两个槽')
     if robots['ATR'].capacity != 1 or robots['VTR'].capacity != 2:
