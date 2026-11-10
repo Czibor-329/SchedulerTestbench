@@ -138,6 +138,14 @@ body .result-page-select .compact-select-trigger { min-height:32px; height:32px;
 /* 紧凑状态圆环：蓝色轨道与圆头弧线，未收到进度时平稳旋转。 */
 .result-table .badge-table.running::before { display: none; }
 .result-table .badge-table.running { padding-inline: 10px; }
+
+/* 状态和两个指标等宽居中，操作列留出独立的间距。 */
+#runResultsView .result-table .result-table-status-column,
+#runResultsView .result-table .result-table-metric-column { width: 140px; text-align: center; }
+#runResultsView .result-table tbody tr > td:nth-child(2),
+#runResultsView .result-table .result-table-number { text-align: center; }
+#runResultsView .result-table .result-table-actions-column { width: 160px; }
+#runResultsView .result-table-actions { justify-content: flex-end; }
 .result-running-progress { display: inline-flex; align-items: center; gap: 7px; line-height: 1.4; }
 .result-running-progress svg { display: block; width: 16px; height: 16px; flex: none; overflow: visible; transform: rotate(-90deg); }
 .result-running-progress circle { fill: none; stroke-width: 2.75; }
