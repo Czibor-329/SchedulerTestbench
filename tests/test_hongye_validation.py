@@ -69,6 +69,7 @@ def test_hongye_receives_original_terminal_generation_output() -> None:
     def fake_execute(_plan, reproduction):
         """模拟末代原始输出与包含历史动作的甘特图累计输出。"""
         reproduction.add("AlgOutput", {"MoveList": [{"MoveID": 200}]}, 10)
+        reproduction.add("CycleCleaningDecisions", [{"cleaningServiceDecision": "selected"}], 10)
         return {
             "ok": True,
             "output": {"MoveList": [{"MoveID": 1}, {"MoveID": 200}]},
@@ -83,6 +84,8 @@ def test_hongye_receives_original_terminal_generation_output() -> None:
     terminal = next(entry for entry in reversed(captured) if entry["Describe"] == "AlgOutput")
     assert terminal["Info"]["MoveList"] == [{"MoveID": 200}]
     assert result["output"]["MoveList"] == [{"MoveID": 1}, {"MoveID": 200}]
+    assert "CycleCleaningDecisions" not in {entry["Describe"] for entry in captured}
+    assert result["reproductionLog"][-1]["Describe"] == "CycleCleaningDecisions"
 
 
 def test_hongye_validation_releases_batch_limiter_after_failure() -> None:

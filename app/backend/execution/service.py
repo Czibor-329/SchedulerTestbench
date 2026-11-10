@@ -11,6 +11,10 @@ from app.backend.execution.algorithm_runtime import *
 from app.backend.execution.cjob_cycle import *
 from app.backend.execution.move_timing import normalize_execution_timing
 
+
+_CYCLE_CLEANING_DECISION_EVENT = "CycleCleaningDecisions"
+
+
 def _execute_standard_algorithm(
     plan: Mapping[str, Any],
     first_update: Mapping[str, Any],
@@ -563,6 +567,23 @@ def _execute_standard_algorithm(
             next_configured_round += 1
 
     combined_output = runtime.combined_output()
+    makespan = _segment_end(combined_output["MoveList"])
+
+    if builtin_strategy == "cycle":
+        # 复现日志保留各次首排、补片的卸补判定及候选工期，便于对照最终动作。
+        cleaning_decisions = [
+            {
+                "roundIndex": summary["index"],
+                "scheduleStartTime": summary["scheduleStartTime"],
+                "routeKind": diagnostics.get("routeKind"),
+                **{key: value for key, value in diagnostics.items()
+                   if key.startswith("cleaningService")},
+            }
+            for summary in summaries
+            if (diagnostics := summary["strategyDiagnostics"]).get("cleaningServiceDecision")
+        ]
+        if cleaning_decisions:
+            reproduction.add(_CYCLE_CLEANING_DECISION_EVENT, cleaning_decisions, makespan)
 
     search_telemetry: Optional[Dict[str, Any]] = None
     if builtin_strategy == "schedule-alphago":
@@ -605,7 +626,6 @@ def _execute_standard_algorithm(
             "truncated": decision_trace_truncated,
         }
     total_ms = (time.perf_counter() - started) * 1000.0
-    makespan = _segment_end(combined_output["MoveList"])
     logs.append(
         f"完成：总耗时 {total_ms:.1f} ms，"
         f"makespan={makespan:.2f}s，Move={len(combined_output['MoveList'])}"
@@ -772,7 +792,10 @@ def validate_reproduction_log(
     成功返回校验结果字典，失败抛出携带甘特图失败输出与校验问题的
     ``LoggedPlanError``，供批量层保存复现日志并生成诊断入口。
     """
-    hongye_validation = HongYeLogValidator().validate(entries)
+    # 清洁候选判定是平台诊断，不属于 MoveStateSim 的标准输入事件。
+    hongye_validation = HongYeLogValidator().validate([
+        entry for entry in entries if entry.get("Describe") != _CYCLE_CLEANING_DECISION_EVENT
+    ])
     if hongye_validation.get("success"):
         return hongye_validation
     # 原始 MoveStateSim 直接消费完整日志。各代 AlgOutput 必须保持算法当时
