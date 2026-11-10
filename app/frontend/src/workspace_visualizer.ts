@@ -2386,7 +2386,7 @@ const TOPOLOGY_PROCESS_WIDTH = 82;
 const TOPOLOGY_PROCESS_HEIGHT = 82;
 const TOPOLOGY_ROBOT_SIZE = 132;
 /** 俯视晶圆的遮挡半径，机构在已放置晶圆的实心区域下方通过。 */
-const TOPOLOGY_WAFER_OCCLUSION_RADII = { process: 24, port: 21, lock: 21, cooler: 16, aligner: 15 };
+const TOPOLOGY_WAFER_OCCLUSION_RADII = { process: 24, port: 21, lock: 21, cooler: 16, aligner: 27 };
 /* 单腔、双腔均沿用原双腔的紧凑 LoadLock 尺寸。 */
 const TOPOLOGY_LOADLOCK_WIDTH = 82;
 const TOPOLOGY_LOADLOCK_HEIGHT = 82;
@@ -3397,7 +3397,7 @@ export function renderEquipmentTopology(
         const radius = type.includes("loadport") || type.includes("dummyport") ? TOPOLOGY_WAFER_OCCLUSION_RADII.port
           : type.includes("loadlock") ? TOPOLOGY_WAFER_OCCLUSION_RADII.lock
           : type.includes("cooler") ? TOPOLOGY_WAFER_OCCLUSION_RADII.cooler
-          : type.includes("aligner") ? TOPOLOGY_WAFER_OCCLUSION_RADII.aligner : TOPOLOGY_WAFER_OCCLUSION_RADII.process;
+          : isAlignerModule(module.name, module.type) ? TOPOLOGY_WAFER_OCCLUSION_RADII.aligner : TOPOLOGY_WAFER_OCCLUSION_RADII.process;
         return [{ x: dx * Math.cos(armAngle) + dy * Math.sin(armAngle), y: -dx * Math.sin(armAngle) + dy * Math.cos(armAngle), radius }];
       }), robot.name, environment === "atmosphere" ? "telescopic" : "articulated", layout === "dual" && environment === "vacuum");
     const fixedLeft = position.fixedLeftOffsetPixels === undefined
