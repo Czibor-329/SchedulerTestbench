@@ -4,7 +4,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/test_draft_navigation.ts
+// src/test_draft_navigation.ts
 async function resolveTestDraft(dirty, choose, save, discard) {
   if (!dirty) return true;
   const choice = await choose();
@@ -29,7 +29,7 @@ function createDraftChoiceDialog(dialog) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/console_shell.ts
+// src/console_shell.ts
 var MOBILE_NAVIGATION_QUERY = "(max-width: 760px)";
 function initializeConsoleShell() {
   const shell = document.querySelector(".shell");
@@ -152,7 +152,7 @@ function initializeConsoleShell() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/application_update.ts
+// src/application_update.ts
 function initializeApplicationUpdate() {
   const button = document.getElementById("applicationUpdateButton");
   if (!button) return;
@@ -199,7 +199,7 @@ function initializeApplicationUpdate() {
   void check();
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/console_replay_toolbar.ts
+// src/console_replay_toolbar.ts
 var COMPACT_METRIC_LABELS = ["\u4EA7\u80FD", "\u5E73\u5747\u91CD\u7B97", "\u74F6\u9888\u5229\u7528\u7387", "LoadLock \u6548\u7387"];
 function initializeConsoleReplayToolbar() {
   const shell = document.querySelector(".shell");
@@ -277,7 +277,7 @@ function initializeConsoleReplayToolbar() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/gantt_toolbar.ts
+// src/gantt_toolbar.ts
 var GANTT_TOOLBAR_SLOT_ID = "consoleGanttControls";
 var GANTT_FRAME_ID = "ganttFrame";
 var TOOLBAR_HEIGHT_VARIABLE = "--console-gantt-toolbar-height";
@@ -344,7 +344,7 @@ function initializeConsoleGanttToolbar() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/clean_idle_time.ts
+// src/clean_idle_time.ts
 var DEFAULT_IDLE_TIME_MIN = 0;
 var DEFAULT_IDLE_TIME_MAX = 99999;
 function supportsCleanIdleTime(cleanType) {
@@ -373,7 +373,7 @@ function updateCleanIdleTimeFields(root, cleanType) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/route_editor_logic.ts
+// src/route_editor_logic.ts
 var route_editor_logic_exports = {};
 __export(route_editor_logic_exports, {
   VISIT_SHARED_FIELDS: () => VISIT_SHARED_FIELDS,
@@ -672,7 +672,7 @@ function normalizeStageProcessRecipes(stage, recipeName, normalizeVisit2 = (valu
   return changed;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/api_client.ts
+// src/api_client.ts
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   const result = await response.json();
@@ -742,7 +742,7 @@ async function requestDeadlockDiagnostic(input, signal) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/wafer_dispatch_progress.ts
+// src/wafer_dispatch_progress.ts
 var PICK_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var SWAP_TYPE = 4;
 var DUMMY_MATERIAL_ID_START = 1e5;
@@ -876,7 +876,7 @@ function updateWaferProgressPanel(panel, html) {
   if (scroller) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_throughput.ts
+// src/replay_throughput.ts
 var chartSources = /* @__PURE__ */ new WeakMap();
 function completedThroughputCount(points, time) {
   let left = 0;
@@ -926,7 +926,7 @@ function updateReplayThroughput(root, time, redraw) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/analysis_workspace.ts
+// src/analysis_workspace.ts
 var WINDOW_TITLES = { throughput: "\u4EA7\u80FD\u5206\u6790", bottleneck: "\u74F6\u9888\u5206\u6790", residence: "\u9A7B\u7559\u65F6\u95F4\u5206\u6790" };
 var controllers = /* @__PURE__ */ new WeakMap();
 function renderAnalysisPlaceholder(content) {
@@ -1097,7 +1097,7 @@ var AnalysisWorkspaceController = class {
   }
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_inspector_dock.ts
+// src/replay_inspector_dock.ts
 var mountedDocks = /* @__PURE__ */ new WeakSet();
 function setReplayInspectorExpanded(dock, expanded) {
   dock.querySelectorAll("[data-replay-dock-window]").forEach((window2) => setReplayDockExpanded(window2, expanded));
@@ -1158,7 +1158,7 @@ function mountReplayInspectorDock(dock) {
   });
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_robot_mechanism.ts
+// src/topology_robot_mechanism.ts
 var REST_REACH = 58;
 var ATR_RETRACTED_REACH = 42;
 var CLAW_SCALE = 0.8;
@@ -1338,7 +1338,7 @@ function renderParallelRobotArms(arms, distance, renderWafer, escape3, targetGeo
   return `<div class="parallel-robot-mechanism">${markup}${waferLayers.join("")}</div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_transfer_projection.ts
+// src/topology_transfer_projection.ts
 function projectTopologyTransfers(snapshot, device) {
   const modules = snapshot.modules.map((module) => ({
     ...module,
@@ -1394,7 +1394,7 @@ function projectTopologyTransfers(snapshot, device) {
   return { modules, animations };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_loadlock_doors.ts
+// src/topology_loadlock_doors.ts
 var PREPARE = 6;
 var COMPLETE = 7;
 var TRANSFERS = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -1488,7 +1488,7 @@ function projectLoadLockDoors(moves, device, time, names) {
   return result;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_atmosphere_rail.ts
+// src/topology_atmosphere_rail.ts
 var PRE_TRANS_MOVE = 5;
 var RAIL_PREPARATION_FRACTION = 0.25;
 function station(move, field) {
@@ -1516,7 +1516,7 @@ function atmosphereRailMotion(moves, robot, time) {
   return { source: previousTarget, target: previousTarget, progress: 1, preparationFraction: 0 };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_robot_slots.ts
+// src/topology_robot_slots.ts
 function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   const arms = robot.arms ?? configuredRobotArms({ Capacity: robot.capacity });
   const combined = dual && robot.environment === "vacuum";
@@ -1529,7 +1529,7 @@ function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   return `<div class="front-slot-row front-slot-row-robot" data-robot="${escape3(robot.name)}">${boards}</div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/gantt_execution_compare.ts
+// src/gantt_execution_compare.ts
 var MOVE_STATE_RUNNING = 0;
 var MOVE_STATE_DONE = 1;
 var MOVE_STATE_ABORTED = 2;
@@ -1678,7 +1678,7 @@ function reconstructExecutionLog(entries) {
   return { records, recomputePoints, warnings, unmatchedExecutions };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_log_context.ts
+// src/replay_log_context.ts
 function record(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
@@ -1727,7 +1727,7 @@ function replayLogContext(entries, topology) {
   return { plan, updates, generations };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_wafer_destinations.ts
+// src/replay_wafer_destinations.ts
 var PICK_TYPES2 = /* @__PURE__ */ new Set([0, 2]);
 var PLACE_TYPES = /* @__PURE__ */ new Set([1, 3]);
 var SWAP_TYPE2 = 4;
@@ -1929,7 +1929,7 @@ function replayWaferWaitingSeconds(input, wafer, station2) {
   return finishes.length ? Math.max(0, input.snapshot.time - Math.max(...finishes)) : null;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_object_inspector.ts
+// src/replay_object_inspector.ts
 var TIME_TOLERANCE3 = 1e-6;
 var PICK_TYPES3 = /* @__PURE__ */ new Set([0, 2]);
 var STATUS_LABELS = {
@@ -2277,7 +2277,7 @@ var ReplayObjectInspectorController = class {
   }
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_scene_annotations.ts
+// src/topology_scene_annotations.ts
 function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   const ownerDocument = stage.ownerDocument;
   stage.querySelectorAll(".wafer-next-station, .cooler-slot-occupancy, .topology-waiting-indicator").forEach((node) => node.remove());
@@ -2319,7 +2319,7 @@ function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_photography.ts
+// src/topology_photography.ts
 var MAX_TOPOLOGY_PHOTOGRAPHS = 20;
 var PICK_MOVE_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var POSITION_CHANGE_MOVE_TYPES = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -2522,7 +2522,7 @@ async function createPhotographyArchive(files, signal) {
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_photography_export.ts
+// src/topology_photography_export.ts
 var TOPOLOGY_PHOTO_WIDTH = 1e3;
 var PHOTO_PIXEL_SCALE = 2;
 var MAX_PHOTOGRAPHY_BYTES = 512 * 1024 * 1024;
@@ -2744,7 +2744,7 @@ function mountTopologyPhotography(root, createSession, pausePlayback, getTimeRan
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/workspace_visualizer.ts
+// src/workspace_visualizer.ts
 var ALL_ACTION_DIAGNOSTIC_STATUSES = [
   "enabled",
   "physical-blocked",
@@ -3699,6 +3699,7 @@ function buildWorkspaceSnapshot(moves, device, requestedTime, replenishments = [
     time,
     endTime,
     completedMoves,
+    topologyLayout: device ? detectDeviceTopologyLayout(device) : void 0,
     totalMoves: records.length,
     activeMoves,
     modules,
@@ -3986,6 +3987,7 @@ function snapshotWithFullDeviceModules(snapshot, device) {
   }
   return {
     ...snapshot,
+    topologyLayout: device ? detectDeviceTopologyLayout(device) : snapshot.topologyLayout,
     modules: modules.sort((left, right) => naturalCompare(left.name, right.name))
   };
 }
@@ -4463,13 +4465,18 @@ function isMultiProcessChamberType(value) {
   return type.includes("multiprocesschamber") || (type.includes("multi") || type.includes("dual") || type.includes("double")) && (type.includes("process") || type.includes("chamber"));
 }
 function detectTopologyLayout(modules, robotCount) {
-  if (robotCount > 2) return "cascade";
+  if (robotCount > 2 && modules.some((module) => isLoadLockName(module.name, module.type) && /^(UBR|DBR)$/i.test(module.name))) return "cascade";
   const hasMultiProcessChamber = modules.some((module) => isMultiProcessChamberType(module.type));
   return hasMultiProcessChamber ? "dual" : "single";
 }
 function detectDeviceTopologyLayout(device) {
-  const robotCount = Object.keys(device?.Robots ?? {}).length;
-  if (robotCount > 2) return "cascade";
+  const vacuumRobots = Object.entries(device?.Robots ?? {}).filter(([name, definition]) => robotEnvironment(name, definition) === "vacuum");
+  const hasBridgeLoadLock = vacuumRobots.length >= 2 && Object.entries(device?.Stations ?? {}).some(([name, station2]) => {
+    if (!isLoadLockName(name, String(station2.Type ?? ""))) return false;
+    const linkedRobots = vacuumRobots.filter(([robotName, robot]) => configurationReferencesName(station2, robotName) || configurationReferencesName(robot, name));
+    return linkedRobots.length >= 2 || linkedRobots.length === 0 && /^(UBR|DBR)$/i.test(name);
+  });
+  if (hasBridgeLoadLock) return "cascade";
   const hasMultiProcessChamber = Object.values(device?.Stations ?? {}).some((station2) => {
     const type = String(station2.Type ?? "");
     return isMultiProcessChamberType(type) || /process|chamber/i.test(type) && finiteNumber3(station2.Capacity, 1) > 1;
@@ -4808,7 +4815,7 @@ function isModuleFilteredOut(module, hiddenFilters) {
   return hiddenFilters.has("aligner") && (/^(AL|ALIGNER)$/.test(normalized) || type === "aligner") || hiddenFilters.has("cooler") && (/^(CL|COOL(?:ER)?)$/.test(normalized) || type === "cooler");
 }
 function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
-  const layout = device ? detectDeviceTopologyLayout(device) : detectTopologyLayout(snapshot.modules, snapshot.robots.length);
+  const layout = device ? detectDeviceTopologyLayout(device) : snapshot.topologyLayout ?? detectTopologyLayout(snapshot.modules, snapshot.robots.length);
   const projection = projectTopologyTransfers(snapshot, device);
   const visibleModules = projection.modules.filter((module) => !isTopologyHiddenModule(module) && !isModuleFilteredOut(module, hiddenFilters));
   const groups = topologyGroups(visibleModules);
@@ -6124,7 +6131,7 @@ var VisualizationWorkspace = class {
       topologySnapshot.modules,
       topologySnapshot.waferOrigins,
       topologySnapshot.robots,
-      this.device ? detectDeviceTopologyLayout(this.device) : detectTopologyLayout(topologySnapshot.modules, topologySnapshot.robots.length),
+      this.device ? detectDeviceTopologyLayout(this.device) : topologySnapshot.topologyLayout ?? detectTopologyLayout(topologySnapshot.modules, topologySnapshot.robots.length),
       this.device
     );
     this.configureTopologyCanvas();
@@ -6378,7 +6385,7 @@ function createVisualizationWorkspace(root = document) {
   return new VisualizationWorkspace(root);
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/group_analysis_view.ts
+// src/group_analysis_view.ts
 function escapeHtml2(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -6544,7 +6551,7 @@ function bindGroupAnalysisSort(panel) {
   }));
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/result_card_run_queue.ts
+// src/result_card_run_queue.ts
 function createResultCardRunQueue(options) {
   const pendingTestIds = [];
   const queuedOrRunning = /* @__PURE__ */ new Set();
@@ -6595,7 +6602,7 @@ function createResultCardRunQueue(options) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/result_table.ts
+// src/result_table.ts
 var RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50];
 var DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 var MAX_VISIBLE_PAGES = 5;
@@ -6934,7 +6941,7 @@ function createResultTable(container, actions, toolbar) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/test_creation_coordinator.ts
+// src/test_creation_coordinator.ts
 function createTestCreationCoordinator(onPendingChange = () => {
 }) {
   let pending = null;
@@ -6963,7 +6970,7 @@ function createTestCreationCoordinator(onPendingChange = () => {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/batch_analysis_context.ts
+// src/batch_analysis_context.ts
 var ANALYSIS_READ_CONCURRENCY = 4;
 function createBatchAnalysisContext(options) {
   const selectedIds = options.selectedTests.map((test) => String(test.id));
@@ -6989,7 +6996,7 @@ function createBatchAnalysisContext(options) {
   return context;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/editor_models.ts
+// src/editor_models.ts
 var CJOB_TYPES = ["NormalLot", "HighestLot", "HigherLot"];
 var TASK_MODES = ["Smart", "Pipeline", "Sequential", "Concurrent"];
 function stringList(value) {
@@ -7155,7 +7162,7 @@ function normalizeRound(raw, roundIndex, fallbackTime, firstTaskId = roundIndex,
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/config_editor.ts
+// src/config_editor.ts
 var { VISIT_SHARED_FIELDS: VISIT_SHARED_FIELDS2, automaticTemplateName: automaticTemplateName2 } = route_editor_logic_exports;
 var DEFAULT_COUNT_CLEAN_UPPER = 9999;
 var DEFAULT_IDLE_TIME_CLEAN_UPPER = 999999;

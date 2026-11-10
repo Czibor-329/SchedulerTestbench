@@ -14,6 +14,36 @@ function storedDevices() {
     .map(name => JSON.parse(fs.readFileSync(path.join(root, name, 'device.json'), 'utf8').replace(/^\uFEFF/, '')));
 }
 
+test('辅助真空手不构成级联，只有共用 LoadLock 才形成级联桥', () => {
+  // PSEV300 的最小结构：主真空手服务 PM/LA，辅助真空手只访问 heater。
+  const stations = {
+    PM1: { Type: 'ProcessChamber', Capacity: 1 },
+    heater: { Type: 'heater', Capacity: 2 },
+    LA: { Type: 'LoadLock', PickPrepareTime: { ATR: 1, VTR: 1 } },
+  };
+  const robots = {
+    ATR: { Type: 'ATMRobot', PickTime: { LA: 1 } },
+    VTR: { Type: 'VTMRobot', PickTime: { LA: 1, PM1: 1, heater: 1 } },
+    VTR2: { Type: 'VTMRobot', PickTime: { heater: 1 } },
+  };
+  const cases = [
+    ['辅助真空手', stations, robots, 'single'],
+    ['额外大气手', stations, { ...robots, ATR2: { Type: 'ATMRobot' } }, 'single'],
+    ['双腔辅助真空手', { ...stations, PM1: { Type: 'MultiProcessChamber', Capacity: 2 } }, robots, 'dual'],
+    ['自定义桥接腔', { ...stations, bridge: { Type: 'LoadLock', PickPrepareTime: { VTR: 1, VTR2: 1 } } }, robots, 'cascade'],
+    ['名称不能覆盖实际连接', { ...stations, UBR: { Type: 'LoadLock', PickPrepareTime: { ATR: 1, VTR: 1 } } }, robots, 'single'],
+  ];
+  for (const [name, Stations, Robots, expected] of cases) {
+    const definition = { Stations, Robots };
+    assert.equal(logic.detectDeviceTopologyLayout(definition), expected, name);
+    const snapshot = logic.snapshotWithFullDeviceModules(logic.buildWorkspaceSnapshot([], definition, 0), definition);
+    for (const config of [definition, null]) {
+      assert.match(logic.renderEquipmentTopology(snapshot, null, undefined, config),
+        new RegExp(`data-topology-layout="${expected}"`), name);
+    }
+  }
+});
+
 test('真实三类设备的机械手侧栏保留每个槽号，单臂留空列，双腔共享组合框', () => {
   for (const definition of storedDevices()) {
     const snapshot = logic.snapshotWithFullDeviceModules(logic.buildWorkspaceSnapshot([], definition, 0), definition);

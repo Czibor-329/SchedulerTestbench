@@ -98,6 +98,8 @@ export interface RobotSnapshot {
 }
 
 export interface WorkspaceSnapshot {
+  /** 根据完整设备连通关系确定的布局；精简历史快照可缺省。 */
+  topologyLayout?: TopologyLayout;
   time: number;
   endTime: number;
   completedMoves: number;
@@ -1573,6 +1575,7 @@ export function buildWorkspaceSnapshot(
     time,
     endTime,
     completedMoves,
+    topologyLayout: device ? detectDeviceTopologyLayout(device) : undefined,
     totalMoves: records.length,
     activeMoves,
     modules,
@@ -1962,6 +1965,7 @@ export function snapshotWithFullDeviceModules(
   }
   return {
     ...snapshot,
+    topologyLayout: device ? detectDeviceTopologyLayout(device) : snapshot.topologyLayout,
     modules: modules.sort((left, right) => naturalCompare(left.name, right.name)),
   };
 }
@@ -2641,17 +2645,31 @@ function isMultiProcessChamberType(value: unknown): boolean {
       && (type.includes("process") || type.includes("chamber")));
 }
 
-/** 由回放快照判断拓扑布局，不依赖设备、腔室或机器手名称。 */
+/** 由精简历史快照判断布局；桥接腔名仅用于缺少完整设备配置的兼容回退。 */
 export function detectTopologyLayout(modules: ModuleSnapshot[], robotCount: number): TopologyLayout {
-  if (robotCount > 2) return "cascade";
+  // 无完整连通配置的历史快照仅兼容显式桥接腔名称，不能凭机器手总数推断。
+  if (robotCount > 2 && modules.some(module => isLoadLockName(module.name, module.type)
+    && /^(UBR|DBR)$/i.test(module.name))) return "cascade";
   const hasMultiProcessChamber = modules.some(module => isMultiProcessChamberType(module.type));
   return hasMultiProcessChamber ? "dual" : "single";
 }
 
 /** 由 init 设备结构判断拓扑布局，供设备摘要与回放共用同一套规则。 */
 export function detectDeviceTopologyLayout(device: DeviceDefinition | null): TopologyLayout {
-  const robotCount = Object.keys(device?.Robots ?? {}).length;
-  if (robotCount > 2) return "cascade";
+  const vacuumRobots = Object.entries(device?.Robots ?? {})
+    .filter(([name, definition]) => robotEnvironment(name, definition) === "vacuum");
+  // 级联需要两个真空机械手共用桥接 LoadLock；heater 等辅助站的专用手不构成级联。
+  const hasBridgeLoadLock = vacuumRobots.length >= 2 && Object.entries(device?.Stations ?? {})
+    .some(([name, station]) => {
+      if (!isLoadLockName(name, String(station.Type ?? ""))) return false;
+      const linkedRobots = vacuumRobots.filter(([robotName, robot]) => (
+        configurationReferencesName(station, robotName) || configurationReferencesName(robot, name)
+      ));
+      // 仅有 Type 的历史配置保留 UBR/DBR 名称兼容；已声明连接时按真实连接判断。
+      return linkedRobots.length >= 2
+        || (linkedRobots.length === 0 && /^(UBR|DBR)$/i.test(name));
+    });
+  if (hasBridgeLoadLock) return "cascade";
   const hasMultiProcessChamber = Object.values(device?.Stations ?? {})
     .some(station => {
       const type = String(station.Type ?? "");
@@ -3159,7 +3177,7 @@ export function renderEquipmentTopology(
   hiddenFilters?: ReadonlySet<string>,
   device?: DeviceDefinition | null,
 ): string {
-  const layout = device ? detectDeviceTopologyLayout(device) : detectTopologyLayout(snapshot.modules, snapshot.robots.length);
+  const layout = device ? detectDeviceTopologyLayout(device) : snapshot.topologyLayout ?? detectTopologyLayout(snapshot.modules, snapshot.robots.length);
   const projection = projectTopologyTransfers(snapshot, device);
   const visibleModules = projection.modules.filter(module => (
     !isTopologyHiddenModule(module) && !isModuleFilteredOut(module, hiddenFilters)
@@ -4759,7 +4777,7 @@ export class VisualizationWorkspace {
       topologySnapshot.modules,
       topologySnapshot.waferOrigins,
       topologySnapshot.robots,
-      this.device ? detectDeviceTopologyLayout(this.device) : detectTopologyLayout(topologySnapshot.modules, topologySnapshot.robots.length),
+      this.device ? detectDeviceTopologyLayout(this.device) : topologySnapshot.topologyLayout ?? detectTopologyLayout(topologySnapshot.modules, topologySnapshot.robots.length),
       this.device,
     );
     this.configureTopologyCanvas();

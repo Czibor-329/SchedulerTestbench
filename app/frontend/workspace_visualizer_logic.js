@@ -3096,6 +3096,7 @@ function buildWorkspaceSnapshot(moves, device, requestedTime, replenishments = [
     time,
     endTime,
     completedMoves,
+    topologyLayout: device ? detectDeviceTopologyLayout(device) : void 0,
     totalMoves: records.length,
     activeMoves,
     modules,
@@ -3383,6 +3384,7 @@ function snapshotWithFullDeviceModules(snapshot, device) {
   }
   return {
     ...snapshot,
+    topologyLayout: device ? detectDeviceTopologyLayout(device) : snapshot.topologyLayout,
     modules: modules.sort((left, right) => naturalCompare(left.name, right.name))
   };
 }
@@ -3860,13 +3862,18 @@ function isMultiProcessChamberType(value) {
   return type.includes("multiprocesschamber") || (type.includes("multi") || type.includes("dual") || type.includes("double")) && (type.includes("process") || type.includes("chamber"));
 }
 function detectTopologyLayout(modules, robotCount) {
-  if (robotCount > 2) return "cascade";
+  if (robotCount > 2 && modules.some((module2) => isLoadLockName(module2.name, module2.type) && /^(UBR|DBR)$/i.test(module2.name))) return "cascade";
   const hasMultiProcessChamber = modules.some((module2) => isMultiProcessChamberType(module2.type));
   return hasMultiProcessChamber ? "dual" : "single";
 }
 function detectDeviceTopologyLayout(device) {
-  const robotCount = Object.keys(device?.Robots ?? {}).length;
-  if (robotCount > 2) return "cascade";
+  const vacuumRobots = Object.entries(device?.Robots ?? {}).filter(([name, definition]) => robotEnvironment(name, definition) === "vacuum");
+  const hasBridgeLoadLock = vacuumRobots.length >= 2 && Object.entries(device?.Stations ?? {}).some(([name, station2]) => {
+    if (!isLoadLockName(name, String(station2.Type ?? ""))) return false;
+    const linkedRobots = vacuumRobots.filter(([robotName, robot]) => configurationReferencesName(station2, robotName) || configurationReferencesName(robot, name));
+    return linkedRobots.length >= 2 || linkedRobots.length === 0 && /^(UBR|DBR)$/i.test(name);
+  });
+  if (hasBridgeLoadLock) return "cascade";
   const hasMultiProcessChamber = Object.values(device?.Stations ?? {}).some((station2) => {
     const type = String(station2.Type ?? "");
     return isMultiProcessChamberType(type) || /process|chamber/i.test(type) && finiteNumber3(station2.Capacity, 1) > 1;
@@ -4205,7 +4212,7 @@ function isModuleFilteredOut(module2, hiddenFilters) {
   return hiddenFilters.has("aligner") && (/^(AL|ALIGNER)$/.test(normalized) || type === "aligner") || hiddenFilters.has("cooler") && (/^(CL|COOL(?:ER)?)$/.test(normalized) || type === "cooler");
 }
 function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
-  const layout = device ? detectDeviceTopologyLayout(device) : detectTopologyLayout(snapshot.modules, snapshot.robots.length);
+  const layout = device ? detectDeviceTopologyLayout(device) : snapshot.topologyLayout ?? detectTopologyLayout(snapshot.modules, snapshot.robots.length);
   const projection = projectTopologyTransfers(snapshot, device);
   const visibleModules = projection.modules.filter((module2) => !isTopologyHiddenModule(module2) && !isModuleFilteredOut(module2, hiddenFilters));
   const groups = topologyGroups(visibleModules);
@@ -4385,7 +4392,7 @@ function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
         const dx = (location.leftPercent - position.leftPercent) / 100 * TOPOLOGY_VIEWBOX_WIDTH;
         const dy = location.topPixels - position.topPixels;
         const type = module2.type.toLowerCase();
-        const radius = type.includes("loadport") || type.includes("dummyport") ? TOPOLOGY_WAFER_OCCLUSION_RADII.port : type.includes("loadlock") ? TOPOLOGY_WAFER_OCCLUSION_RADII.lock : type.includes("cooler") ? TOPOLOGY_WAFER_OCCLUSION_RADII.cooler : isAlignerModule(module.name, module.type) ? TOPOLOGY_WAFER_OCCLUSION_RADII.aligner : TOPOLOGY_WAFER_OCCLUSION_RADII.process;
+        const radius = type.includes("loadport") || type.includes("dummyport") ? TOPOLOGY_WAFER_OCCLUSION_RADII.port : type.includes("loadlock") ? TOPOLOGY_WAFER_OCCLUSION_RADII.lock : type.includes("cooler") ? TOPOLOGY_WAFER_OCCLUSION_RADII.cooler : isAlignerModule(module2.name, module2.type) ? TOPOLOGY_WAFER_OCCLUSION_RADII.aligner : TOPOLOGY_WAFER_OCCLUSION_RADII.process;
         return [{ x: dx * Math.cos(armAngle) + dy * Math.sin(armAngle), y: -dx * Math.sin(armAngle) + dy * Math.cos(armAngle), radius }];
       }),
       robot.name,
@@ -5530,7 +5537,7 @@ var VisualizationWorkspace = class {
       topologySnapshot.modules,
       topologySnapshot.waferOrigins,
       topologySnapshot.robots,
-      this.device ? detectDeviceTopologyLayout(this.device) : detectTopologyLayout(topologySnapshot.modules, topologySnapshot.robots.length),
+      this.device ? detectDeviceTopologyLayout(this.device) : topologySnapshot.topologyLayout ?? detectTopologyLayout(topologySnapshot.modules, topologySnapshot.robots.length),
       this.device
     );
     this.configureTopologyCanvas();
@@ -5821,7 +5828,6 @@ var DEFAULT_SELECTED_METRIC_IDS = [
   "makespan",
   "validation",
   "cpu_time",
-  "resource_utilization",
   "departure_interval_cv",
   "process_chamber_dwell",
   "robot_wafer_dwell",
@@ -5830,9 +5836,6 @@ var DEFAULT_SELECTED_METRIC_IDS = [
 ];
 function selectedMetricIds(summary) {
   return new Set(summary.selectedMetricIds ?? DEFAULT_SELECTED_METRIC_IDS);
-}
-function bottleneckText(item) {
-  return `${item.bottleneckResource || "\u2014"}${item.bottleneckCandidateCount > 1 ? ` +${item.bottleneckCandidateCount - 1} \u4E2A\u5019\u9009` : ""}`;
 }
 function validationText(item) {
   if (item.analysisStatus && item.analysisStatus !== "completed") {
@@ -5845,11 +5848,10 @@ var CSV_COLUMNS = [
   { metricId: "average_recompute_time", header: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4\uFF08ms\uFF09", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
   { metricId: "company_capacity_baseline", header: "\u4EA7\u80FD\u57FA\u7EBF\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },
   { metricId: "company_capacity_ratio", header: "\u4EA7\u80FD\u6BD4", value: (item) => csvNumber(item.companyCapacityRatio ?? null, 2) },
-  { metricId: "bottleneck_candidates", header: "\u74F6\u9888", value: bottleneckText },
+  { metricId: "bottleneck_candidates", header: "\u74F6\u9888\u5229\u7528\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "makespan", header: "Makespan\uFF08s\uFF09", value: (item) => csvNumber(item.makespan, 2) },
   { metricId: "validation", header: "\u6821\u9A8C\u7ED3\u679C", value: validationText },
   { metricId: "cpu_time", header: "\u7B97\u6CD5\u603B\u8017\u65F6\uFF08ms\uFF09", value: (item) => csvNumber(item.cpuTimeMs, 1) },
-  { metricId: "resource_utilization", header: "\u5229\u7528\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "departure_interval_cv", header: "\u51FA\u7AD9 CV", value: (item) => csvNumber(item.departureIntervalCv, 2) },
   { metricId: "process_chamber_dwell", header: "\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.processChamberDwellMeanSeconds, 2) },
   { metricId: "robot_wafer_dwell", header: "\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.robotWaferDwellMeanSeconds, 2) },
@@ -5879,11 +5881,10 @@ function resultTable(summary, selected) {
       const ratio = item.companyCapacityRatio ?? null;
       cells.push(`<td class="${(ratio ?? 1) < 1 ? "loss" : "gain"}">${finiteText(ratio, 2)}</td>`);
     }
-    if (selected.has("bottleneck_candidates")) cells.push(`<td>${escapeHtml2(item.bottleneckResource || "\u2014")}${item.bottleneckCandidateCount > 1 ? ` <small>+${item.bottleneckCandidateCount - 1} \u4E2A\u5019\u9009</small>` : ""}</td>`);
+    if (selected.has("bottleneck_candidates")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("makespan")) cells.push(`<td>${finiteText(item.makespan, 2, " s")}</td>`);
     if (selected.has("validation")) cells.push(`<td>${item.analysisStatus && item.analysisStatus !== "completed" ? `<span class="group-fail">${escapeHtml2(item.error || item.analysisStatus)}</span>` : item.validationPassed ? '<span class="group-pass">\u901A\u8FC7</span>' : `<span class="group-fail">${escapeHtml2(item.validation || item.status)}</span>`}</td>`);
     if (selected.has("cpu_time")) cells.push(`<td>${durationText(item.cpuTimeMs)}</td>`);
-    if (selected.has("resource_utilization")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("departure_interval_cv")) cells.push(`<td>${finiteText(item.departureIntervalCv, 2)}</td>`);
     if (selected.has("process_chamber_dwell")) cells.push(`<td>${finiteText(item.processChamberDwellMeanSeconds, 2, " s")}</td>`);
     if (selected.has("robot_wafer_dwell")) cells.push(`<td>${finiteText(item.robotWaferDwellMeanSeconds, 2, " s")}</td>`);
@@ -5895,40 +5896,24 @@ function resultTable(summary, selected) {
     const rowClasses = [
       item.analysisStatus && item.analysisStatus !== "completed" ? "is-incomplete" : ""
     ].filter(Boolean).join(" ");
-    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${cells.join("")}</tr>`;
+    const columns = CSV_COLUMNS.filter((column) => selected.has(column.metricId));
+    const sortable = cells.map((cell, i) => i ? cell.replace("<td", `<td data-sort-value="${escapeHtml2(columns[i - 1].value(item, summary))}"`) : cell);
+    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${sortable.join("")}</tr>`;
   }).join("");
 }
 function renderTestGroupAnalysis(summary, groupName) {
   const selected = selectedMetricIds(summary);
-  const selectedLabels = {
-    throughput: "\u4EA7\u80FD",
-    average_recompute_time: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4",
-    company_capacity_baseline: "\u4EA7\u80FD\u57FA\u7EBF",
-    company_capacity_ratio: "\u4EA7\u80FD\u6BD4",
-    bottleneck_candidates: "\u74F6\u9888",
-    makespan: "Makespan",
-    validation: "\u6821\u9A8C\u7ED3\u679C",
-    cpu_time: "\u7B97\u6CD5\u603B\u8017\u65F6",
-    resource_utilization: "\u8D44\u6E90\u5229\u7528\u7387",
-    departure_interval_cv: "\u51FA\u7AD9\u95F4\u9694 CV",
-    process_chamber_dwell: "\u52A0\u5DE5\u8154\u9A7B\u7559",
-    robot_wafer_dwell: "\u673A\u5668\u624B\u9A7B\u7559",
-    system_residence: "\u7CFB\u7EDF\u505C\u7559",
-    system_residence_cv: "\u7CFB\u7EDF\u505C\u7559 CV",
-    loadlock_wafers_per_cycle: "LoadLock \u6BCF\u5468\u671F\u6676\u5706",
-    loadlock_full_cycle_ratio: "LoadLock \u6EE1\u8F7D\u5468\u671F\u7387",
-    loadlock_empty_cycle_ratio: "LoadLock \u7A7A\u8F7D\u5468\u671F\u7387"
-  };
+  selected.add("throughput");
+  selected.add("average_recompute_time");
   const tableHeaders = ["<th>\u6D4B\u8BD5</th>"];
   if (selected.has("throughput")) tableHeaders.push("<th>\u4EA7\u80FD</th>");
   if (selected.has("average_recompute_time")) tableHeaders.push("<th>\u5E73\u5747\u91CD\u7B97\u65F6\u95F4</th>");
   if (selected.has("company_capacity_baseline")) tableHeaders.push("<th>\u4EA7\u80FD\u57FA\u7EBF</th>");
   if (selected.has("company_capacity_ratio")) tableHeaders.push("<th>\u4EA7\u80FD\u6BD4</th>");
-  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>\u74F6\u9888</th>");
+  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>\u74F6\u9888\u5229\u7528\u7387</th>");
   if (selected.has("makespan")) tableHeaders.push("<th>Makespan</th>");
   if (selected.has("validation")) tableHeaders.push("<th>\u6821\u9A8C\u7ED3\u679C</th>");
   if (selected.has("cpu_time")) tableHeaders.push("<th>\u7B97\u6CD5\u603B\u8017\u65F6</th>");
-  if (selected.has("resource_utilization")) tableHeaders.push("<th>\u5229\u7528\u7387</th>");
   if (selected.has("departure_interval_cv")) tableHeaders.push("<th>\u51FA\u7AD9 CV</th>");
   if (selected.has("process_chamber_dwell")) tableHeaders.push("<th>\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C</th>");
   if (selected.has("robot_wafer_dwell")) tableHeaders.push("<th>\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C</th>");
@@ -5938,20 +5923,16 @@ function renderTestGroupAnalysis(summary, groupName) {
   if (selected.has("loadlock_full_cycle_ratio")) tableHeaders.push("<th>LoadLock \u6EE1\u8F7D\u5468\u671F\u7387</th>");
   if (selected.has("loadlock_empty_cycle_ratio")) tableHeaders.push("<th>LoadLock \u7A7A\u8F7D\u5468\u671F\u7387</th>");
   return `
-    <header class="group-analysis-head table-header-control">
-      <div class="group-analysis-heading"><h2>${escapeHtml2(groupName || "\u5F53\u524D\u6D4B\u8BD5\u7EC4")}</h2><p>${summary.cases.length} \u9879\u6D4B\u8BD5 \xB7 ${selected.size} \u9879\u6307\u6807</p></div>
-      <div class="group-analysis-actions">
-        <button class="btn small group-analysis-back" type="button" data-return-run-results><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7-5 5 5 5M5 12h14"/></svg><span>\u8FD4\u56DE\u8FD0\u884C\u7ED3\u679C</span></button>
-        <button class="btn small" type="button" data-reconfigure-analysis>\u91CD\u65B0\u9009\u62E9\u6307\u6807\u4E0E\u6D4B\u8BD5</button>
-        <button type="button" class="btn small group-analysis-export" data-group-export-csv>\u5BFC\u51FA CSV</button>
-      </div>
-    </header>
-    <div class="group-analysis-selection" aria-label="\u672C\u6B21\u5206\u6790\u6307\u6807">${[...selected].map((metric) => `<span>${escapeHtml2(selectedLabels[metric] || metric)}</span>`).join("")}</div>
-    ${summary.timedOut ? '<div class="group-analysis-warning">\u5DF2\u8FBE\u5230\u65F6\u95F4\u9884\u7B97\uFF0C\u4EE5\u4E0B\u62A5\u544A\u4FDD\u7559\u5B8C\u6210\u90E8\u5206\uFF1B\u53EF\u51CF\u5C11\u6307\u6807\u6216\u63D0\u9AD8\u65F6\u95F4\u9884\u7B97\u540E\u7EE7\u7EED\u3002</div>' : ""}
+    <div class="group-analysis-actions">
+      <button class="btn small" type="button" data-return-run-results>\u2190 \u8FD4\u56DE\u8FD0\u884C\u7ED3\u679C</button>
+      <button class="btn small" type="button" data-reconfigure-analysis>\u91CD\u65B0\u9009\u62E9\u6307\u6807\u4E0E\u6D4B\u8BD5</button>
+      <button type="button" class="btn small" data-group-export-csv>\u5BFC\u51FA CSV</button>
+    </div>
+    ${summary.timedOut ? '<p class="group-analysis-warning">\u5DF2\u8FBE\u5230\u65F6\u95F4\u9884\u7B97\uFF0C\u62A5\u544A\u4FDD\u7559\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u3002</p>' : ""}
     <div class="table-responsive group-analysis-table-scroll" tabindex="0" role="region" aria-label="\u9010\u6D4B\u8BD5\u5206\u6790\u62A5\u544A\uFF0C\u53EF\u6A2A\u5411\u6EDA\u52A8">
         <table class="table-custom group-analysis-table">
           <caption class="sr-only">${escapeHtml2(groupName || "\u5F53\u524D\u6D4B\u8BD5\u7EC4")}\u9010\u6D4B\u8BD5\u6307\u6807</caption>
-          <thead><tr>${tableHeaders.map((header) => header.replace("<th>", '<th scope="col">')).join("")}</tr></thead>
+          <thead><tr>${tableHeaders.map((header, index) => index === 0 ? header.replace("<th>", '<th scope="col">') : header.replace("<th>", `<th scope="col" aria-sort="none"><button type="button" data-analysis-sort="${index}">`).replace("</th>", " \u2195</button></th>")).join("")}</tr></thead>
           <tbody>${resultTable(summary, selected)}</tbody>
         </table>
     </div>`;

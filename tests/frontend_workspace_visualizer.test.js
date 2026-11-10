@@ -967,7 +967,7 @@ test("级联与非级联拓扑的大气侧布局和区域高度保持一致", ()
   }
 });
 
-test("拓扑布局按多腔类型和机器手数量识别，与自定义命名无关", () => {
+test("拓扑布局按多腔类型和桥接连接识别，与自定义命名无关", () => {
   const single = {
     Stations: { "工艺站-甲": { Type: "ProcessChamber" } },
     Robots: { "大气搬运": { Type: "ATMRobot" }, "真空搬运": { Type: "VTMRobot" } },
@@ -978,6 +978,7 @@ test("拓扑布局按多腔类型和机器手数量识别，与自定义命名�
   };
   const cascade = {
     Stations: {
+      "桥接腔": { Type: "LoadLock", PickPrepareTime: { "下层机械手": 1, "上层机械手": 1 } },
       "任意腔室-甲": { Type: "MultiProcessChamber", Capacity: 2 },
       "任意腔室-乙": { Type: "ProcessChamber" },
       "任意腔室-丙": { Type: "ProcessChamber" },
@@ -993,7 +994,7 @@ test("拓扑布局按多腔类型和机器手数量识别，与自定义命名�
 
   assert.equal(logic.detectDeviceTopologyLayout(single), "single");
   assert.equal(logic.detectDeviceTopologyLayout(dual), "dual");
-  assert.equal(logic.detectDeviceTopologyLayout(cascade), "cascade", "机器手超过 2 个时级联优先");
+  assert.equal(logic.detectDeviceTopologyLayout(cascade), "cascade", "存在连接两把真空手的桥接 LoadLock 时级联优先");
 
   for (const [deviceDefinition, expected] of [[single, "single"], [dual, "dual"], [cascade, "cascade"]]) {
     const snapshot = logic.snapshotWithFullDeviceModules(
