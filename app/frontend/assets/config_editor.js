@@ -4,7 +4,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/test_draft_navigation.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/test_draft_navigation.ts
 async function resolveTestDraft(dirty, choose, save, discard) {
   if (!dirty) return true;
   const choice = await choose();
@@ -29,7 +29,7 @@ function createDraftChoiceDialog(dialog) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/console_shell.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/console_shell.ts
 var MOBILE_NAVIGATION_QUERY = "(max-width: 760px)";
 function initializeConsoleShell() {
   const shell = document.querySelector(".shell");
@@ -152,7 +152,7 @@ function initializeConsoleShell() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/application_update.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/application_update.ts
 function initializeApplicationUpdate() {
   const button = document.getElementById("applicationUpdateButton");
   if (!button) return;
@@ -199,7 +199,7 @@ function initializeApplicationUpdate() {
   void check();
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/console_replay_toolbar.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/console_replay_toolbar.ts
 var COMPACT_METRIC_LABELS = ["\u4EA7\u80FD", "\u5E73\u5747\u91CD\u7B97", "\u74F6\u9888\u5229\u7528\u7387", "LoadLock \u6548\u7387"];
 function initializeConsoleReplayToolbar() {
   const shell = document.querySelector(".shell");
@@ -277,7 +277,7 @@ function initializeConsoleReplayToolbar() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/gantt_toolbar.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/gantt_toolbar.ts
 var GANTT_TOOLBAR_SLOT_ID = "consoleGanttControls";
 var GANTT_FRAME_ID = "ganttFrame";
 var TOOLBAR_HEIGHT_VARIABLE = "--console-gantt-toolbar-height";
@@ -344,7 +344,7 @@ function initializeConsoleGanttToolbar() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/clean_idle_time.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/clean_idle_time.ts
 var DEFAULT_IDLE_TIME_MIN = 0;
 var DEFAULT_IDLE_TIME_MAX = 99999;
 function supportsCleanIdleTime(cleanType) {
@@ -373,7 +373,7 @@ function updateCleanIdleTimeFields(root, cleanType) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/route_editor_logic.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/route_editor_logic.ts
 var route_editor_logic_exports = {};
 __export(route_editor_logic_exports, {
   VISIT_SHARED_FIELDS: () => VISIT_SHARED_FIELDS,
@@ -672,7 +672,7 @@ function normalizeStageProcessRecipes(stage, recipeName, normalizeVisit2 = (valu
   return changed;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/api_client.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/api_client.ts
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   const result = await response.json();
@@ -742,7 +742,7 @@ async function requestDeadlockDiagnostic(input, signal) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/wafer_dispatch_progress.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/wafer_dispatch_progress.ts
 var PICK_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var SWAP_TYPE = 4;
 var DUMMY_MATERIAL_ID_START = 1e5;
@@ -876,7 +876,7 @@ function updateWaferProgressPanel(panel, html) {
   if (scroller) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_throughput.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_throughput.ts
 var chartSources = /* @__PURE__ */ new WeakMap();
 function completedThroughputCount(points, time) {
   let left = 0;
@@ -926,7 +926,7 @@ function updateReplayThroughput(root, time, redraw) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/analysis_workspace.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/analysis_workspace.ts
 var WINDOW_TITLES = { throughput: "\u4EA7\u80FD\u5206\u6790", bottleneck: "\u74F6\u9888\u5206\u6790", residence: "\u9A7B\u7559\u65F6\u95F4\u5206\u6790" };
 var controllers = /* @__PURE__ */ new WeakMap();
 function renderAnalysisPlaceholder(content) {
@@ -1097,7 +1097,7 @@ var AnalysisWorkspaceController = class {
   }
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_inspector_dock.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_inspector_dock.ts
 var mountedDocks = /* @__PURE__ */ new WeakSet();
 function setReplayInspectorExpanded(dock, expanded) {
   dock.querySelectorAll("[data-replay-dock-window]").forEach((window2) => setReplayDockExpanded(window2, expanded));
@@ -1158,7 +1158,7 @@ function mountReplayInspectorDock(dock) {
   });
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_robot_mechanism.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_robot_mechanism.ts
 var REST_REACH = 58;
 var ATR_RETRACTED_REACH = 42;
 var CLAW_SCALE = 0.8;
@@ -1338,7 +1338,7 @@ function renderParallelRobotArms(arms, distance, renderWafer, escape3, targetGeo
   return `<div class="parallel-robot-mechanism">${markup}${waferLayers.join("")}</div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_transfer_projection.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_transfer_projection.ts
 function projectTopologyTransfers(snapshot, device) {
   const modules = snapshot.modules.map((module) => ({
     ...module,
@@ -1394,7 +1394,7 @@ function projectTopologyTransfers(snapshot, device) {
   return { modules, animations };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_loadlock_doors.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_loadlock_doors.ts
 var PREPARE = 6;
 var COMPLETE = 7;
 var TRANSFERS = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -1488,7 +1488,7 @@ function projectLoadLockDoors(moves, device, time, names) {
   return result;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_atmosphere_rail.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_atmosphere_rail.ts
 var PRE_TRANS_MOVE = 5;
 var RAIL_PREPARATION_FRACTION = 0.25;
 function station(move, field) {
@@ -1516,7 +1516,7 @@ function atmosphereRailMotion(moves, robot, time) {
   return { source: previousTarget, target: previousTarget, progress: 1, preparationFraction: 0 };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_robot_slots.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_robot_slots.ts
 function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   const arms = robot.arms ?? configuredRobotArms({ Capacity: robot.capacity });
   const combined = dual && robot.environment === "vacuum";
@@ -1529,7 +1529,7 @@ function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   return `<div class="front-slot-row front-slot-row-robot" data-robot="${escape3(robot.name)}">${boards}</div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/gantt_execution_compare.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/gantt_execution_compare.ts
 var MOVE_STATE_RUNNING = 0;
 var MOVE_STATE_DONE = 1;
 var MOVE_STATE_ABORTED = 2;
@@ -1678,7 +1678,7 @@ function reconstructExecutionLog(entries) {
   return { records, recomputePoints, warnings, unmatchedExecutions };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_log_context.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_log_context.ts
 function record(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
@@ -1727,7 +1727,7 @@ function replayLogContext(entries, topology) {
   return { plan, updates, generations };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_wafer_destinations.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_wafer_destinations.ts
 var PICK_TYPES2 = /* @__PURE__ */ new Set([0, 2]);
 var PLACE_TYPES = /* @__PURE__ */ new Set([1, 3]);
 var SWAP_TYPE2 = 4;
@@ -1929,7 +1929,7 @@ function replayWaferWaitingSeconds(input, wafer, station2) {
   return finishes.length ? Math.max(0, input.snapshot.time - Math.max(...finishes)) : null;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_object_inspector.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/replay_object_inspector.ts
 var TIME_TOLERANCE3 = 1e-6;
 var PICK_TYPES3 = /* @__PURE__ */ new Set([0, 2]);
 var STATUS_LABELS = {
@@ -2277,7 +2277,7 @@ var ReplayObjectInspectorController = class {
   }
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_scene_annotations.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_scene_annotations.ts
 function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   const ownerDocument = stage.ownerDocument;
   stage.querySelectorAll(".wafer-next-station, .cooler-slot-occupancy, .topology-waiting-indicator").forEach((node) => node.remove());
@@ -2319,7 +2319,7 @@ function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_photography.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_photography.ts
 var MAX_TOPOLOGY_PHOTOGRAPHS = 20;
 var PICK_MOVE_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var POSITION_CHANGE_MOVE_TYPES = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -2522,7 +2522,7 @@ async function createPhotographyArchive(files, signal) {
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_photography_export.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/topology_photography_export.ts
 var TOPOLOGY_PHOTO_WIDTH = 1e3;
 var PHOTO_PIXEL_SCALE = 2;
 var MAX_PHOTOGRAPHY_BYTES = 512 * 1024 * 1024;
@@ -2744,7 +2744,7 @@ function mountTopologyPhotography(root, createSession, pausePlayback, getTimeRan
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/workspace_visualizer.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/workspace_visualizer.ts
 var ALL_ACTION_DIAGNOSTIC_STATUSES = [
   "enabled",
   "physical-blocked",
@@ -6378,7 +6378,7 @@ function createVisualizationWorkspace(root = document) {
   return new VisualizationWorkspace(root);
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/group_analysis_view.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/group_analysis_view.ts
 function escapeHtml2(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -6483,29 +6483,15 @@ function resultTable(summary, selected) {
     const rowClasses = [
       item.analysisStatus && item.analysisStatus !== "completed" ? "is-incomplete" : ""
     ].filter(Boolean).join(" ");
-    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${cells.join("")}</tr>`;
+    const columns = CSV_COLUMNS.filter((column) => selected.has(column.metricId));
+    const sortable = cells.map((cell, i) => i ? cell.replace("<td", `<td data-sort-value="${escapeHtml2(columns[i - 1].value(item, summary))}"`) : cell);
+    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${sortable.join("")}</tr>`;
   }).join("");
 }
 function renderTestGroupAnalysis(summary, groupName) {
   const selected = selectedMetricIds(summary);
-  const selectedLabels = {
-    throughput: "\u4EA7\u80FD",
-    average_recompute_time: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4",
-    company_capacity_baseline: "\u4EA7\u80FD\u57FA\u7EBF",
-    company_capacity_ratio: "\u4EA7\u80FD\u6BD4",
-    bottleneck_candidates: "\u74F6\u9888\u5229\u7528\u7387",
-    makespan: "Makespan",
-    validation: "\u6821\u9A8C\u7ED3\u679C",
-    cpu_time: "\u7B97\u6CD5\u603B\u8017\u65F6",
-    departure_interval_cv: "\u51FA\u7AD9\u95F4\u9694 CV",
-    process_chamber_dwell: "\u52A0\u5DE5\u8154\u9A7B\u7559",
-    robot_wafer_dwell: "\u673A\u5668\u624B\u9A7B\u7559",
-    system_residence: "\u7CFB\u7EDF\u505C\u7559",
-    system_residence_cv: "\u7CFB\u7EDF\u505C\u7559 CV",
-    loadlock_wafers_per_cycle: "LoadLock \u6BCF\u5468\u671F\u6676\u5706",
-    loadlock_full_cycle_ratio: "LoadLock \u6EE1\u8F7D\u5468\u671F\u7387",
-    loadlock_empty_cycle_ratio: "LoadLock \u7A7A\u8F7D\u5468\u671F\u7387"
-  };
+  selected.add("throughput");
+  selected.add("average_recompute_time");
   const tableHeaders = ["<th>\u6D4B\u8BD5</th>"];
   if (selected.has("throughput")) tableHeaders.push("<th>\u4EA7\u80FD</th>");
   if (selected.has("average_recompute_time")) tableHeaders.push("<th>\u5E73\u5747\u91CD\u7B97\u65F6\u95F4</th>");
@@ -6524,26 +6510,41 @@ function renderTestGroupAnalysis(summary, groupName) {
   if (selected.has("loadlock_full_cycle_ratio")) tableHeaders.push("<th>LoadLock \u6EE1\u8F7D\u5468\u671F\u7387</th>");
   if (selected.has("loadlock_empty_cycle_ratio")) tableHeaders.push("<th>LoadLock \u7A7A\u8F7D\u5468\u671F\u7387</th>");
   return `
-    <header class="group-analysis-head table-header-control">
-      <div class="group-analysis-heading"><h2>${escapeHtml2(groupName || "\u5F53\u524D\u6D4B\u8BD5\u7EC4")}</h2><p>${summary.cases.length} \u9879\u6D4B\u8BD5 \xB7 ${selected.size} \u9879\u6307\u6807</p></div>
-      <div class="group-analysis-actions">
-        <button class="btn small group-analysis-back" type="button" data-return-run-results><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7-5 5 5 5M5 12h14"/></svg><span>\u8FD4\u56DE\u8FD0\u884C\u7ED3\u679C</span></button>
-        <button class="btn small" type="button" data-reconfigure-analysis>\u91CD\u65B0\u9009\u62E9\u6307\u6807\u4E0E\u6D4B\u8BD5</button>
-        <button type="button" class="btn small group-analysis-export" data-group-export-csv>\u5BFC\u51FA CSV</button>
-      </div>
-    </header>
-    <div class="group-analysis-selection" aria-label="\u672C\u6B21\u5206\u6790\u6307\u6807">${[...selected].map((metric) => `<span>${escapeHtml2(selectedLabels[metric] || metric)}</span>`).join("")}</div>
-    ${summary.timedOut ? '<div class="group-analysis-warning">\u5DF2\u8FBE\u5230\u65F6\u95F4\u9884\u7B97\uFF0C\u4EE5\u4E0B\u62A5\u544A\u4FDD\u7559\u5B8C\u6210\u90E8\u5206\uFF1B\u53EF\u51CF\u5C11\u6307\u6807\u6216\u63D0\u9AD8\u65F6\u95F4\u9884\u7B97\u540E\u7EE7\u7EED\u3002</div>' : ""}
+    <div class="group-analysis-actions">
+      <button class="btn small" type="button" data-return-run-results>\u2190 \u8FD4\u56DE\u8FD0\u884C\u7ED3\u679C</button>
+      <button class="btn small" type="button" data-reconfigure-analysis>\u91CD\u65B0\u9009\u62E9\u6307\u6807\u4E0E\u6D4B\u8BD5</button>
+      <button type="button" class="btn small" data-group-export-csv>\u5BFC\u51FA CSV</button>
+    </div>
+    ${summary.timedOut ? '<p class="group-analysis-warning">\u5DF2\u8FBE\u5230\u65F6\u95F4\u9884\u7B97\uFF0C\u62A5\u544A\u4FDD\u7559\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u3002</p>' : ""}
     <div class="table-responsive group-analysis-table-scroll" tabindex="0" role="region" aria-label="\u9010\u6D4B\u8BD5\u5206\u6790\u62A5\u544A\uFF0C\u53EF\u6A2A\u5411\u6EDA\u52A8">
         <table class="table-custom group-analysis-table">
           <caption class="sr-only">${escapeHtml2(groupName || "\u5F53\u524D\u6D4B\u8BD5\u7EC4")}\u9010\u6D4B\u8BD5\u6307\u6807</caption>
-          <thead><tr>${tableHeaders.map((header) => header.replace("<th>", '<th scope="col">')).join("")}</tr></thead>
+          <thead><tr>${tableHeaders.map((header, index) => index === 0 ? header.replace("<th>", '<th scope="col">') : header.replace("<th>", `<th scope="col" aria-sort="none"><button type="button" data-analysis-sort="${index}">`).replace("</th>", " \u2195</button></th>")).join("")}</tr></thead>
           <tbody>${resultTable(summary, selected)}</tbody>
         </table>
     </div>`;
 }
+function bindGroupAnalysisSort(panel) {
+  panel.querySelectorAll("[data-analysis-sort]").forEach((button) => button.addEventListener("click", () => {
+    const table = button.closest("table");
+    const header = button.closest("th");
+    const ascending = header.getAttribute("aria-sort") !== "ascending";
+    table.querySelectorAll("thead th").forEach((item) => item.setAttribute("aria-sort", "none"));
+    header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    const body = table.tBodies[0], index = Number(button.dataset.analysisSort);
+    const rows = Array.from(body.rows);
+    rows.sort((left, right) => {
+      const a = left.cells[index]?.dataset.sortValue || "\u2014", b = right.cells[index]?.dataset.sortValue || "\u2014";
+      if (a === "\u2014" || b === "\u2014") return a === b ? 0 : a === "\u2014" ? 1 : -1;
+      const x = Number(a), y = Number(b);
+      const comparison = Number.isFinite(x) && Number.isFinite(y) ? x - y : a.localeCompare(b, "zh-CN", { numeric: true });
+      return ascending ? comparison : -comparison;
+    });
+    body.append(...rows);
+  }));
+}
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/result_card_run_queue.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/result_card_run_queue.ts
 function createResultCardRunQueue(options) {
   const pendingTestIds = [];
   const queuedOrRunning = /* @__PURE__ */ new Set();
@@ -6594,7 +6595,7 @@ function createResultCardRunQueue(options) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/result_table.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/result_table.ts
 var RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50];
 var DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 var MAX_VISIBLE_PAGES = 5;
@@ -6933,7 +6934,7 @@ function createResultTable(container, actions, toolbar) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/test_creation_coordinator.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/test_creation_coordinator.ts
 function createTestCreationCoordinator(onPendingChange = () => {
 }) {
   let pending = null;
@@ -6962,7 +6963,7 @@ function createTestCreationCoordinator(onPendingChange = () => {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/batch_analysis_context.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/batch_analysis_context.ts
 var ANALYSIS_READ_CONCURRENCY = 4;
 function createBatchAnalysisContext(options) {
   const selectedIds = options.selectedTests.map((test) => String(test.id));
@@ -6988,7 +6989,7 @@ function createBatchAnalysisContext(options) {
   return context;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/editor_models.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/editor_models.ts
 var CJOB_TYPES = ["NormalLot", "HighestLot", "HigherLot"];
 var TASK_MODES = ["Smart", "Pipeline", "Sequential", "Concurrent"];
 function stringList(value) {
@@ -7154,7 +7155,7 @@ function normalizeRound(raw, roundIndex, fallbackTime, firstTaskId = roundIndex,
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/config_editor.ts
+// C:/Users/khand/AppData/Local/Temp/tmp5017tgcj/app/frontend/src/config_editor.ts
 var { VISIT_SHARED_FIELDS: VISIT_SHARED_FIELDS2, automaticTemplateName: automaticTemplateName2 } = route_editor_logic_exports;
 var DEFAULT_COUNT_CLEAN_UPPER = 9999;
 var DEFAULT_IDLE_TIME_CLEAN_UPPER = 999999;
@@ -11241,6 +11242,13 @@ async function showTestGroupAnalysis() {
   activeGroupAnalysisJobId = "";
   if (!snapshot.result) throw new Error(snapshot.message || "\u7ED3\u679C\u5206\u6790\u5931\u8D25");
   const summary = snapshot.result;
+  for (const row of summary.cases) {
+    const item = result.items.find((entry) => String(entry.testId) === String(row.id));
+    const existing = item && batchCardAnalyses.get(String(item.resultUrl || ""));
+    if (existing?.throughputPerHour != null) row.throughputPerHour = existing.throughputPerHour;
+    if (existing?.averageRecomputeTimeMs != null || item?.averageRecomputeTimeMs != null)
+      row.averageRecomputeTimeMs = existing?.averageRecomputeTimeMs ?? item.averageRecomputeTimeMs;
+  }
   const panelMarkup = renderTestGroupAnalysis(
     summary,
     result.group || state.activeTestGroup || "\u5F53\u524D\u6D4B\u8BD5\u7EC4"
@@ -11251,6 +11259,7 @@ async function showTestGroupAnalysis() {
   document.getElementById("analysisOptionsDialog").close();
   await switchTab("analysis");
   const panel = document.getElementById("testGroupAnalysisPanel");
+  bindGroupAnalysisSort(panel);
   bindTestGroupExport(panel, summary, result.group || state.activeTestGroup || "\u5F53\u524D\u6D4B\u8BD5\u7EC4");
   panel.querySelector("[data-return-run-results]")?.addEventListener("click", () => void switchTab("schedule"));
   panel.querySelector("[data-reconfigure-analysis]")?.addEventListener("click", openGroupAnalysisOptions);

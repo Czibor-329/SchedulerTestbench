@@ -4,7 +4,7 @@
  * 分析报告作为工作空间下的独立页签，版面由 switchTab 的 editor-mode 与侧栏隐藏统一控制。
  */
 .analysis-report-generate { margin-top: 10px; }
-.test-group-analysis.table-card-custom { display: block; padding: 0; }
+.test-group-analysis { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .group-analysis-head { padding: 22px 24px; }
 .group-analysis-heading { flex: 1; min-width: 200px; }
 .group-analysis-heading h2 { margin: 0; color: var(--ink); font-size: 21px; font-weight: 700; }
@@ -28,3 +28,9 @@
   .group-analysis-selection { padding: 12px 18px; }
   .group-analysis-actions { justify-content: flex-start; }
 }
+/* 操作位于表格卡片之外；各指标以独立列和可操作表头呈现。 */
+.group-analysis-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.group-analysis-table-scroll { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.table-custom.group-analysis-table th, .table-custom.group-analysis-table td { border-right: 1px solid var(--line); }
+.group-analysis-table thead button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.group-analysis-table thead th[aria-sort="ascending"] button, .group-analysis-table thead th[aria-sort="descending"] button { color: var(--ink); }

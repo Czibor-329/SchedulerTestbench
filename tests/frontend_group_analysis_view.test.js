@@ -16,10 +16,10 @@ test('一个或两个指标仍各占独立表头和数值列', () => {
     const html = renderTestGroupAnalysis(report(metrics), '公司示例组');
     const header = html.match(/<thead>([\s\S]*?)<\/thead>/)[1];
     const body = html.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
-    assert.equal((header.match(/<th scope="col">/g) || []).length, metrics.length + 1);
-    assert.equal((body.match(/<td>/g) || []).length, metrics.length);
+    assert.equal((header.match(/<th scope="col"/g) || []).length, 3);
+    assert.equal((body.match(/<td(?:\s|>)/g) || []).length, 2);
     assert.match(body, /90\.7 片\/h/);
-    if (metrics.includes('average_recompute_time')) assert.match(body, /1\.25 s/);
+    assert.match(body, /1\.25 s/);
   }
 });
 
@@ -29,8 +29,8 @@ test('瓶颈列只显示主瓶颈利用率百分比，不带资源名称或候�
   }), '公司示例组');
   const header = html.match(/<thead>([\s\S]*?)<\/thead>/)[1];
   const body = html.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
-  assert.match(header, /<th scope="col">瓶颈利用率<\/th>/);
-  assert.match(body, /<td>85\.23%<\/td>/);
+  assert.match(header, /data-analysis-sort="3">瓶颈利用率/);
+  assert.match(body, />85\.23%<\/td>/);
   assert.doesNotMatch(body, /PM1|候选/);
 });
 
@@ -42,7 +42,7 @@ test('多指标报告保留缺失值、失败状态与测试名称的安全转�
   assert.match(html, /&lt;test&gt;/);
   assert.match(html, /&lt;测试组&gt;/);
   assert.match(html, /&lt;未计算&gt;/);
-  assert.equal((html.match(/<td>—<\/td>/g) || []).length, 2);
+  assert.equal((html.match(/<td[^>]*>—<\/td>/g) || []).length, 2);
   assert.match(html, /scope="row"/);
   assert.match(html, /aria-label="逐测试分析报告，可横向滚动"/);
 });

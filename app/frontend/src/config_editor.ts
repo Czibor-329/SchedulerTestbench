@@ -27,7 +27,7 @@ import {
   requestTheoryCapacityScan,
 } from "./api_client";
 import { createVisualizationWorkspace, detectDeviceTopologyLayout, updateThroughputChartRange } from "./workspace_visualizer";
-import { renderTestGroupAnalysis, testGroupSummaryCsv } from "./group_analysis_view";
+import { renderTestGroupAnalysis, testGroupSummaryCsv, bindGroupAnalysisSort } from "./group_analysis_view";
 import { createResultCardRunQueue } from "./result_card_run_queue";
 import { createResultTable } from "./result_table";
 import { createTestCreationCoordinator } from "./test_creation_coordinator";
@@ -4865,6 +4865,13 @@ async function showTestGroupAnalysis() {
   activeGroupAnalysisJobId = "";
   if (!snapshot.result) throw new Error(snapshot.message || "结果分析失败");
   const summary = snapshot.result;
+  for (const row of summary.cases) {
+    const item = result.items.find(entry => String(entry.testId) === String(row.id));
+    const existing = item && batchCardAnalyses.get(String(item.resultUrl || ""));
+    if (existing?.throughputPerHour != null) row.throughputPerHour = existing.throughputPerHour;
+    if (existing?.averageRecomputeTimeMs != null || item?.averageRecomputeTimeMs != null)
+      row.averageRecomputeTimeMs = existing?.averageRecomputeTimeMs ?? item.averageRecomputeTimeMs;
+  }
   const panelMarkup = renderTestGroupAnalysis(
     summary,
     result.group || state.activeTestGroup || "当前测试组",
@@ -4875,6 +4882,7 @@ async function showTestGroupAnalysis() {
   (document.getElementById("analysisOptionsDialog") as HTMLDialogElement).close();
   await switchTab("analysis");
   const panel = document.getElementById("testGroupAnalysisPanel");
+  bindGroupAnalysisSort(panel);
   bindTestGroupExport(panel, summary, result.group || state.activeTestGroup || "当前测试组");
   panel.querySelector("[data-return-run-results]")?.addEventListener("click", () => void switchTab("schedule"));
   panel.querySelector("[data-reconfigure-analysis]")?.addEventListener("click", openGroupAnalysisOptions);

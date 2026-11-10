@@ -141,7 +141,9 @@ function resultTable(summary: TestGroupPerformanceSummary, selected: Set<string>
     const rowClasses = [
       item.analysisStatus && item.analysisStatus !== "completed" ? "is-incomplete" : "",
     ].filter(Boolean).join(" ");
-    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${cells.join("")}</tr>`;
+    const columns = CSV_COLUMNS.filter(column => selected.has(column.metricId));
+    const sortable = cells.map((cell, i) => i ? cell.replace("<td", `<td data-sort-value="${escapeHtml(columns[i - 1].value(item, summary))}"`) : cell);
+    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${sortable.join("")}</tr>`;
   }).join("");
 }
 
@@ -151,16 +153,8 @@ export function renderTestGroupAnalysis(
   groupName: string,
 ): string {
   const selected = selectedMetricIds(summary);
-  const selectedLabels: Record<string, string> = {
-    throughput: "产能", average_recompute_time: "平均重算时间",
-    company_capacity_baseline: "产能基线", company_capacity_ratio: "产能比",
-    bottleneck_candidates: "瓶颈利用率", makespan: "Makespan", validation: "校验结果",
-    cpu_time: "算法总耗时", departure_interval_cv: "出站间隔 CV",
-    process_chamber_dwell: "加工腔驻留",
-    robot_wafer_dwell: "机器手驻留", system_residence: "系统停留",
-    system_residence_cv: "系统停留 CV", loadlock_wafers_per_cycle: "LoadLock 每周期晶圆",
-    loadlock_full_cycle_ratio: "LoadLock 满载周期率", loadlock_empty_cycle_ratio: "LoadLock 空载周期率",
-  };
+  selected.add("throughput");
+  selected.add("average_recompute_time");
   const tableHeaders = ["<th>测试</th>"];
   if (selected.has("throughput")) tableHeaders.push("<th>产能</th>");
   if (selected.has("average_recompute_time")) tableHeaders.push("<th>平均重算时间</th>");
@@ -179,21 +173,38 @@ export function renderTestGroupAnalysis(
   if (selected.has("loadlock_full_cycle_ratio")) tableHeaders.push("<th>LoadLock 满载周期率</th>");
   if (selected.has("loadlock_empty_cycle_ratio")) tableHeaders.push("<th>LoadLock 空载周期率</th>");
   return `
-    <header class="group-analysis-head table-header-control">
-      <div class="group-analysis-heading"><h2>${escapeHtml(groupName || "当前测试组")}</h2><p>${summary.cases.length} 项测试 · ${selected.size} 项指标</p></div>
-      <div class="group-analysis-actions">
-        <button class="btn small group-analysis-back" type="button" data-return-run-results><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7-5 5 5 5M5 12h14"/></svg><span>返回运行结果</span></button>
-        <button class="btn small" type="button" data-reconfigure-analysis>重新选择指标与测试</button>
-        <button type="button" class="btn small group-analysis-export" data-group-export-csv>导出 CSV</button>
-      </div>
-    </header>
-    <div class="group-analysis-selection" aria-label="本次分析指标">${[...selected].map(metric => `<span>${escapeHtml(selectedLabels[metric] || metric)}</span>`).join("")}</div>
-    ${summary.timedOut ? '<div class="group-analysis-warning">已达到时间预算，以下报告保留完成部分；可减少指标或提高时间预算后继续。</div>' : ""}
+    <div class="group-analysis-actions">
+      <button class="btn small" type="button" data-return-run-results>← 返回运行结果</button>
+      <button class="btn small" type="button" data-reconfigure-analysis>重新选择指标与测试</button>
+      <button type="button" class="btn small" data-group-export-csv>导出 CSV</button>
+    </div>
+    ${summary.timedOut ? '<p class="group-analysis-warning">已达到时间预算，报告保留已完成的部分。</p>' : ""}
     <div class="table-responsive group-analysis-table-scroll" tabindex="0" role="region" aria-label="逐测试分析报告，可横向滚动">
         <table class="table-custom group-analysis-table">
           <caption class="sr-only">${escapeHtml(groupName || "当前测试组")}逐测试指标</caption>
-          <thead><tr>${tableHeaders.map(header => header.replace("<th>", '<th scope="col">')).join("")}</tr></thead>
+          <thead><tr>${tableHeaders.map((header, index) => index === 0 ? header.replace("<th>", '<th scope="col">') : header.replace("<th>", `<th scope="col" aria-sort="none"><button type="button" data-analysis-sort="${index}">`).replace("</th>", " ↕</button></th>")).join("")}</tr></thead>
           <tbody>${resultTable(summary, selected)}</tbody>
         </table>
     </div>`;
+}
+
+/** 按指标原值排序，缺失值始终排在最后。 */
+export function bindGroupAnalysisSort(panel: HTMLElement): void {
+  panel.querySelectorAll<HTMLButtonElement>("[data-analysis-sort]").forEach(button => button.addEventListener("click", () => {
+    const table = button.closest("table")!;
+    const header = button.closest("th")!;
+    const ascending = header.getAttribute("aria-sort") !== "ascending";
+    table.querySelectorAll("thead th").forEach(item => item.setAttribute("aria-sort", "none"));
+    header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    const body = table.tBodies[0], index = Number(button.dataset.analysisSort);
+    const rows = Array.from(body.rows);
+    rows.sort((left, right) => {
+      const a = left.cells[index]?.dataset.sortValue || "—", b = right.cells[index]?.dataset.sortValue || "—";
+      if (a === "—" || b === "—") return a === b ? 0 : a === "—" ? 1 : -1;
+      const x = Number(a), y = Number(b);
+      const comparison = Number.isFinite(x) && Number.isFinite(y) ? x - y : a.localeCompare(b, "zh-CN", {numeric: true});
+      return ascending ? comparison : -comparison;
+    });
+    body.append(...rows);
+  }));
 }
