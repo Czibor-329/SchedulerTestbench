@@ -216,3 +216,11 @@ body:has([data-tab-view="gantt"].active) .layout { padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .primary-sidebar .tab, .compact-select-trigger { transition: none; }
 }
+
+/* 无可用更新时不占据侧栏空间。 */
+#applicationUpdateButton[hidden] { display: none; }
+
+/* 更新按钮和版本标签各占一列，隐藏按钮时版本仍靠右。 */
+.sidebar-footer { grid-template-columns: minmax(0, 1fr) auto; }
+.sidebar-footer #applicationUpdateButton { grid-column: 1; justify-self: start; }
+.sidebar-footer .frontend-version { grid-column: 2; justify-self: end; }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from urllib.parse import quote
+from app.backend.update_service import update_status, apply_update
 
 from app.backend.bootstrap import *
 from app.backend.execution.run_state import *
@@ -163,6 +164,9 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/assets/"):
             self._send_frontend_asset(path.removeprefix("/assets/"))
+            return
+        if path == "/api/update-status":
+            self._send_json({"ok": True, **update_status()})
             return
         if path == "/api/preferences/run-settings":
             try:
@@ -489,6 +493,22 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         """接收控制台配置并同步运行后端策略。"""
         path = unquote(urlparse(self.path).path)
+        if path == "/api/update":
+            # 只接受同源浏览器请求，避免其他网站触发本机代码更新。
+            origin = self.headers.get("Origin", "")
+            if (origin != f"http://{self.headers.get('Host', '')}"
+                or self.headers.get("Host", "").split(":")[0] not in {"localhost", "127.0.0.1"}
+                or self.client_address[0] not in {"127.0.0.1", "::1"}):
+                self._send_json({"ok": False, "error": "仅允许本机同源请求"}, HTTPStatus.FORBIDDEN)
+                return
+            try:
+                apply_update()
+                self.server.restart_requested = True
+                self._send_json({"ok": True})
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+            except Exception as error:
+                self._send_json({"ok": False, "error": str(error)}, HTTPStatus.CONFLICT)
+            return
         if path == "/api/analysis-jobs":
             try:
                 job = create_test_group_analysis_job(self._read_json_object())

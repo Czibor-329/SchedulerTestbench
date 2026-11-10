@@ -4,7 +4,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// src/api_client.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/api_client.ts
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   const result = await response.json();
@@ -77,7 +77,7 @@ async function requestLoadlockCapacityStudy(deviceId) {
   return requestJson(`/api/theory-capacity/loadlock-study?${new URLSearchParams({ device: deviceId })}`);
 }
 
-// src/test_draft_navigation.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/test_draft_navigation.ts
 async function resolveTestDraft(dirty, choose, save, discard) {
   if (!dirty) return true;
   const choice = await choose();
@@ -102,7 +102,7 @@ function createDraftChoiceDialog(dialog) {
   };
 }
 
-// src/console_shell.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/console_shell.ts
 var MOBILE_NAVIGATION_QUERY = "(max-width: 760px)";
 function initializeConsoleShell() {
   const shell = document.querySelector(".shell");
@@ -225,7 +225,54 @@ function initializeConsoleShell() {
   };
 }
 
-// src/console_replay_toolbar.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/application_update.ts
+function initializeApplicationUpdate() {
+  const button = document.getElementById("applicationUpdateButton");
+  if (!button) return;
+  let instance = "";
+  async function check() {
+    try {
+      const status = await (await fetch("/api/update-status", { cache: "no-store" })).json();
+      instance = status.instance;
+      if (status.checking) {
+        window.setTimeout(check, 1e3);
+        return;
+      }
+      button.hidden = !status.available;
+    } catch {
+      button.hidden = true;
+    }
+  }
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "\u6B63\u5728\u66F4\u65B0\u2026";
+    try {
+      const response = await fetch("/api/update", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "\u66F4\u65B0\u5931\u8D25");
+      button.textContent = "\u6B63\u5728\u91CD\u542F\u2026";
+      const poll = async () => {
+        try {
+          const status = await (await fetch("/api/update-status", { cache: "no-store" })).json();
+          if (status.instance && status.instance !== instance) {
+            window.location.reload();
+            return;
+          }
+        } catch {
+        }
+        window.setTimeout(poll, 1e3);
+      };
+      window.setTimeout(poll, 1e3);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "\u66F4\u65B0\u5931\u8D25");
+      button.disabled = false;
+      button.textContent = "\u53D1\u73B0\u66F4\u65B0";
+    }
+  });
+  void check();
+}
+
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/console_replay_toolbar.ts
 var COMPACT_METRIC_LABELS = ["\u4EA7\u80FD", "\u5E73\u5747\u91CD\u7B97", "\u74F6\u9888\u5229\u7528\u7387", "LoadLock \u6548\u7387"];
 function initializeConsoleReplayToolbar() {
   const shell = document.querySelector(".shell");
@@ -303,7 +350,7 @@ function initializeConsoleReplayToolbar() {
   };
 }
 
-// src/gantt_toolbar.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/gantt_toolbar.ts
 var GANTT_TOOLBAR_SLOT_ID = "consoleGanttControls";
 var GANTT_FRAME_ID = "ganttFrame";
 var TOOLBAR_HEIGHT_VARIABLE = "--console-gantt-toolbar-height";
@@ -370,7 +417,7 @@ function initializeConsoleGanttToolbar() {
   };
 }
 
-// src/clean_idle_time.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/clean_idle_time.ts
 var DEFAULT_IDLE_TIME_MIN = 0;
 var DEFAULT_IDLE_TIME_MAX = 99999;
 function supportsCleanIdleTime(cleanType) {
@@ -399,7 +446,7 @@ function updateCleanIdleTimeFields(root, cleanType) {
   }
 }
 
-// src/route_editor_logic.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/route_editor_logic.ts
 var route_editor_logic_exports = {};
 __export(route_editor_logic_exports, {
   VISIT_SHARED_FIELDS: () => VISIT_SHARED_FIELDS,
@@ -698,7 +745,7 @@ function normalizeStageProcessRecipes(stage, recipeName, normalizeVisit2 = (valu
   return changed;
 }
 
-// src/wafer_dispatch_progress.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/wafer_dispatch_progress.ts
 var PICK_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var SWAP_TYPE = 4;
 var DUMMY_MATERIAL_ID_START = 1e5;
@@ -832,7 +879,7 @@ function updateWaferProgressPanel(panel, html) {
   if (scroller) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// src/replay_throughput.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_throughput.ts
 var chartSources = /* @__PURE__ */ new WeakMap();
 function completedThroughputCount(points, time) {
   let left = 0;
@@ -882,7 +929,7 @@ function updateReplayThroughput(root, time, redraw) {
   }
 }
 
-// src/analysis_workspace.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/analysis_workspace.ts
 var WINDOW_TITLES = { throughput: "\u4EA7\u80FD\u5206\u6790", bottleneck: "\u74F6\u9888\u5206\u6790", residence: "\u9A7B\u7559\u65F6\u95F4\u5206\u6790" };
 var controllers = /* @__PURE__ */ new WeakMap();
 function renderAnalysisPlaceholder(content) {
@@ -1053,7 +1100,7 @@ var AnalysisWorkspaceController = class {
   }
 };
 
-// src/replay_inspector_dock.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_inspector_dock.ts
 var mountedDocks = /* @__PURE__ */ new WeakSet();
 function setReplayInspectorExpanded(dock, expanded) {
   dock.querySelectorAll("[data-replay-dock-window]").forEach((window2) => setReplayDockExpanded(window2, expanded));
@@ -1114,7 +1161,7 @@ function mountReplayInspectorDock(dock) {
   });
 }
 
-// src/topology_robot_mechanism.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_robot_mechanism.ts
 var REST_REACH = 58;
 var ATR_RETRACTED_REACH = 42;
 var CLAW_SCALE = 0.8;
@@ -1294,7 +1341,7 @@ function renderParallelRobotArms(arms, distance, renderWafer, escape3, targetGeo
   return `<div class="parallel-robot-mechanism">${markup}${waferLayers.join("")}</div>`;
 }
 
-// src/topology_transfer_projection.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_transfer_projection.ts
 function projectTopologyTransfers(snapshot, device) {
   const modules = snapshot.modules.map((module) => ({
     ...module,
@@ -1350,7 +1397,7 @@ function projectTopologyTransfers(snapshot, device) {
   return { modules, animations };
 }
 
-// src/topology_loadlock_doors.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_loadlock_doors.ts
 var PREPARE = 6;
 var COMPLETE = 7;
 var TRANSFERS = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -1444,7 +1491,7 @@ function projectLoadLockDoors(moves, device, time, names) {
   return result;
 }
 
-// src/topology_atmosphere_rail.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_atmosphere_rail.ts
 var PRE_TRANS_MOVE = 5;
 var RAIL_PREPARATION_FRACTION = 0.25;
 function station(move, field) {
@@ -1472,7 +1519,7 @@ function atmosphereRailMotion(moves, robot, time) {
   return { source: previousTarget, target: previousTarget, progress: 1, preparationFraction: 0 };
 }
 
-// src/topology_robot_slots.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_robot_slots.ts
 function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   const arms = robot.arms ?? configuredRobotArms({ Capacity: robot.capacity });
   const combined = dual && robot.environment === "vacuum";
@@ -1485,7 +1532,7 @@ function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   return `<div class="front-slot-row front-slot-row-robot" data-robot="${escape3(robot.name)}">${boards}</div>`;
 }
 
-// src/gantt_execution_compare.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/gantt_execution_compare.ts
 var MOVE_STATE_RUNNING = 0;
 var MOVE_STATE_DONE = 1;
 var MOVE_STATE_ABORTED = 2;
@@ -1634,7 +1681,7 @@ function reconstructExecutionLog(entries) {
   return { records, recomputePoints, warnings, unmatchedExecutions };
 }
 
-// src/replay_log_context.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_log_context.ts
 function record(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
@@ -1683,7 +1730,7 @@ function replayLogContext(entries, topology) {
   return { plan, updates, generations };
 }
 
-// src/replay_wafer_destinations.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_wafer_destinations.ts
 var PICK_TYPES2 = /* @__PURE__ */ new Set([0, 2]);
 var PLACE_TYPES = /* @__PURE__ */ new Set([1, 3]);
 var SWAP_TYPE2 = 4;
@@ -1885,7 +1932,7 @@ function replayWaferWaitingSeconds(input, wafer, station2) {
   return finishes.length ? Math.max(0, input.snapshot.time - Math.max(...finishes)) : null;
 }
 
-// src/replay_object_inspector.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_object_inspector.ts
 var TIME_TOLERANCE3 = 1e-6;
 var PICK_TYPES3 = /* @__PURE__ */ new Set([0, 2]);
 var STATUS_LABELS = {
@@ -2233,7 +2280,7 @@ var ReplayObjectInspectorController = class {
   }
 };
 
-// src/topology_scene_annotations.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_scene_annotations.ts
 function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   const ownerDocument = stage.ownerDocument;
   stage.querySelectorAll(".wafer-next-station, .cooler-slot-occupancy, .topology-waiting-indicator").forEach((node) => node.remove());
@@ -2275,7 +2322,7 @@ function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   }
 }
 
-// src/topology_photography.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_photography.ts
 var MAX_TOPOLOGY_PHOTOGRAPHS = 20;
 var PICK_MOVE_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var POSITION_CHANGE_MOVE_TYPES = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -2478,7 +2525,7 @@ async function createPhotographyArchive(files, signal) {
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
-// src/topology_photography_export.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_photography_export.ts
 var TOPOLOGY_PHOTO_WIDTH = 1e3;
 var PHOTO_PIXEL_SCALE = 2;
 var MAX_PHOTOGRAPHY_BYTES = 512 * 1024 * 1024;
@@ -2700,7 +2747,7 @@ function mountTopologyPhotography(root, createSession, pausePlayback, getTimeRan
   };
 }
 
-// src/workspace_visualizer.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/workspace_visualizer.ts
 var ALL_ACTION_DIAGNOSTIC_STATUSES = [
   "enabled",
   "physical-blocked",
@@ -6334,7 +6381,7 @@ function createVisualizationWorkspace(root = document) {
   return new VisualizationWorkspace(root);
 }
 
-// src/group_analysis_view.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/group_analysis_view.ts
 function escapeHtml2(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -6371,7 +6418,6 @@ var DEFAULT_SELECTED_METRIC_IDS = [
   "makespan",
   "validation",
   "cpu_time",
-  "resource_utilization",
   "departure_interval_cv",
   "process_chamber_dwell",
   "robot_wafer_dwell",
@@ -6380,9 +6426,6 @@ var DEFAULT_SELECTED_METRIC_IDS = [
 ];
 function selectedMetricIds(summary) {
   return new Set(summary.selectedMetricIds ?? DEFAULT_SELECTED_METRIC_IDS);
-}
-function bottleneckText(item) {
-  return `${item.bottleneckResource || "\u2014"}${item.bottleneckCandidateCount > 1 ? ` +${item.bottleneckCandidateCount - 1} \u4E2A\u5019\u9009` : ""}`;
 }
 function validationText(item) {
   if (item.analysisStatus && item.analysisStatus !== "completed") {
@@ -6395,11 +6438,10 @@ var CSV_COLUMNS = [
   { metricId: "average_recompute_time", header: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4\uFF08ms\uFF09", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
   { metricId: "company_capacity_baseline", header: "\u4EA7\u80FD\u57FA\u7EBF\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },
   { metricId: "company_capacity_ratio", header: "\u4EA7\u80FD\u6BD4", value: (item) => csvNumber(item.companyCapacityRatio ?? null, 2) },
-  { metricId: "bottleneck_candidates", header: "\u74F6\u9888", value: bottleneckText },
+  { metricId: "bottleneck_candidates", header: "\u74F6\u9888\u5229\u7528\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "makespan", header: "Makespan\uFF08s\uFF09", value: (item) => csvNumber(item.makespan, 2) },
   { metricId: "validation", header: "\u6821\u9A8C\u7ED3\u679C", value: validationText },
   { metricId: "cpu_time", header: "\u7B97\u6CD5\u603B\u8017\u65F6\uFF08ms\uFF09", value: (item) => csvNumber(item.cpuTimeMs, 1) },
-  { metricId: "resource_utilization", header: "\u5229\u7528\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "departure_interval_cv", header: "\u51FA\u7AD9 CV", value: (item) => csvNumber(item.departureIntervalCv, 2) },
   { metricId: "process_chamber_dwell", header: "\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.processChamberDwellMeanSeconds, 2) },
   { metricId: "robot_wafer_dwell", header: "\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.robotWaferDwellMeanSeconds, 2) },
@@ -6429,11 +6471,10 @@ function resultTable(summary, selected) {
       const ratio = item.companyCapacityRatio ?? null;
       cells.push(`<td class="${(ratio ?? 1) < 1 ? "loss" : "gain"}">${finiteText(ratio, 2)}</td>`);
     }
-    if (selected.has("bottleneck_candidates")) cells.push(`<td>${escapeHtml2(item.bottleneckResource || "\u2014")}${item.bottleneckCandidateCount > 1 ? ` <small>+${item.bottleneckCandidateCount - 1} \u4E2A\u5019\u9009</small>` : ""}</td>`);
+    if (selected.has("bottleneck_candidates")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("makespan")) cells.push(`<td>${finiteText(item.makespan, 2, " s")}</td>`);
     if (selected.has("validation")) cells.push(`<td>${item.analysisStatus && item.analysisStatus !== "completed" ? `<span class="group-fail">${escapeHtml2(item.error || item.analysisStatus)}</span>` : item.validationPassed ? '<span class="group-pass">\u901A\u8FC7</span>' : `<span class="group-fail">${escapeHtml2(item.validation || item.status)}</span>`}</td>`);
     if (selected.has("cpu_time")) cells.push(`<td>${durationText(item.cpuTimeMs)}</td>`);
-    if (selected.has("resource_utilization")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("departure_interval_cv")) cells.push(`<td>${finiteText(item.departureIntervalCv, 2)}</td>`);
     if (selected.has("process_chamber_dwell")) cells.push(`<td>${finiteText(item.processChamberDwellMeanSeconds, 2, " s")}</td>`);
     if (selected.has("robot_wafer_dwell")) cells.push(`<td>${finiteText(item.robotWaferDwellMeanSeconds, 2, " s")}</td>`);
@@ -6455,11 +6496,10 @@ function renderTestGroupAnalysis(summary, groupName) {
     average_recompute_time: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4",
     company_capacity_baseline: "\u4EA7\u80FD\u57FA\u7EBF",
     company_capacity_ratio: "\u4EA7\u80FD\u6BD4",
-    bottleneck_candidates: "\u74F6\u9888",
+    bottleneck_candidates: "\u74F6\u9888\u5229\u7528\u7387",
     makespan: "Makespan",
     validation: "\u6821\u9A8C\u7ED3\u679C",
     cpu_time: "\u7B97\u6CD5\u603B\u8017\u65F6",
-    resource_utilization: "\u8D44\u6E90\u5229\u7528\u7387",
     departure_interval_cv: "\u51FA\u7AD9\u95F4\u9694 CV",
     process_chamber_dwell: "\u52A0\u5DE5\u8154\u9A7B\u7559",
     robot_wafer_dwell: "\u673A\u5668\u624B\u9A7B\u7559",
@@ -6474,11 +6514,10 @@ function renderTestGroupAnalysis(summary, groupName) {
   if (selected.has("average_recompute_time")) tableHeaders.push("<th>\u5E73\u5747\u91CD\u7B97\u65F6\u95F4</th>");
   if (selected.has("company_capacity_baseline")) tableHeaders.push("<th>\u4EA7\u80FD\u57FA\u7EBF</th>");
   if (selected.has("company_capacity_ratio")) tableHeaders.push("<th>\u4EA7\u80FD\u6BD4</th>");
-  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>\u74F6\u9888</th>");
+  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>\u74F6\u9888\u5229\u7528\u7387</th>");
   if (selected.has("makespan")) tableHeaders.push("<th>Makespan</th>");
   if (selected.has("validation")) tableHeaders.push("<th>\u6821\u9A8C\u7ED3\u679C</th>");
   if (selected.has("cpu_time")) tableHeaders.push("<th>\u7B97\u6CD5\u603B\u8017\u65F6</th>");
-  if (selected.has("resource_utilization")) tableHeaders.push("<th>\u5229\u7528\u7387</th>");
   if (selected.has("departure_interval_cv")) tableHeaders.push("<th>\u51FA\u7AD9 CV</th>");
   if (selected.has("process_chamber_dwell")) tableHeaders.push("<th>\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C</th>");
   if (selected.has("robot_wafer_dwell")) tableHeaders.push("<th>\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C</th>");
@@ -6507,7 +6546,7 @@ function renderTestGroupAnalysis(summary, groupName) {
     </div>`;
 }
 
-// src/result_card_run_queue.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/result_card_run_queue.ts
 function createResultCardRunQueue(options) {
   const pendingTestIds = [];
   const queuedOrRunning = /* @__PURE__ */ new Set();
@@ -6558,7 +6597,7 @@ function createResultCardRunQueue(options) {
   };
 }
 
-// src/result_table.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/result_table.ts
 var RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50];
 var DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 var MAX_VISIBLE_PAGES = 5;
@@ -6897,7 +6936,7 @@ function createResultTable(container, actions, toolbar) {
   };
 }
 
-// src/test_creation_coordinator.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/test_creation_coordinator.ts
 function createTestCreationCoordinator(onPendingChange = () => {
 }) {
   let pending = null;
@@ -6926,7 +6965,7 @@ function createTestCreationCoordinator(onPendingChange = () => {
   };
 }
 
-// src/batch_analysis_context.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/batch_analysis_context.ts
 var ANALYSIS_READ_CONCURRENCY = 4;
 function createBatchAnalysisContext(options) {
   const selectedIds = options.selectedTests.map((test) => String(test.id));
@@ -6952,7 +6991,7 @@ function createBatchAnalysisContext(options) {
   return context;
 }
 
-// src/theory_capacity_view.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/theory_capacity_view.ts
 function formatCapacity(value, digits = 2) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "\u2014";
   return value.toFixed(digits);
@@ -6965,7 +7004,7 @@ function escapeHtml3(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-// src/loadlock_cycle_animation.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/loadlock_cycle_animation.ts
 var HOME = [320, 178];
 var LOCK_ONE = [115, 224];
 var LOCK_TWO = [525, 224];
@@ -7058,7 +7097,7 @@ function bindLoadlockCycleAnimation(root, signal) {
   return { pause };
 }
 
-// src/loadlock_capacity_study.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/loadlock_capacity_study.ts
 function describeLockConfiguration(code) {
   const fixed = /^F(\d+)$/.exec(code);
   if (fixed) return { strategy: "F \u56FA\u5B9A\u540C\u9501", configuration: `\u9501 ${fixed[1]}` };
@@ -7211,7 +7250,7 @@ function createLoadlockCapacityStudy(options) {
   };
 }
 
-// src/editor_models.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/editor_models.ts
 var CJOB_TYPES = ["NormalLot", "HighestLot", "HigherLot"];
 var TASK_MODES = ["Smart", "Pipeline", "Sequential", "Concurrent"];
 function stringList(value) {
@@ -7377,7 +7416,7 @@ function normalizeRound(raw, roundIndex, fallbackTime, firstTaskId = roundIndex,
   };
 }
 
-// src/config_editor.ts
+// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/config_editor.ts
 var { VISIT_SHARED_FIELDS: VISIT_SHARED_FIELDS2, automaticTemplateName: automaticTemplateName2 } = route_editor_logic_exports;
 var DEFAULT_COUNT_CLEAN_UPPER = 9999;
 var DEFAULT_IDLE_TIME_CLEAN_UPPER = 999999;
@@ -12504,6 +12543,7 @@ var managementSections = document.getElementById("testManagementSections");
 for (const id of ["routeManagementSection", "deviceManagementSection"]) managementSections.append(document.getElementById(id));
 initializeCompactSelects();
 initializeConsoleShell();
+initializeApplicationUpdate();
 initializeConsoleReplayToolbar();
 initializeTheoryCapacityView();
 renderAll();

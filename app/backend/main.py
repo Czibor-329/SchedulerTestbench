@@ -6,6 +6,7 @@ from app.backend.bootstrap import *
 from app.backend.artifacts.repository import remove_expired_artifacts
 from app.backend.workspace.repository import *
 from app.backend.api.http import ConfigEditorHandler
+from app.backend.update_service import check_for_updates
 
 def main() -> None:
     """启动仅监听本机的多线程调度控制台服务。"""
@@ -56,11 +57,15 @@ def main() -> None:
     if args.open:
         webbrowser.open(url)
     try:
+        threading.Thread(target=check_for_updates, daemon=True).start()
         server.serve_forever()
     except KeyboardInterrupt:
         log_startup("服务已停止")
     finally:
         server.server_close()
+    if getattr(server, "restart_requested", False):
+        restart_args = [arg for arg in sys.argv[1:] if arg != "--open"]
+        os.execv(sys.executable, [sys.executable, "-m", "app.backend.main", *restart_args])
 
 
 

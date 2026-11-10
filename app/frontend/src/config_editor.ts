@@ -10,6 +10,7 @@
 import { requestLoadlockCapacityStudy } from "./api_client";
 import { createDraftChoiceDialog, resolveTestDraft } from "./test_draft_navigation";
 import { initializeConsoleShell } from "./console_shell";
+import { initializeApplicationUpdate } from "./application_update";
 import { initializeConsoleReplayToolbar } from "./console_replay_toolbar";
 import { initializeConsoleGanttToolbar } from "./gantt_toolbar";
 import { cleanIdleTimeValues, supportsCleanIdleTime, updateCleanIdleTimeFields } from "./clean_idle_time";
@@ -5964,6 +5965,7 @@ const managementSections = document.getElementById("testManagementSections");
 for (const id of ["routeManagementSection", "deviceManagementSection"]) managementSections.append(document.getElementById(id));
 initializeCompactSelects();
 initializeConsoleShell();
+initializeApplicationUpdate();
 initializeConsoleReplayToolbar();
 initializeTheoryCapacityView();
 renderAll(); renderWorkspaceControls(); renderDeviceTimingConfiguration(); checkService();
