@@ -127,7 +127,7 @@ function startsBlock(lines: string[], index: number): boolean {
 }
 
 /** 将受控 Markdown 子集转换为语义化 HTML，同时生成当前页目录。 */
-function renderMarkdown(markdown: string): RenderedMarkdown {
+export function renderDocumentationMarkdown(markdown: string): RenderedMarkdown {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
   const html: string[] = [];
   const headings: DocumentationHeading[] = [];
@@ -332,7 +332,7 @@ class DocumentationView {
     if (!this.document) return;
     const pageIndex = this.document.pages.findIndex((page) => page.slug === this.activeSlug);
     const page = this.document.pages[Math.max(0, pageIndex)];
-    const rendered = renderMarkdown(page.markdown);
+    const rendered = renderDocumentationMarkdown(page.markdown);
     const previous = pageIndex > 0 ? this.document.pages[pageIndex - 1] : null;
     const next = pageIndex < this.document.pages.length - 1 ? this.document.pages[pageIndex + 1] : null;
 

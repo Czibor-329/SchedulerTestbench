@@ -21,7 +21,7 @@ interface Channel {
   outbound: number;
 }
 
-interface StudyResult {
+export interface StudyResult {
   rows: BoundRow[];
   members_per_unit: number;
   channels: Channel[];

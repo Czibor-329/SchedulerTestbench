@@ -1,0 +1,138 @@
+/* WAC 研究专题的目录、参数表单和周期对比，正文继承产能研究排版。 */
+body:has(#vacuumCleaningView.active) #pageLayout {
+  padding-inline: clamp(12px, 2vw, 32px);
+}
+
+.wac-reading-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1020px) 176px;
+  gap: 28px;
+  max-width: 1240px;
+  margin: auto;
+  align-items: start;
+}
+
+.wac-study h1 {
+  margin: 0 0 26px;
+  font-size: clamp(26px, 4vw, 32px);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.wac-study h2 {
+  margin: 38px 0 16px;
+  font-size: 24px;
+  line-height: 1.5;
+  scroll-margin-top: 90px;
+}
+
+.wac-study p { margin: 16px 0; }
+.wac-study p:empty { display: none; }
+.wac-study .katex-display { overflow: auto hidden; padding-block: 8px; }
+.wac-study .documentation-table-wrap { overflow-x: auto; }
+.wac-study .documentation-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  border-block: 2px solid #333;
+  font-size: 16px;
+}
+.wac-study .documentation-table-wrap :is(th, td) { padding: 7px 10px; }
+.wac-study .documentation-table-wrap thead { border-bottom: 1px solid #555; }
+
+.wac-contents {
+  position: sticky;
+  top: 88px;
+  display: grid;
+  gap: 12px;
+  padding-top: 38px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.wac-contents:empty { display: none; }
+.wac-contents a { color: var(--text-secondary, #475569); text-decoration: none; }
+.wac-contents a:hover { text-decoration: underline; }
+
+.wac-query {
+  margin-block: 24px;
+  padding: 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.wac-form { display: grid; gap: 14px; }
+.wac-form .btn { justify-self: start; min-height: 40px; }
+.wac-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.wac-fields label, .wac-cycle-picker { display: grid; gap: 5px; font-size: 15px; }
+.wac-query :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 9px;
+  border: 1px solid #94a3b8;
+  border-radius: 4px;
+  background: #fff;
+  color: #202124;
+  font: inherit;
+}
+
+.wac-query :focus-visible, .wac-contents a:focus-visible {
+  outline: 2px solid #245a86;
+  outline-offset: 3px;
+}
+.wac-status, .wac-parameters, .wac-search-note, .wac-scope { font-size: 15px; }
+.wac-error { color: #a12525; }
+.wac-cycle-view { margin-block: 18px; }
+.wac-cycle-picker { max-width: 220px; }
+.wac-cycle-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 16px; }
+.wac-cycle-summary > div { padding: 10px 12px; background: #f2f5fa; }
+.wac-cycle-summary dt { font-size: 15px; }
+.wac-cycle-summary dd { margin: 0; font-variant-numeric: tabular-nums; }
+.wac-witness { margin-block: 12px; padding: 10px 12px; border: 1px solid #cbd5e1; }
+.wac-witness p { font-size: 15px; }
+.wac-witness summary, .wac-scope summary { cursor: pointer; }
+.wac-timeline { margin: 16px 0; }
+.wac-timeline svg {
+  display: block;
+  width: 100%;
+  min-width: 500px;
+  fill: #334155;
+  font: 13px var(--font-ui, sans-serif);
+}
+.wac-timeline-grid { stroke: #dbe3ed; stroke-width: 1; }
+.wac-robot { fill: #245a86; }
+.wac-process { fill: #287765; }
+.wac-clean { fill: #a76a21; }
+.wac-timeline figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 14px; }
+.wac-timeline figcaption :is(.wac-robot-key, .wac-process-key, .wac-clean-key)::before {
+  display: inline-block;
+  width: 12px;
+  height: 9px;
+  margin-inline-end: 5px;
+  background: var(--wac-key-color);
+  content: "";
+}
+.wac-robot-key { --wac-key-color: #245a86; }
+.wac-process-key { --wac-key-color: #287765; }
+.wac-clean-key { --wac-key-color: #a76a21; }
+.wac-action-list .study-table-scroll { max-height: 320px; overflow: auto; }
+
+@media (max-width: 1200px) {
+  .wac-reading-layout { display: flex; flex-direction: column; gap: 0; }
+  .wac-contents {
+    position: static;
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    width: min(100%, 1020px);
+    margin-inline: auto;
+    padding: 12px 34px 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .wac-contents { padding-inline: 4px; }
+  .wac-study h2 { font-size: 22px; }
+  .wac-query { padding: 12px; }
+  .wac-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wac-cycle-summary { grid-template-columns: minmax(0, 1fr); }
+}

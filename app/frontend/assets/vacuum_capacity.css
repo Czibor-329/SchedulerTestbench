@@ -1,0 +1,37 @@
+/* 真空侧研究页：沿用真空锁文章排版，正文来自文档仓库；算例与曲线独立限定作用域。 */
+body:has(#vacuumCapacityView.active) #pageLayout { padding-inline:clamp(12px, 2vw, 32px); }
+.vacuum-reading-layout { display:grid; grid-template-columns:minmax(0,1020px) 176px; gap:28px; max-width:1240px; margin:auto; align-items:start; }
+.vacuum-study { padding-inline:28px; }
+.vacuum-study h1 { margin:0 0 26px; font-size:32px; text-align:center; line-height:1.45; }
+.vacuum-study h2 { margin:38px 0 16px; font-size:24px; line-height:1.5; scroll-margin-top:90px; }
+.vacuum-study p { margin:16px 0; }
+.vacuum-study table { width:100%; border-collapse:collapse; border-block:2px solid #333; font-size:16px; }
+.vacuum-study th,.vacuum-study td { padding:7px 10px; text-align:center; }
+.vacuum-study thead { border-bottom:1px solid #555; }
+.vacuum-study .katex-display { overflow-x:auto; overflow-y:hidden; padding-block:8px; }
+.vacuum-study .documentation-table-wrap { overflow-x:auto; }
+#vacuumStudyContents { position:sticky; top:88px; display:grid; gap:12px; padding-top:38px; font-size:15px; line-height:1.65; }
+#vacuumStudyContents a { color:var(--text-secondary,#475569); text-decoration:none; }
+#vacuumStudyContents a:hover { color:#183c60; text-decoration:underline; }
+.vacuum-calculator { margin:24px 0; padding:20px; border:1px solid #cbd5e1; border-radius:4px; }
+.vacuum-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.vacuum-controls label { display:grid; gap:5px; font-size:15px; }
+.vacuum-controls input,.vacuum-controls select { min-width:0; width:100%; padding:7px 9px; border:1px solid #94a3b8; border-radius:4px; background:#fff; color:#202124; font:inherit; }
+.vacuum-controls input:disabled { background:#f1f5f9; color:#64748b; }
+.vacuum-linked { display:flex; align-items:center; gap:9px; margin:18px 0; font-size:16px; }
+.vacuum-linked input { width:18px; height:18px; }
+.vacuum-slider { display:grid; gap:8px; font-size:16px; }
+.vacuum-slider input { width:100%; accent-color:#2b5077; }
+#vacuumChart svg { width:100%; display:block; height:auto; overflow:visible; font:14px var(--font-ui,sans-serif); fill:#334155; }
+.vacuum-grid { stroke:#e2e8f0; stroke-width:1; }
+.vacuum-upper { fill:none; stroke:#7c6c53; stroke-width:2; stroke-dasharray:7 5; }
+.vacuum-rate { fill:none; stroke:#245a86; stroke-width:2.5; }
+.vacuum-marker { stroke:#94a3b8; stroke-width:1; stroke-dasharray:3 4; }
+.vacuum-point { fill:#245a86; }
+.vacuum-legend { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; font-size:15px; }
+.vacuum-legend span:first-child { color:#245a86; }
+.vacuum-legend span:last-child { color:#7c6c53; }
+#vacuumError { color:#a12525; }
+.vacuum-calculator :focus-visible { outline:2px solid #245a86; outline-offset:3px; }
+@media(max-width:1200px) { .vacuum-reading-layout { display:block; } #vacuumStudyContents { display:none; } }
+@media(max-width:700px) { .vacuum-study { padding-inline:6px; } .vacuum-study h1 { font-size:27px; } .vacuum-calculator { padding:12px; } .vacuum-controls { grid-template-columns:repeat(2,minmax(0,1fr)); } }

@@ -38,3 +38,6 @@ export {
 
 export {cycleDiagramLayout, cycleEdgeGeometry} from "./theory_capacity_cycle_layout";
 export {createLoadlockCapacityStudy, renderLoadlockStudyRows} from "./loadlock_capacity_study";
+export {calculateVacuumCapacity, buildVacuumWitness, VACUUM_ROUTES} from "./vacuum_capacity_model";
+export {renderVacuumCurve} from "./vacuum_capacity_study";
+export {createVacuumCleaningQuery, renderVacuumCleaningComparison} from "./vacuum_cleaning_study";

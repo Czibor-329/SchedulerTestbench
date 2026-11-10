@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND = Path(__file__).resolve().parents[1] / "app/frontend"
-EXPECTED_FRONTEND_VERSION = "1.6.33"
+EXPECTED_FRONTEND_VERSION = "1.6.34"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
@@ -80,11 +80,17 @@ def test_navigation_and_view_hosts_are_connected():
         "analysis": ("testGroupAnalysisPanel",),
         "playback": ("visualTopologyPlayback", "visualTimeline", "visualDeviceStage"),
         "gantt": ("ganttFrame",),
-        "theory-capacity": ("studyResults", "studyMotion"),
     }.items():
         for element_id in element_ids:
             assert view in page.element(element_id).views, (view, element_id)
     assert page.element("ganttFrame").attributes.get("title")
+    assert not {"theory-capacity", "vacuum-capacity", "vacuum-cleaning"} & views
+    assert not any(item.attributes.get("id") == "capacityNavigationTitle" for item in page.elements)
+    research = _Page("capacity_research.html")
+    for view, ids in {"theory-capacity": ("studyResults", "studyMotion"), "vacuum-capacity": ("vacuumStudyArticle", "vacuumStudyStatus", "vacuumStudyContents"), "vacuum-cleaning": ("vacuumCleaningView",)}.items():
+        for element_id in ids:
+            element = research.element(element_id)
+            assert view in element.views or element.attributes.get("data-tab-view") == view
 
 
 def test_run_selection_and_transfer_keep_accessible_controls():
@@ -134,7 +140,7 @@ def test_playback_controls_and_photography_are_accessible():
 
 def test_theory_capacity_exposes_named_inputs_and_result_regions():
     """理论产能的静态宿主与输入可用，数值与请求竞态由 TypeScript 行为测试验证。"""
-    page = _Page()
+    page = _Page("capacity_research.html")
     page.named("theoryCapacityDevice")
     for element_id in ("theoryCapacityView", "theoryCapacityApply", "studyResults",
                        "studyRows", "studyTimingRows", "studyResultAnalysis",

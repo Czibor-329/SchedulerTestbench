@@ -4,6 +4,7 @@
 
 | 脚本 | 用途 |
 | --- | --- |
+| `launch_platform.ps1` | 启动或复用本机服务并打开工作台或产能研究页面（`-Page workbench` / `-Page research`）。 |
 | `run_test_suite.py` | 隔离运行平台、算法及前端测试；使用 `--suite` 选择范围，pytest 筛选放在 `--` 后。 |
 | `run_dataset_suite.py` | 列出并验收 `app/data/datasets/` 的设备、测试组与测试。 |
 | `run_performance_suite.py` | 在隔离服务中测量 HTTP 性能；默认报告写入 `.tmp/performance-report.json`。 |

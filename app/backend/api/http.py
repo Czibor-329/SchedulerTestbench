@@ -21,6 +21,7 @@ from app.backend.artifacts.repository import *
 from app.backend.artifacts.deadlock_diagnostic import *
 from app.backend.schedule_analysis_service import analyze_schedule_request
 from app.backend.theory_capacity.loadlock_bounds import analyze_device_loadlocks
+from app.backend.theory_capacity.vacuum_cleaning_service import read_vacuum_cleaning_study
 from app.backend.theory_capacity_presets import read_theory_capacity_preset
 from app.backend.theory_capacity_service import (
     read_theory_capacity_derivation,
@@ -152,6 +153,9 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
         path = unquote(parsed_url.path)
         if path in {"/", "/config_editor.html"}:
             self._send_file(EDITOR_PATH, "text/html; charset=utf-8")
+            return
+        if path == "/capacity_research.html":
+            self._send_file(FRONTEND_DIR / "capacity_research.html", "text/html; charset=utf-8")
             return
         if path == "/movelist_gantt_viewer.html":
             self._send_file(VIEWER_PATH, "text/html; charset=utf-8")
@@ -301,6 +305,14 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "baselines": read_company_capacity_baselines()})
             except Exception as error:  # noqa: BLE001
                 self._send_json({"ok": False, "error": str(error)}, HTTPStatus.BAD_REQUEST)
+            return
+        if path == "/api/theory-capacity/vacuum-cleaning-study":
+            try:
+                self._send_json(read_vacuum_cleaning_study(parse_qs(parsed_url.query, keep_blank_values=True)))
+            except ValueError as error:
+                self._send_json({"ok": False, "code": "VACUUM-CLEANING-INPUT", "error": str(error)}, HTTPStatus.BAD_REQUEST)
+            except Exception as error:
+                self._send_json({"ok": False, "code": "VACUUM-CLEANING-SOLVE", "error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR)
             return
         if path == "/api/theory-capacity/loadlock-study":
             try:

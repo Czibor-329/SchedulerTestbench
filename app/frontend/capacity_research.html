@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>产能研究</title>
+<link rel="stylesheet" href="/assets/fonts.css"><link rel="stylesheet" href="/assets/config_editor.css">
+<link rel="stylesheet" href="/assets/theory_capacity.css"><link rel="stylesheet" href="/assets/vacuum_capacity.css">
+<link rel="stylesheet" href="/assets/vacuum_cleaning.css"><link rel="stylesheet" href="/assets/shadcn_theme.css">
+<link rel="stylesheet" href="/assets/capacity_research.css"><link rel="stylesheet" href="/assets/katex.min.css">
+</head><body class="capacity-research"><header class="capacity-research-header"><div class="capacity-research-header-inner"><strong>产能研究</strong>
+<nav aria-label="产能研究分类"><button type="button" data-study="theory-capacity" aria-pressed="true">真空锁上界</button><button type="button" data-study="vacuum-capacity" aria-pressed="false">加工与清洁</button><button type="button" data-study="vacuum-cleaning" aria-pressed="false">WAC 清洁</button></nav></div></header>
+<main id="pageLayout">
+        <div class="tab-view active" data-tab-view="theory-capacity" id="theoryCapacityView">
+          <article class="capacity-study">
+            <header class="study-hero">
+              <h1>真空锁策略对产能上界的影响</h1>
+
+            </header>
+
+            <section id="studyConclusions" class="study-section">
+              <h2>1　真空锁有哪些使用策略</h2>
+              <p>晶圆从大气中的晶圆盒出发，却要送进真空环境加工。真空锁是一间两边都能取放晶圆的小舱。进片时，大气侧机械手把生片放进舱内，关门抽气，等压力降到要求后，真空侧机械手才能取片。出片时，真空侧机械手放入成品，锁关门充气，恢复到大气侧压力后才开门取片。锁在切换压力时不能传片。每小时能完成多少次切压和取放，会限制设备每小时能加工多少片。</p>
+              <p>下面把两个真空锁通道编号为锁 1 和锁 2。“进片”指把生片送入真空侧，“出片”指把成品送回大气侧。</p>
+              <div class="study-table-scroll"><table class="study-table">
+                <caption>表 1　连续两批晶圆各从哪把锁进出（以锁 1 先进为例）</caption>
+                <thead><tr><th scope="col">策略</th><th scope="col">第 1 批</th><th scope="col">第 2 批</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">F 固定同锁</th><td>锁 1 进，锁 1 出</td><td>锁 1 进，锁 1 出</td></tr>
+                  <tr><th scope="row">R 原锁轮换</th><td>锁 1 进，锁 1 出</td><td>锁 2 进，锁 2 出</td></tr>
+                  <tr><th scope="row">X 交叉轮换</th><td>锁 1 进，锁 2 出</td><td>锁 2 进，锁 1 出</td></tr>
+                  <tr><th scope="row">D 固定分工</th><td>锁 1 进，锁 2 出</td><td>锁 1 进，锁 2 出</td></tr>
+                </tbody>
+              </table></div>
+              <p>表中每一列追踪的是同一批晶圆，从生片进锁到加工后出锁。F 选定一把锁，所有批次都从这把锁进出，另一把锁闲置。选锁 1 或锁 2，工作顺序相同，各自用时可能不同。</p>
+              <p>R 和 X 都从锁 1、锁 2 轮流取生片。区别要看这批生片加工后回哪里。R 回到进片的那把锁。X 回到另一把锁，锁 1 送进去的晶圆 3 从锁 2 出，锁 2 送进去的晶圆 4 则从锁 1 出。两种轮换中，每把锁都要进片和出片。若两把锁能独立切压，机械手又能按时交接，一把锁可以在另一把锁交接时为下一轮准备。</p>
+              <div id="studyCycle">
+                <p>图 1 用一个加工腔 PM1 演示 R。机械手带着先前的成品 2 到锁 1，用空手位取生片 3，再放下成品 2。到了 PM1，机械手取出加工好的晶圆 1，腾出腔位给晶圆 3。</p>
+                <p>下一轮，机械手带着成品 1 到锁 2，取生片 4 并留下成品 1。等晶圆 3 加工完成，机械手回 PM1 取出它，再放入晶圆 4。机械手下一次到锁 1 时放下成品 3。这样跟着晶圆 3 看，它从锁 1 进，经 PM1 加工，仍从锁 1 出。若采用 X，这片晶圆的出口就要改为锁 2，机械手要另外安排何时把它送到锁 2。</p>
+              <figure class="study-replay">
+                <svg id="studyMotion" viewBox="0 0 640 280" role="img" aria-labelledby="studyMotionTitle studyMotionDescription">
+                  <title id="studyMotionTitle">R 原锁轮换的单加工腔 Cycle 动画</title>
+                  <desc id="studyMotionDescription">双手位机械手依次到锁 1、PM1、锁 2、PM1，每次先取后放。圆内数字是晶圆编号。</desc>
+                  <path class="study-motion-path" d="M115 224H190L320 124L450 224H525M320 124V54"/>
+                  <g class="study-motion-station">
+                    <rect x="265" y="19" width="110" height="70" rx="6"/>
+                    <rect x="60" y="189" width="110" height="70" rx="6"/>
+                    <rect x="470" y="189" width="110" height="70" rx="6"/>
+                  </g>
+                  <g class="study-motion-label"><text x="400" y="60">PM1</text><text x="115" y="278">锁 1</text><text x="525" y="278">锁 2</text></g>
+                  <g data-cycle-part="hand" class="study-motion-hand" transform="translate(320 178)">
+                    <rect x="-38" y="-19" width="76" height="38" rx="7"/>
+                    <circle cx="-18" cy="0" r="13"/><circle cx="18" cy="0" r="13"/>
+                  </g>
+                  <g class="study-motion-wafer">
+                    <g data-cycle-part="w1" transform="translate(320 54)"><circle r="12"/><text>1</text></g>
+                    <g data-cycle-part="w2" transform="translate(302 178)"><circle r="12"/><text>2</text></g>
+                    <g data-cycle-part="w3" transform="translate(115 224)"><circle r="12"/><text>3</text></g>
+                    <g data-cycle-part="w4" transform="translate(525 224)"><circle r="12"/><text>4</text></g>
+                  </g>
+                </svg>
+                <figcaption>图 1　R 原锁轮换的真空侧换片顺序</figcaption>
+                <p id="studyAction" role="status">机械手带着成品 2，准备到锁 1 换片。</p>
+                <button id="studyPlay" class="btn" type="button" aria-controls="studyMotion">播放</button>
+              </figure>
+                <p>动画演示真空侧如何腾出手位和腔位。圆内数字是晶圆编号，加工等待在动画中已缩短。大气侧接走成品和补生片的操作见上文。</p>
+              </div>
+              <p>D 为两把锁固定分工。选锁 1 进、锁 2 出时，晶圆 3 和晶圆 4 都从锁 1 进、从锁 2 出。入口取空后要充气，装好下一批生片再抽气。与此同时，出口可以充气卸掉上一批成品，再空舱抽气准备接下一批。也可以对调两把锁的分工，让所有批次从锁 2 进、锁 1 出。</p>
+            </section>
+
+            <section id="studyProof" class="study-section">
+              <h2>2　真空锁的产能上界怎么计算</h2>
+              <p>真空锁的产能上界回答的是，假如加工腔总能及时接片、机械手总能按时到位，光看真空锁的抽气、充气和锁口取放，设备每小时最多能支持多少片晶圆进出。这个数用来排除真空锁承受不了的速度。计算的是连续生产的平均产出，所以同一轮进来的生片和出去的成品可以来自不同批。</p>
+              <p>用 PSE300 手算 F，选锁 1（LA），每批一片。锁从大气侧接片开始，送入一片生片，再接回一片成品，卸片后回到同样的状态。表 2 按锁的操作顺序列出设备配置中的用时。加工可以发生在两次交接之间，这里只累计锁必须忙的时间。</p>
+              <div class="study-table-scroll"><table class="study-table study-steps">
+                <caption>表 2　PSE300 的锁 1 服务一片需要多少秒</caption>
+                <thead><tr><th scope="col">操作</th><th scope="col">用时（秒）</th><th scope="col">累计（秒）</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">大气侧放入生片</th><td>4.10</td><td>4.10</td></tr>
+                  <tr><th scope="row">抽气，准备打开真空侧</th><td>19.26</td><td>23.36</td></tr>
+                  <tr><th scope="row">真空侧取走生片</th><td>5.83</td><td>29.19</td></tr>
+                  <tr><th scope="row">真空侧放入成品</th><td>5.30</td><td>34.49</td></tr>
+                  <tr><th scope="row">充气，准备打开大气侧</th><td>19.30</td><td>53.79</td></tr>
+                  <tr><th scope="row">大气侧取走成品</th><td>4.15</td><td>57.94</td></tr>
+                </tbody>
+              </table></div>
+              <p>四次取放共 19.38 秒，抽气和充气共 38.56 秒。锁每做完这一轮，就完成一片的进出服务，至少占用 57.94 秒。一小时有 3600 秒，把一小时的时间预算除以每片的占用时间，得到 3600 ÷ 57.94 ≈ 62.13 片/小时。这是长期平均速率，实际每次仍按整批交接。</p>
+              <p>设备可能一次送一片，也可能一次送一对晶圆。本文把设备作为一组处理的晶圆称为一个单元。单腔设备每单元 1 片，双腔设备每单元 2 片。设 <var>b</var> 是每批的单元数，<var>p</var> 和 <var>v</var> 分别是该锁一次抽气和充气的秒数，<var>h</var> 是它服务一个单元所需的取放秒数。一批共占用 <var>b</var> × <var>h</var> + <var>p</var> + <var>v</var> 秒，除以这批的单元数，就得到平均每单元占锁的秒数 <var>s</var>。</p>
+              <div class="study-equation"><math display="block" aria-label="s 等于 h 加上 p 加 v 的和除以 b"><mi>s</mi><mo>=</mo><mi>h</mi><mo>+</mo><mfrac><mrow><mi>p</mi><mo>+</mo><mi>v</mi></mrow><mi>b</mi></mfrac></math></div>
+              <p>取放要对每个单元做一遍，只有抽气和充气按整批做一次。因此，批量变大时，除以 <var>b</var> 的是切压时间。下文用 <var>m</var> 表示每单元的实际片数。算出每小时多少单元后，再乘以 <var>m</var>，才能得到片/小时。PSE300 的 <var>m</var> 为 1。</p>
+              <p>F 只算选定的一把锁，把进片、出片的四次取放都计入 <var>h</var>，上界为 <span class="study-inline-equation">3600<var>m</var> / <var>s</var></span>。如果 PSE300 选锁 2，每批一单元时，抽气用 19.76 秒，充气用 19.24 秒，四次取放共 19.38 秒。上界为 3600 ÷ 58.38 ≈ 61.66 片/小时。</p>
+              <p>R 和 X 的晶圆走向不同，但每做完两批，两把锁都各进一批、各出一批。只计算每把锁各自必做的操作，每把锁至少要抽气一次、充气一次。设两把锁平均每单元占用 <var>s</var><sub>1</sub> 和 <var>s</var><sub>2</sub> 秒，则每产出两个单元至少要用两者中较长的时间，上界为 <span class="study-inline-equation">3600 × 2<var>m</var> / max(<var>s</var><sub>1</sub>, <var>s</var><sub>2</sub>)</span>。max 表示取较大值。PSE300 每批一单元时，两种轮换都得到 7200 ÷ 58.38 ≈ 123.33 片/小时。这一计算只比较占用时间，两种轮换实际还要分别核对成品回锁的时机。</p>
+              <p>这个除法把两把锁的时间预算分别算开。例如，锁 1 抽气时，锁 2 可以在真空侧交接。若两把锁共用一台泵，就可能要轮流抽气。如果两个操作都需要同一台机械手，它也只能按顺序做。只有这些操作能按时排开，锁 1 和锁 2 的工作才可能重叠到接近上界。</p>
+              <p>D 每产出一个单元，入口必须送进一个单元，出口也必须送出一个单元。入口只算放生片、取生片，出口只算放成品、取成品。两把锁各自仍要抽气和充气，包括空舱复位。若入口和出口分别要 <var>s</var><sub>进</sub> 和 <var>s</var><sub>出</sub> 秒，上界取 <span class="study-inline-equation">3600<var>m</var> / <var>s</var><sub>进</sub></span> 与 <span class="study-inline-equation">3600<var>m</var> / <var>s</var><sub>出</sub></span> 中较小的一个。</p>
+              <p>在 PSE300 上，D 选锁 1 进、锁 2 出，每批一单元时，入口用 38.56 + 9.93 = 48.49 秒，出口用 39.00 + 9.45 = 48.45 秒。入口略慢，上界是 3600 ÷ 48.49 ≈ 74.24 片/小时。对调分工后，锁 2 进片用 48.93 秒，锁 1 出片用 48.01 秒，上界为 3600 ÷ 48.93 ≈ 73.57 片/小时。</p>
+              <p>每批两个单元时，锁装满两个单元再切压，抽气和充气各做一次，取放仍要做两份。把 <var>b</var> 改为 2，再按所选策略代入即可。以 PSE300 的 F 选锁 1 为例，平均每单元占用 19.38 + 38.56 ÷ 2 = 38.66 秒，上界变为 3600 ÷ 38.66 ≈ 93.12 片/小时。设备需要有足够的槽位装满一批。若槽位分为进片专用和出片专用，还要确认每个方向都能装满。</p>
+              <p>手算时，先按每把锁的分工选出要计入的取放，再把切压时间分摊到每个单元。固定用一把锁，就用那把锁的时间。交替时用两把锁中较慢的时间计算两个单元。分向时也用较慢的时间，但两边都服务同一个产出单元。</p>
+              <p>在上述分工和批量条件下，每把锁都必须做完这些操作，因此按占用时间算出的是严格的吞吐上界。把这一上界当作设备实际能达到的速度，只能作为理想化近似，因为它省去了开关门、机械手转位、共享资源冲突和等待。实际可执行的调度节拍还要把每次操作按时间排开，确认前一动作已经完成、晶圆已到位、所需资源可用。</p>
+            </section>
+
+            <section id="studyQuery" class="study-section">
+              <h2>3　计算结果与分析</h2>
+              <p>选择设备后，先看锁号对应的实际通道和计时，再比较同一批量下各策略的上界。选择 PSE300 可以复核第二部分的手算结果。R 和 X 共用一组锁占用上界。表中的限制锁是该策略下先用完时间预算的锁。</p>
+              <div class="study-query">
+                <select id="theoryCapacityDevice" data-compact-label="设备" aria-label="设备"><option value="">加载设备目录</option></select>
+                <button class="btn primary" id="theoryCapacityApply" type="button">查询上界</button>
+              </div>
+              <p id="theoryCapacityNotice" role="alert" hidden></p>
+              <div id="studyResults" hidden aria-live="polite">
+                <p id="studyResultContext"></p>
+                <div class="study-table-scroll"><table class="study-table">
+                  <caption>表 3　所选设备的真空锁参数</caption>
+                  <thead><tr><th scope="col">锁号</th><th scope="col">设备通道</th><th scope="col">容量（单元）</th><th scope="col">抽气（秒）</th><th scope="col">充气（秒）</th><th scope="col">每单元进片取放（秒）</th><th scope="col">每单元出片取放（秒）</th></tr></thead>
+                  <tbody id="studyTimingRows"></tbody>
+                </table></div>
+                <div class="study-table-scroll"><table class="study-table">
+                  <caption>表 4　各策略的真空锁产能上界</caption>
+                  <thead><tr><th scope="col">策略</th><th scope="col">选锁或分工</th><th scope="col">每批单元数</th><th scope="col">限制锁</th><th scope="col">上界（片/小时）</th></tr></thead>
+                  <tbody id="studyRows"></tbody>
+                </table></div>
+                <div id="studyResultAnalysis"></div>
+              </div>
+              <p>理论上界给实际产量划出了一个限值。设备每小时能稳定产出多少片，还取决于加工时间、机械手是否有空、两把锁是否共用泵或通道，以及交接时要等多久。即使表里某种策略的上界最高，也要把这些操作排成可执行的循环，才能判断它在真实设备上能跑多快。</p>
+            </section>
+            <footer class="study-section study-sources">
+              <p>计算口径见<a href="/documentation.html#documentation/algorithm-loadlock-bounds" target="_blank" rel="noopener">《真空锁策略产能上界》</a>。Huang 等人的论文讨论的是单臂真空机械手。本文图 1 的机械手可以同时持有两片晶圆，因此两者的取放顺序要分别计算。<a href="https://doi.org/10.1109/TASE.2024.3507854" target="_blank" rel="noopener">论文 DOI</a></p>
+            </footer>
+          </article>
+        </div>
+
+        <div class="tab-view" data-tab-view="vacuum-capacity" id="vacuumCapacityView">
+          <div class="vacuum-reading-layout">
+            <article class="capacity-study vacuum-study">
+              <p id="vacuumStudyStatus" role="status"></p>
+              <button class="btn" id="vacuumStudyRetry" type="button" hidden>重新读取研究页</button>
+              <div id="vacuumStudyArticle"></div>
+            </article>
+            <nav id="vacuumStudyContents" aria-label="研究页目录"></nav>
+          </div>
+        </div>
+
+        <div class="tab-view" data-tab-view="vacuum-cleaning" id="vacuumCleaningView"></div>
+
+</main><script type="module" src="/assets/capacity_research.js"></script></body></html>

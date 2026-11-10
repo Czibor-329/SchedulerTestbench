@@ -4,80 +4,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/api_client.ts
-async function requestJson(url, options = {}) {
-  const response = await fetch(url, options);
-  const result = await response.json();
-  if (!response.ok || result?.ok === false) {
-    throw new Error(result?.error || `\u670D\u52A1\u8FD4\u56DE ${response.status}`);
-  }
-  return result;
-}
-async function requestScheduleAnalysis(input, signal) {
-  const result = await requestJson("/api/analysis/schedule", {
-    method: "POST",
-    signal,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input)
-  });
-  return {
-    analysis: result.analysis,
-    bottleneck: result.bottleneck ?? null
-  };
-}
-async function requestReplayDecision(input, signal) {
-  const result = await requestJson("/api/analysis/replay-decision", {
-    method: "POST",
-    signal,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input)
-  });
-  return result.decision;
-}
-async function createTestGroupAnalysisJob(input) {
-  const result = await requestJson("/api/analysis-jobs", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input)
-  });
-  return result.job;
-}
-async function readTestGroupAnalysisJob(jobId) {
-  const result = await requestJson(`/api/analysis-jobs/${encodeURIComponent(jobId)}`, {
-    cache: "no-store"
-  });
-  return result.job;
-}
-async function cancelTestGroupAnalysisJob(jobId) {
-  const result = await requestJson(`/api/analysis-jobs/${encodeURIComponent(jobId)}/cancel`, {
-    method: "POST"
-  });
-  return result.job;
-}
-async function requestDeadlockDiagnostic(input, signal) {
-  const response = await fetch("/api/analysis/deadlock-diagnostic", {
-    method: "POST",
-    signal,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input)
-  });
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
-    throw new Error(result?.error || `\u670D\u52A1\u8FD4\u56DE ${response.status}`);
-  }
-  const disposition = response.headers.get("Content-Disposition") ?? "";
-  const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
-  const fallbackName = disposition.match(/filename="([^"]+)"/i)?.[1];
-  return {
-    blob: await response.blob(),
-    fileName: encodedName ? decodeURIComponent(encodedName) : fallbackName || "deadlock-diagnostic.json"
-  };
-}
-async function requestLoadlockCapacityStudy(deviceId) {
-  return requestJson(`/api/theory-capacity/loadlock-study?${new URLSearchParams({ device: deviceId })}`);
-}
-
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/test_draft_navigation.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/test_draft_navigation.ts
 async function resolveTestDraft(dirty, choose, save, discard) {
   if (!dirty) return true;
   const choice = await choose();
@@ -102,7 +29,7 @@ function createDraftChoiceDialog(dialog) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/console_shell.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/console_shell.ts
 var MOBILE_NAVIGATION_QUERY = "(max-width: 760px)";
 function initializeConsoleShell() {
   const shell = document.querySelector(".shell");
@@ -225,7 +152,7 @@ function initializeConsoleShell() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/application_update.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/application_update.ts
 function initializeApplicationUpdate() {
   const button = document.getElementById("applicationUpdateButton");
   if (!button) return;
@@ -272,7 +199,7 @@ function initializeApplicationUpdate() {
   void check();
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/console_replay_toolbar.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/console_replay_toolbar.ts
 var COMPACT_METRIC_LABELS = ["\u4EA7\u80FD", "\u5E73\u5747\u91CD\u7B97", "\u74F6\u9888\u5229\u7528\u7387", "LoadLock \u6548\u7387"];
 function initializeConsoleReplayToolbar() {
   const shell = document.querySelector(".shell");
@@ -350,7 +277,7 @@ function initializeConsoleReplayToolbar() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/gantt_toolbar.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/gantt_toolbar.ts
 var GANTT_TOOLBAR_SLOT_ID = "consoleGanttControls";
 var GANTT_FRAME_ID = "ganttFrame";
 var TOOLBAR_HEIGHT_VARIABLE = "--console-gantt-toolbar-height";
@@ -417,7 +344,7 @@ function initializeConsoleGanttToolbar() {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/clean_idle_time.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/clean_idle_time.ts
 var DEFAULT_IDLE_TIME_MIN = 0;
 var DEFAULT_IDLE_TIME_MAX = 99999;
 function supportsCleanIdleTime(cleanType) {
@@ -446,7 +373,7 @@ function updateCleanIdleTimeFields(root, cleanType) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/route_editor_logic.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/route_editor_logic.ts
 var route_editor_logic_exports = {};
 __export(route_editor_logic_exports, {
   VISIT_SHARED_FIELDS: () => VISIT_SHARED_FIELDS,
@@ -745,7 +672,77 @@ function normalizeStageProcessRecipes(stage, recipeName, normalizeVisit2 = (valu
   return changed;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/wafer_dispatch_progress.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/api_client.ts
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const result = await response.json();
+  if (!response.ok || result?.ok === false) {
+    throw new Error(result?.error || `\u670D\u52A1\u8FD4\u56DE ${response.status}`);
+  }
+  return result;
+}
+async function requestScheduleAnalysis(input, signal) {
+  const result = await requestJson("/api/analysis/schedule", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  return {
+    analysis: result.analysis,
+    bottleneck: result.bottleneck ?? null
+  };
+}
+async function requestReplayDecision(input, signal) {
+  const result = await requestJson("/api/analysis/replay-decision", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  return result.decision;
+}
+async function createTestGroupAnalysisJob(input) {
+  const result = await requestJson("/api/analysis-jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  return result.job;
+}
+async function readTestGroupAnalysisJob(jobId) {
+  const result = await requestJson(`/api/analysis-jobs/${encodeURIComponent(jobId)}`, {
+    cache: "no-store"
+  });
+  return result.job;
+}
+async function cancelTestGroupAnalysisJob(jobId) {
+  const result = await requestJson(`/api/analysis-jobs/${encodeURIComponent(jobId)}/cancel`, {
+    method: "POST"
+  });
+  return result.job;
+}
+async function requestDeadlockDiagnostic(input, signal) {
+  const response = await fetch("/api/analysis/deadlock-diagnostic", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result?.error || `\u670D\u52A1\u8FD4\u56DE ${response.status}`);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const fallbackName = disposition.match(/filename="([^"]+)"/i)?.[1];
+  return {
+    blob: await response.blob(),
+    fileName: encodedName ? decodeURIComponent(encodedName) : fallbackName || "deadlock-diagnostic.json"
+  };
+}
+
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/wafer_dispatch_progress.ts
 var PICK_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var SWAP_TYPE = 4;
 var DUMMY_MATERIAL_ID_START = 1e5;
@@ -879,7 +876,7 @@ function updateWaferProgressPanel(panel, html) {
   if (scroller) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_throughput.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_throughput.ts
 var chartSources = /* @__PURE__ */ new WeakMap();
 function completedThroughputCount(points, time) {
   let left = 0;
@@ -929,7 +926,7 @@ function updateReplayThroughput(root, time, redraw) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/analysis_workspace.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/analysis_workspace.ts
 var WINDOW_TITLES = { throughput: "\u4EA7\u80FD\u5206\u6790", bottleneck: "\u74F6\u9888\u5206\u6790", residence: "\u9A7B\u7559\u65F6\u95F4\u5206\u6790" };
 var controllers = /* @__PURE__ */ new WeakMap();
 function renderAnalysisPlaceholder(content) {
@@ -1100,7 +1097,7 @@ var AnalysisWorkspaceController = class {
   }
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_inspector_dock.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_inspector_dock.ts
 var mountedDocks = /* @__PURE__ */ new WeakSet();
 function setReplayInspectorExpanded(dock, expanded) {
   dock.querySelectorAll("[data-replay-dock-window]").forEach((window2) => setReplayDockExpanded(window2, expanded));
@@ -1161,7 +1158,7 @@ function mountReplayInspectorDock(dock) {
   });
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_robot_mechanism.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_robot_mechanism.ts
 var REST_REACH = 58;
 var ATR_RETRACTED_REACH = 42;
 var CLAW_SCALE = 0.8;
@@ -1341,7 +1338,7 @@ function renderParallelRobotArms(arms, distance, renderWafer, escape3, targetGeo
   return `<div class="parallel-robot-mechanism">${markup}${waferLayers.join("")}</div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_transfer_projection.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_transfer_projection.ts
 function projectTopologyTransfers(snapshot, device) {
   const modules = snapshot.modules.map((module) => ({
     ...module,
@@ -1397,7 +1394,7 @@ function projectTopologyTransfers(snapshot, device) {
   return { modules, animations };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_loadlock_doors.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_loadlock_doors.ts
 var PREPARE = 6;
 var COMPLETE = 7;
 var TRANSFERS = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -1491,7 +1488,7 @@ function projectLoadLockDoors(moves, device, time, names) {
   return result;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_atmosphere_rail.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_atmosphere_rail.ts
 var PRE_TRANS_MOVE = 5;
 var RAIL_PREPARATION_FRACTION = 0.25;
 function station(move, field) {
@@ -1519,7 +1516,7 @@ function atmosphereRailMotion(moves, robot, time) {
   return { source: previousTarget, target: previousTarget, progress: 1, preparationFraction: 0 };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_robot_slots.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_robot_slots.ts
 function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   const arms = robot.arms ?? configuredRobotArms({ Capacity: robot.capacity });
   const combined = dual && robot.environment === "vacuum";
@@ -1532,7 +1529,7 @@ function renderRobotSlotRow(robot, dual, renderSlots, escape3) {
   return `<div class="front-slot-row front-slot-row-robot" data-robot="${escape3(robot.name)}">${boards}</div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/gantt_execution_compare.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/gantt_execution_compare.ts
 var MOVE_STATE_RUNNING = 0;
 var MOVE_STATE_DONE = 1;
 var MOVE_STATE_ABORTED = 2;
@@ -1681,7 +1678,7 @@ function reconstructExecutionLog(entries) {
   return { records, recomputePoints, warnings, unmatchedExecutions };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_log_context.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_log_context.ts
 function record(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
@@ -1730,7 +1727,7 @@ function replayLogContext(entries, topology) {
   return { plan, updates, generations };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_wafer_destinations.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_wafer_destinations.ts
 var PICK_TYPES2 = /* @__PURE__ */ new Set([0, 2]);
 var PLACE_TYPES = /* @__PURE__ */ new Set([1, 3]);
 var SWAP_TYPE2 = 4;
@@ -1932,7 +1929,7 @@ function replayWaferWaitingSeconds(input, wafer, station2) {
   return finishes.length ? Math.max(0, input.snapshot.time - Math.max(...finishes)) : null;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/replay_object_inspector.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/replay_object_inspector.ts
 var TIME_TOLERANCE3 = 1e-6;
 var PICK_TYPES3 = /* @__PURE__ */ new Set([0, 2]);
 var STATUS_LABELS = {
@@ -2280,7 +2277,7 @@ var ReplayObjectInspectorController = class {
   }
 };
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_scene_annotations.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_scene_annotations.ts
 function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   const ownerDocument = stage.ownerDocument;
   stage.querySelectorAll(".wafer-next-station, .cooler-slot-occupancy, .topology-waiting-indicator").forEach((node) => node.remove());
@@ -2322,7 +2319,7 @@ function annotateReplayTopology(stage, snapshot, destinations, replayInput) {
   }
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_photography.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_photography.ts
 var MAX_TOPOLOGY_PHOTOGRAPHS = 20;
 var PICK_MOVE_TYPES = /* @__PURE__ */ new Set([0, 2]);
 var POSITION_CHANGE_MOVE_TYPES = /* @__PURE__ */ new Set([0, 1, 2, 3, 4]);
@@ -2525,7 +2522,7 @@ async function createPhotographyArchive(files, signal) {
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/topology_photography_export.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/topology_photography_export.ts
 var TOPOLOGY_PHOTO_WIDTH = 1e3;
 var PHOTO_PIXEL_SCALE = 2;
 var MAX_PHOTOGRAPHY_BYTES = 512 * 1024 * 1024;
@@ -2747,7 +2744,7 @@ function mountTopologyPhotography(root, createSession, pausePlayback, getTimeRan
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/workspace_visualizer.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/workspace_visualizer.ts
 var ALL_ACTION_DIAGNOSTIC_STATUSES = [
   "enabled",
   "physical-blocked",
@@ -6381,7 +6378,7 @@ function createVisualizationWorkspace(root = document) {
   return new VisualizationWorkspace(root);
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/group_analysis_view.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/group_analysis_view.ts
 function escapeHtml2(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -6546,7 +6543,7 @@ function renderTestGroupAnalysis(summary, groupName) {
     </div>`;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/result_card_run_queue.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/result_card_run_queue.ts
 function createResultCardRunQueue(options) {
   const pendingTestIds = [];
   const queuedOrRunning = /* @__PURE__ */ new Set();
@@ -6597,7 +6594,7 @@ function createResultCardRunQueue(options) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/result_table.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/result_table.ts
 var RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50];
 var DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 var MAX_VISIBLE_PAGES = 5;
@@ -6936,7 +6933,7 @@ function createResultTable(container, actions, toolbar) {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/test_creation_coordinator.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/test_creation_coordinator.ts
 function createTestCreationCoordinator(onPendingChange = () => {
 }) {
   let pending = null;
@@ -6965,7 +6962,7 @@ function createTestCreationCoordinator(onPendingChange = () => {
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/batch_analysis_context.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/batch_analysis_context.ts
 var ANALYSIS_READ_CONCURRENCY = 4;
 function createBatchAnalysisContext(options) {
   const selectedIds = options.selectedTests.map((test) => String(test.id));
@@ -6991,266 +6988,7 @@ function createBatchAnalysisContext(options) {
   return context;
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/theory_capacity_view.ts
-function formatCapacity(value, digits = 2) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "\u2014";
-  return value.toFixed(digits);
-}
-function formatSeconds3(value, digits = 2) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "\u2014";
-  return value.toFixed(digits);
-}
-function escapeHtml3(value) {
-  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/loadlock_cycle_animation.ts
-var HOME = [320, 178];
-var LOCK_ONE = [115, 224];
-var LOCK_TWO = [525, 224];
-var PM_ONE = [320, 54];
-var HAND_OFFSET = 18;
-var MOVE_MS = 950;
-var TRANSFER_MS = 650;
-var WAIT_MS = 650;
-var INITIAL = "\u673A\u68B0\u624B\u5E26\u7740\u6210\u54C1 2\uFF0C\u51C6\u5907\u5230\u9501 1 \u6362\u7247\u3002";
-function cycleSteps() {
-  const handSlot = ([x, y], slot2) => [x + (slot2 === 0 ? -HAND_OFFSET : HAND_OFFSET), y];
-  let hand = HOME;
-  let pose = { hand, w1: PM_ONE, w2: handSlot(hand, 0), w3: LOCK_ONE, w4: LOCK_TWO };
-  const steps = [{ at: 0, pose, action: INITIAL }];
-  const add = (ms, action, positions = {}) => {
-    pose = { ...pose, ...positions };
-    steps.push({ at: steps.at(-1).at + ms, pose, action });
-  };
-  const exchanges = [
-    { name: "\u9501 1", station: LOCK_ONE, dock: [190, 224], pick: 3, put: 2, job: "\u628A\u6210\u54C1\u9001\u56DE\u771F\u7A7A\u9501" },
-    { name: "PM1", station: PM_ONE, dock: [320, 124], pick: 1, put: 3, job: "\u7ED9\u52A0\u5DE5\u8154\u6362\u7247" },
-    { name: "\u9501 2", station: LOCK_TWO, dock: [450, 224], pick: 4, put: 1, job: "\u628A\u6210\u54C1\u9001\u56DE\u771F\u7A7A\u9501" },
-    { name: "PM1", station: PM_ONE, dock: [320, 124], pick: 3, put: 4, job: "\u7ED9\u52A0\u5DE5\u8154\u6362\u7247" }
-  ];
-  let slot = 0;
-  for (const item of exchanges) {
-    const { name, station: station2, dock, pick, put, job } = item;
-    const atChamber = name === "PM1";
-    hand = dock;
-    add(MOVE_MS, `\u524D\u5F80 ${name}\uFF0C${job}\u3002`, { hand, [`w${put}`]: handSlot(hand, slot) });
-    const pickAction = atChamber ? `\u4ECE PM1 \u53D6\u51FA\u6210\u54C1 ${pick}\uFF0C\u817E\u51FA\u52A0\u5DE5\u4F4D\u7F6E\u3002` : `\u4ECE${name}\u53D6\u51FA\u751F\u7247 ${pick}\uFF0C\u817E\u51FA\u4F4D\u7F6E\u63A5\u6210\u54C1\u3002`;
-    const placeAction = atChamber ? `\u628A\u751F\u7247 ${put} \u653E\u5165 PM1\uFF0C\u5F00\u59CB\u52A0\u5DE5\u3002` : `\u628A\u6210\u54C1 ${put} \u653E\u5165${name}\uFF0C\u7559\u7ED9\u5927\u6C14\u4FA7\u53D6\u8D70\u3002`;
-    add(TRANSFER_MS, pickAction, { [`w${pick}`]: handSlot(hand, 1 - slot) });
-    add(TRANSFER_MS, placeAction, { [`w${put}`]: station2 });
-    slot = 1 - slot;
-    if (put === 3) add(WAIT_MS, "\u6676\u5706 3 \u7559\u5728 PM1 \u52A0\u5DE5\uFF0C\u673A\u68B0\u624B\u4E0B\u4E00\u8F6E\u53BB\u9501 2 \u6362\u7247\u3002");
-  }
-  add(WAIT_MS, "\u4E24\u8F6E\u7ED3\u675F\u3002\u9501 1 \u51C6\u5907\u597D\u540E\uFF0C\u673A\u68B0\u624B\u5E26\u7740\u6210\u54C1 3 \u56DE\u9501 1 \u6362\u7247\u3002");
-  return steps;
-}
-function bindLoadlockCycleAnimation(root, signal) {
-  const button = root.querySelector("#studyPlay");
-  const diagram = root.querySelector("#studyMotion");
-  const description = root.querySelector("#studyAction");
-  if (!button || !diagram || !description) return { pause() {
-  } };
-  const steps = cycleSteps();
-  const duration = steps.at(-1).at;
-  const parts = Array.from(diagram.querySelectorAll("[data-cycle-part]"));
-  let elapsed = 0;
-  let previous;
-  let frame;
-  function paint() {
-    const index = steps.findIndex((step) => step.at >= elapsed);
-    const end = steps[index], start = steps[Math.max(0, index - 1)];
-    const t = end === start ? 0 : (elapsed - start.at) / (end.at - start.at);
-    const progress = t * t * (3 - 2 * t);
-    for (const part of parts) {
-      const name = part.dataset.cyclePart;
-      const [x, y] = start.pose[name], [endX, endY] = end.pose[name];
-      part.setAttribute("transform", `translate(${x + (endX - x) * progress} ${y + (endY - y) * progress})`);
-    }
-    if (description.textContent !== end.action) description.textContent = end.action;
-  }
-  function pause() {
-    if (frame !== void 0) cancelAnimationFrame(frame);
-    frame = previous = void 0;
-    button.textContent = elapsed === duration ? "\u91CD\u64AD" : elapsed === 0 ? "\u64AD\u653E" : "\u7EE7\u7EED\u64AD\u653E";
-  }
-  function tick(now) {
-    if (previous !== void 0 && !document.hidden) elapsed = Math.min(duration, elapsed + Math.min(now - previous, 50));
-    previous = now;
-    paint();
-    if (elapsed === duration) pause();
-    else frame = requestAnimationFrame(tick);
-  }
-  button.addEventListener("click", () => {
-    if (frame !== void 0) {
-      pause();
-      return;
-    }
-    if (elapsed === duration) {
-      elapsed = 0;
-      paint();
-    }
-    button.textContent = "\u6682\u505C";
-    frame = requestAnimationFrame(tick);
-  }, { signal });
-  paint();
-  return { pause };
-}
-
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/loadlock_capacity_study.ts
-function describeLockConfiguration(code) {
-  const fixed = /^F(\d+)$/.exec(code);
-  if (fixed) return { strategy: "F \u56FA\u5B9A\u540C\u9501", configuration: `\u9501 ${fixed[1]}` };
-  const dedicated = /^D(\d+)→(\d+)$/.exec(code);
-  if (dedicated) return { strategy: "D \u56FA\u5B9A\u5206\u5DE5", configuration: `\u9501 ${dedicated[1]} \u8FDB\uFF0C\u9501 ${dedicated[2]} \u51FA` };
-  const alternating = /^X(\d+)\/(\d+)$/.exec(code);
-  if (alternating) return { strategy: "R\u3001X \u4E24\u79CD\u8F6E\u6362", configuration: `\u9501 ${alternating[1]} \u4E0E\u9501 ${alternating[2]}` };
-  return { strategy: code, configuration: "\u2014" };
-}
-function renderLoadlockStudyRows(rows) {
-  const groups = /* @__PURE__ */ new Map();
-  for (const row of rows) {
-    const { strategy, configuration } = describeLockConfiguration(row.code);
-    const group = groups.get(strategy) ?? [];
-    group.push({ row, configuration });
-    groups.set(strategy, group);
-  }
-  return Array.from(groups, ([strategy, group]) => group.map(({ row, configuration }, index) => {
-    const heading = index === 0 ? `<th rowspan="${group.length}">${escapeHtml3(strategy)}</th>` : "";
-    return `<tr>${heading}<th scope="row">${escapeHtml3(configuration)}</th>
-      <td>${row.batch}</td><td>${escapeHtml3(row.limiting_channels?.join("\u3001") ?? "\u2014")}</td>
-      <td>${row.status === "bounded" ? formatCapacity(row.upper_wph) : escapeHtml3(row.reason ?? "\u2014")}</td></tr>`;
-  }).join("")).join("");
-}
-function explainLoadlockStudy({ rows, channels }) {
-  const paragraphs = [];
-  const finiteRows = rows.filter((row) => row.status === "bounded" && typeof row.upper_wph === "number" && Number.isFinite(row.upper_wph));
-  const find = (code, batch = 1) => finiteRows.find((row) => row.code === code && row.batch === batch);
-  const rate = (value) => `${formatCapacity(value)} \u7247/\u5C0F\u65F6`;
-  const [left, right] = channels;
-  const fixedLeft = left && find(`F${left.number}`);
-  const fixedRight = right && find(`F${right.number}`);
-  const alternating = left && right && find(`X${left.number}/${right.number}`);
-  const dedicated = left && right && find(`D${left.number}\u2192${right.number}`);
-  if (fixedLeft && fixedRight && alternating) {
-    const bestFixed = Math.max(fixedLeft.upper_wph, fixedRight.upper_wph);
-    const same = formatCapacity(alternating.upper_wph) === formatCapacity(bestFixed);
-    const comparison = same ? "\u4E0E\u8F83\u5FEB\u7684\u56FA\u5B9A\u7B56\u7565\u76F8\u540C\uFF08\u6309\u8868\u4E2D\u7CBE\u5EA6\uFF09" : alternating.upper_wph > bestFixed ? "\u6BD4\u53EA\u7528\u5176\u4E2D\u4EFB\u4E00\u628A\u9501\u90FD\u9AD8" : "\u4F4E\u4E8E\u53EA\u7528\u8F83\u5FEB\u7684\u9501";
-    paragraphs.push(`\u6BCF\u6279\u4E00\u5355\u5143\u65F6\uFF0CF \u9009\u9501 ${left.number} \u548C\u9501 ${right.number} \u7684\u4E0A\u754C\u5206\u522B\u4E3A ${formatCapacity(fixedLeft.upper_wph)} \u548C ${rate(fixedRight.upper_wph)}\u3002R \u548C X \u5747\u4E3A ${rate(alternating.upper_wph)}\uFF0C${comparison}\u3002\u4E24\u628A\u9501\u901F\u5EA6\u63A5\u8FD1\u65F6\uFF0C\u8F6E\u6D41\u5206\u62C5\u6279\u6B21\u53EF\u4EE5\u63D0\u9AD8\u4E0A\u754C\u3002\u5982\u679C\u4E00\u628A\u9501\u6162\u5F97\u591A\uFF0C\u5FEB\u9501\u4E5F\u4E0D\u80FD\u591A\u63A5\u4E00\u6279\u6765\u8865\u4E0A\u3002`);
-  }
-  if (dedicated && alternating) {
-    const [limiting] = dedicated.limiting_channels ?? [];
-    const bottleneck = dedicated.limiting_channels?.length === 1 ? `\u8FD9\u7EC4\u5206\u5DE5\u53D7\u9501 ${limiting} \u7684${limiting === left.number ? "\u8FDB\u7247" : "\u51FA\u7247"}\u901F\u5EA6\u9650\u5236\u3002` : "";
-    paragraphs.push(`D \u9009\u9501 ${left.number} \u8FDB\u3001\u9501 ${right.number} \u51FA\u65F6\uFF0C\u6BCF\u6279\u4E00\u5355\u5143\u7684\u4E0A\u754C\u4E3A ${rate(dedicated.upper_wph)}\u3002${bottleneck}R \u548C X \u7684\u6BCF\u628A\u9501\u5206\u522B\u627F\u62C5\u4E00\u534A\u8FDB\u7247\u548C\u4E00\u534A\u51FA\u7247\u3002D \u7684\u5165\u53E3\u627F\u62C5\u5168\u90E8\u8FDB\u7247\uFF0C\u51FA\u53E3\u627F\u62C5\u5168\u90E8\u51FA\u7247\uFF0C\u4E24\u628A\u9501\u6BCF\u6279\u90FD\u8981\u62BD\u6C14\u548C\u5145\u6C14\u3002`);
-  }
-  const singleBatch = finiteRows.find((row) => row.batch === 1 && find(row.code, 2));
-  const doubleBatch = singleBatch && find(singleBatch.code, 2);
-  if (singleBatch && doubleBatch) {
-    const { strategy, configuration } = describeLockConfiguration(singleBatch.code);
-    paragraphs.push(`\u4EE5${strategy}\uFF08${configuration}\uFF09\u4E3A\u4F8B\uFF0C\u6BCF\u6279\u4ECE\u4E00\u5355\u5143\u6539\u4E3A\u4E24\u5355\u5143\uFF0C\u4E0A\u754C\u4ECE ${rate(singleBatch.upper_wph)}\u53D8\u4E3A ${rate(doubleBatch.upper_wph)}\u3002\u4E24\u5355\u5143\u5171\u7528\u4E00\u6B21\u62BD\u6C14\u548C\u4E00\u6B21\u5145\u6C14\uFF0C\u5404\u81EA\u7684\u53D6\u653E\u65F6\u95F4\u4ECD\u8981\u8BA1\u5165\u3002`);
-  } else if (rows.some((row) => row.batch === 2 && row.status === "unsupported")) {
-    paragraphs.push("\u8868\u4E2D\u6807\u4E3A\u201C\u9501\u5BB9\u91CF\u4E0D\u8DB3\u201D\u7684\u7B56\u7565\u65E0\u6CD5\u88C5\u6EE1\u4E24\u5355\u5143\uFF0C\u56E0\u800C\u6CA1\u6709\u4E24\u5355\u5143\u5207\u538B\u7684\u4E0A\u754C\u53EF\u4F9B\u6BD4\u8F83\u3002");
-  }
-  return paragraphs;
-}
-function createLoadlockCapacityStudy(options) {
-  const { root } = options;
-  const element = (id) => root.querySelector(`#${id}`);
-  const device = element("theoryCapacityDevice");
-  const apply = element("theoryCapacityApply");
-  const notice = element("theoryCapacityNotice");
-  const results = element("studyResults");
-  const abort = new AbortController();
-  let animation;
-  let initialized = false;
-  let destroyed = false;
-  let generation = 0;
-  function setBusy(busy) {
-    root.setAttribute("aria-busy", String(busy));
-    apply.disabled = busy;
-    apply.textContent = busy ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u4E0A\u754C";
-  }
-  async function query() {
-    const request = ++generation;
-    results.hidden = true;
-    notice.hidden = true;
-    try {
-      if (!device.value) throw new Error("\u5F53\u524D\u6CA1\u6709\u53EF\u67E5\u8BE2\u7684\u8BBE\u5907");
-      setBusy(true);
-      const data = await options.requestStudy(device.value);
-      if (request !== generation || destroyed) return;
-      const name = device.selectedOptions?.[0]?.text;
-      const names = data.channels.map((channel) => `\u9501 ${channel.number} \u4E3A ${channel.name}`).join("\uFF0C");
-      element("studyResultContext").textContent = `${name ? `\u5F53\u524D\u8BBE\u5907\u4E3A ${name}\u3002` : ""}${names}\u3002\u6BCF\u5355\u5143\u542B ${data.members_per_unit} \u7247\u6676\u5706\u3002`;
-      element("studyRows").innerHTML = renderLoadlockStudyRows(data.rows);
-      element("studyTimingRows").innerHTML = data.channels.map((channel) => `<tr><th scope="row">${channel.number}</th>
-        <td>${escapeHtml3(channel.name)}</td><td>${channel.capacity}</td>
-        ${[channel.pump, channel.vent, channel.inbound, channel.outbound].map((value) => `<td>${formatSeconds3(value)}</td>`).join("")}</tr>`).join("");
-      element("studyResultAnalysis").innerHTML = explainLoadlockStudy(data).map((paragraph) => `<p>${escapeHtml3(paragraph)}</p>`).join("");
-      results.hidden = false;
-    } catch (error) {
-      if (request !== generation || destroyed) return;
-      notice.textContent = error instanceof Error ? error.message : String(error);
-      notice.hidden = false;
-    } finally {
-      if (request === generation && !destroyed) setBusy(false);
-    }
-  }
-  async function activate() {
-    if (!root.classList.contains("active")) {
-      animation?.pause();
-      return;
-    }
-    if (initialized) return;
-    initialized = true;
-    try {
-      const devices = await options.listDevices();
-      if (destroyed) return;
-      device.replaceChildren(...devices.map((item) => new Option(item.name, item.id)));
-      options.syncSelect?.(device);
-      if (!devices.length) {
-        notice.textContent = "\u5F53\u524D\u6CA1\u6709\u8BBE\u5907\u53EF\u67E5\u8BE2\u3002";
-        notice.hidden = false;
-      }
-    } catch (error) {
-      if (destroyed) return;
-      initialized = false;
-      notice.textContent = String(error);
-      notice.hidden = false;
-    }
-  }
-  const observer = new MutationObserver(() => {
-    void activate();
-  });
-  return {
-    /** 绑定设备选择、查询按钮和演示动画。 */
-    initialize() {
-      animation = bindLoadlockCycleAnimation(root, abort.signal);
-      device.addEventListener("change", () => {
-        options.syncSelect?.(device);
-        generation++;
-        results.hidden = true;
-        notice.hidden = true;
-        setBusy(false);
-      }, { signal: abort.signal });
-      apply.addEventListener("click", () => {
-        void query();
-      }, { signal: abort.signal });
-      observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-      void activate();
-    },
-    /** 解绑事件并阻止已销毁页面接受迟到响应。 */
-    destroy() {
-      destroyed = true;
-      generation++;
-      animation?.pause();
-      abort.abort();
-      observer.disconnect();
-    }
-  };
-}
-
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/editor_models.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/editor_models.ts
 var CJOB_TYPES = ["NormalLot", "HighestLot", "HigherLot"];
 var TASK_MODES = ["Smart", "Pipeline", "Sequential", "Concurrent"];
 function stringList(value) {
@@ -7416,7 +7154,7 @@ function normalizeRound(raw, roundIndex, fallbackTime, firstTaskId = roundIndex,
   };
 }
 
-// C:/Users/khand/AppData/Local/Temp/tmpr6n2pnhg/app/frontend/src/config_editor.ts
+// C:/Users/khand/AppData/Local/Temp/tmp9mzcn6k_/app/frontend/src/config_editor.ts
 var { VISIT_SHARED_FIELDS: VISIT_SHARED_FIELDS2, automaticTemplateName: automaticTemplateName2 } = route_editor_logic_exports;
 var DEFAULT_COUNT_CLEAN_UPPER = 9999;
 var DEFAULT_IDLE_TIME_CLEAN_UPPER = 999999;
@@ -7926,7 +7664,7 @@ function normalizeRounds() {
   })));
   state.times = state.rounds.map((round) => Number(round.currentTime));
 }
-function escapeHtml4(value) {
+function escapeHtml3(value) {
   return String(value ?? "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 }
 function readonlyText(value) {
@@ -7934,7 +7672,7 @@ function readonlyText(value) {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 function renderReadonlyField(label, value, wide = false) {
-  return `<div class="readonly-field ${wide ? "wide" : ""}"><span>${escapeHtml4(label)}</span><strong>${escapeHtml4(readonlyText(value))}</strong></div>`;
+  return `<div class="readonly-field ${wide ? "wide" : ""}"><span>${escapeHtml3(label)}</span><strong>${escapeHtml3(readonlyText(value))}</strong></div>`;
 }
 function unwrapDevice(raw) {
   let value = raw;
@@ -8312,12 +8050,12 @@ function configuredExecutionTime(dataset) {
   return dataset["device-timing-target"]?.endsWith("map") ? fields[dataset["timing-field"]]?.[dataset["timing-key"]] ?? 0 : fields[dataset["timing-field"]]?.[Number(dataset["timing-index"])] ?? 0;
 }
 function deviceTimeInput(value, label, dataset) {
-  const attributes = Object.entries(dataset).map(([name, item]) => `data-${name}="${escapeHtml4(item)}"`).join(" ");
+  const attributes = Object.entries(dataset).map(([name, item]) => `data-${name}="${escapeHtml3(item)}"`).join(" ");
   const numericValue = Number(value);
   const executionValue = Number(configuredExecutionTime(dataset));
   const executionDisabled = state.deviceTimingDraft?.execution?.mode === "fluctuation" ? " disabled" : "";
   const executionAttributes = attributes.replaceAll("data-device-timing-target", "data-device-execution-target");
-  return `<span class="device-time-pair"><label><small>\u7406\u8BBA</small><span class="device-time-input"><input type="number" min="0" step="any" inputmode="decimal" required value="${Number.isFinite(numericValue) ? numericValue : 0}" aria-label="${escapeHtml4(label)}\uFF08\u7406\u8BBA\uFF09" ${attributes}><span>s</span></span></label><label><small>\u6267\u884C</small><span class="device-time-input"><input type="number" min="0" step="any" inputmode="decimal" required value="${Number.isFinite(executionValue) ? executionValue : 0}" aria-label="${escapeHtml4(label)}\uFF08\u56FA\u5B9A\u6267\u884C\uFF09" ${executionAttributes}${executionDisabled}><span>s</span></span></label></span>`;
+  return `<span class="device-time-pair"><label><small>\u7406\u8BBA</small><span class="device-time-input"><input type="number" min="0" step="any" inputmode="decimal" required value="${Number.isFinite(numericValue) ? numericValue : 0}" aria-label="${escapeHtml3(label)}\uFF08\u7406\u8BBA\uFF09" ${attributes}><span>s</span></span></label><label><small>\u6267\u884C</small><span class="device-time-input"><input type="number" min="0" step="any" inputmode="decimal" required value="${Number.isFinite(executionValue) ? executionValue : 0}" aria-label="${escapeHtml3(label)}\uFF08\u56FA\u5B9A\u6267\u884C\uFF09" ${executionAttributes}${executionDisabled}><span>s</span></span></label></span>`;
 }
 function renderExecutionTimingConfiguration() {
   const container = document.getElementById("deviceExecutionTimingEditor");
@@ -8360,8 +8098,8 @@ function renderDeviceTimingSelectors() {
   const robotSelect = document.getElementById("deviceRobotSelect");
   if (!state.stationNames.includes(state.deviceStationName)) state.deviceStationName = state.stationNames[0] || "";
   if (!state.robotNames.includes(state.deviceRobotName)) state.deviceRobotName = state.robotNames[0] || "";
-  stationSelect.innerHTML = state.stationNames.length ? state.stationNames.map((name) => `<option value="${escapeHtml4(name)}" ${name === state.deviceStationName ? "selected" : ""}>${escapeHtml4(name)}</option>`).join("") : `<option value="">\u8BF7\u5148\u9009\u62E9\u8BBE\u5907</option>`;
-  robotSelect.innerHTML = state.robotNames.length ? state.robotNames.map((name) => `<option value="${escapeHtml4(name)}" ${name === state.deviceRobotName ? "selected" : ""}>${escapeHtml4(name)}</option>`).join("") : `<option value="">\u8BF7\u5148\u9009\u62E9\u8BBE\u5907</option>`;
+  stationSelect.innerHTML = state.stationNames.length ? state.stationNames.map((name) => `<option value="${escapeHtml3(name)}" ${name === state.deviceStationName ? "selected" : ""}>${escapeHtml3(name)}</option>`).join("") : `<option value="">\u8BF7\u5148\u9009\u62E9\u8BBE\u5907</option>`;
+  robotSelect.innerHTML = state.robotNames.length ? state.robotNames.map((name) => `<option value="${escapeHtml3(name)}" ${name === state.deviceRobotName ? "selected" : ""}>${escapeHtml3(name)}</option>`).join("") : `<option value="">\u8BF7\u5148\u9009\u62E9\u8BBE\u5907</option>`;
   stationSelect.disabled = !state.stationNames.length;
   robotSelect.disabled = !state.robotNames.length;
   const stationIndex = state.stationNames.indexOf(state.deviceStationName);
@@ -8399,7 +8137,7 @@ function renderDeviceStationTiming() {
   ))].sort((left, right) => left.localeCompare(right, void 0, { numeric: true }));
   const actionRows = actionControllers.map((controller) => `
     <tr>
-      <th scope="row"><strong>${escapeHtml4(controller)}</strong></th>
+      <th scope="row"><strong>${escapeHtml3(controller)}</strong></th>
       ${STATION_ACTION_TIME_FIELDS.map(({ key, label }) => {
     if (!Object.prototype.hasOwnProperty.call(timing[key] || {}, controller)) return `<td><span class="device-time-unavailable">\u2014</span></td>`;
     return `<td>${deviceTimeInput(timing[key][controller], `${stationName} ${controller} ${label}`, {
@@ -8417,8 +8155,8 @@ function renderDeviceStationTiming() {
     ...alignmentEntries.map(([slotId, value]) => `
       <div class="device-transition-row">
         <span class="device-transition-kind">AlignmentTime</span>
-        <strong>Slot ${escapeHtml4(slotId)}</strong>
-        <span class="device-transition-route">key=${escapeHtml4(slotId)}</span>
+        <strong>Slot ${escapeHtml3(slotId)}</strong>
+        <span class="device-transition-route">key=${escapeHtml3(slotId)}</span>
         ${deviceTimeInput(value, `${stationName} Slot ${slotId} \u5BF9\u51C6\u65F6\u95F4`, {
       "device-timing-target": "station-map",
       "device-name": stationName,
@@ -8430,8 +8168,8 @@ function renderDeviceStationTiming() {
     ...prePrepareRows.map((row, index) => `
       <div class="device-transition-row">
         <span class="device-transition-kind">PrePrepareTime</span>
-        <strong>${escapeHtml4(row?.LastItem || "\u2014")} <i aria-hidden="true">\u2192</i> ${escapeHtml4(row?.CurrentItem || "\u2014")}</strong>
-        <span class="device-transition-route">${escapeHtml4(row?.PrePrepareType || "PrePrepareType")}</span>
+        <strong>${escapeHtml3(row?.LastItem || "\u2014")} <i aria-hidden="true">\u2192</i> ${escapeHtml3(row?.CurrentItem || "\u2014")}</strong>
+        <span class="device-transition-route">${escapeHtml3(row?.PrePrepareType || "PrePrepareType")}</span>
         ${deviceTimeInput(timing.PrePrepareTime?.[index] ?? row?.Time ?? 0, `${stationName} ${row?.PrePrepareType || "\u72B6\u6001\u5207\u6362"}`, {
       "device-timing-target": "station-sequence",
       "device-name": stationName,
@@ -8464,7 +8202,7 @@ function renderDeviceRobotTiming() {
     ({ key }) => Object.keys(timing[key] || {})
   ))].sort((left, right) => left.localeCompare(right, void 0, { numeric: true }));
   const actionRows = actionStations.map((stationName) => `
-    <tr><th scope="row"><strong>${escapeHtml4(stationName)}</strong></th>${ROBOT_ACTION_TIME_FIELDS.map(({ key, label }) => {
+    <tr><th scope="row"><strong>${escapeHtml3(stationName)}</strong></th>${ROBOT_ACTION_TIME_FIELDS.map(({ key, label }) => {
     if (!Object.prototype.hasOwnProperty.call(timing[key] || {}, stationName)) return `<td><span class="device-time-unavailable">\u2014</span></td>`;
     return `<td>${deviceTimeInput(timing[key][stationName], `${robotName} \u5728 ${stationName} \u7684${label}\u65F6\u95F4`, {
       "device-timing-target": "robot-map",
@@ -8493,7 +8231,7 @@ function renderDeviceRobotTiming() {
   });
   const transferMatrixRows = [...transfersByCounterpart.entries()].sort(([left], [right]) => left.localeCompare(right, void 0, { numeric: true })).map(([destination, byType]) => `
       <tr>
-        <th scope="row"><strong>${escapeHtml4(destination || "\u2014")}</strong></th>
+        <th scope="row"><strong>${escapeHtml3(destination || "\u2014")}</strong></th>
         ${[0, 1].map((type) => {
     const entries = byType[type];
     if (!entries.length) return `<td><span class="device-time-unavailable">\u2014</span></td>`;
@@ -8519,8 +8257,8 @@ function renderDeviceRobotTiming() {
       <header class="device-transfer-head">
         <h3 id="robotTransferTimingTitle">PrepTransTime</h3>
         <div class="device-transfer-filters">
-          <label><span>Field</span><select data-robot-transfer-axis="${escapeHtml4(robotName)}"><option value="src" ${selectedAxis === "src" ? "selected" : ""}>SrcStation</option><option value="dest" ${selectedAxis === "dest" ? "selected" : ""}>DestStation</option></select></label>
-          <label><span>Station</span><select data-robot-transfer-station="${escapeHtml4(robotName)}" ${selectableStations.length ? "" : "disabled"}>${selectableStations.length ? selectableStations.map((stationName) => `<option value="${escapeHtml4(stationName)}" ${stationName === selectedStation ? "selected" : ""}>${escapeHtml4(stationName)}</option>`).join("") : `<option>\u65E0\u79FB\u52A8\u89C4\u5219</option>`}</select></label>
+          <label><span>Field</span><select data-robot-transfer-axis="${escapeHtml3(robotName)}"><option value="src" ${selectedAxis === "src" ? "selected" : ""}>SrcStation</option><option value="dest" ${selectedAxis === "dest" ? "selected" : ""}>DestStation</option></select></label>
+          <label><span>Station</span><select data-robot-transfer-station="${escapeHtml3(robotName)}" ${selectableStations.length ? "" : "disabled"}>${selectableStations.length ? selectableStations.map((stationName) => `<option value="${escapeHtml3(stationName)}" ${stationName === selectedStation ? "selected" : ""}>${escapeHtml3(stationName)}</option>`).join("") : `<option>\u65E0\u79FB\u52A8\u89C4\u5219</option>`}</select></label>
         </div>
       </header>
       ${transferMatrixRows ? `
@@ -8750,7 +8488,7 @@ function refreshCompactSelect(select) {
   trigger.disabled = select.disabled;
   trigger.setAttribute("aria-label", `${compactSelectLabel(select)}\uFF1A${selectedOption?.textContent?.trim() || "\u672A\u9009\u62E9"}`);
   trigger.querySelector(".compact-select-value").textContent = selectedOption?.textContent?.trim() || "\u672A\u9009\u62E9";
-  menu.innerHTML = Array.from(select.options).map((option, index) => `<button class="compact-select-option" type="button" role="option" data-option-index="${index}" aria-selected="${option.selected}" ${option.disabled ? "disabled" : ""} ${option.hidden ? "hidden" : ""}>${escapeHtml4(option.textContent?.trim() || "\u672A\u547D\u540D\u9009\u9879")}</button>`).join("");
+  menu.innerHTML = Array.from(select.options).map((option, index) => `<button class="compact-select-option" type="button" role="option" data-option-index="${index}" aria-selected="${option.selected}" ${option.disabled ? "disabled" : ""} ${option.hidden ? "hidden" : ""}>${escapeHtml3(option.textContent?.trim() || "\u672A\u547D\u540D\u9009\u9879")}</button>`).join("");
 }
 function initializeCompactSelects() {
   compactSelectTargets().forEach((select) => {
@@ -8762,7 +8500,7 @@ function initializeCompactSelects() {
     trigger.className = "compact-select-trigger";
     trigger.type = "button";
     trigger.setAttribute("aria-expanded", "false");
-    trigger.innerHTML = `<span class="compact-select-label">${escapeHtml4(compactSelectLabel(select))}</span><span class="compact-select-value"></span><i class="compact-select-chevron" aria-hidden="true"></i>`;
+    trigger.innerHTML = `<span class="compact-select-label">${escapeHtml3(compactSelectLabel(select))}</span><span class="compact-select-value"></span><i class="compact-select-chevron" aria-hidden="true"></i>`;
     menu.className = "compact-select-menu";
     menu.setAttribute("role", "listbox");
     menu.setAttribute("aria-label", compactSelectLabel(select));
@@ -8834,7 +8572,7 @@ function displayDeviceName(name) {
 }
 function renderWorkspaceControls() {
   const deviceSelect = document.getElementById("deviceSelect"), tests = state.workspaceDevice?.tests || [];
-  deviceSelect.innerHTML = state.workspaceDevices.length ? state.workspaceDevices.map((device) => `<option value="${escapeHtml4(device.id)}" ${device.id === state.workspaceDeviceId ? "selected" : ""}>${escapeHtml4(displayDeviceName(device.name))}</option>`).join("") : `<option value="">\u5C1A\u672A\u5BFC\u5165\u8BBE\u5907</option>`;
+  deviceSelect.innerHTML = state.workspaceDevices.length ? state.workspaceDevices.map((device) => `<option value="${escapeHtml3(device.id)}" ${device.id === state.workspaceDeviceId ? "selected" : ""}>${escapeHtml3(displayDeviceName(device.name))}</option>`).join("") : `<option value="">\u5C1A\u672A\u5BFC\u5165\u8BBE\u5907</option>`;
   const natural = (left, right) => left.localeCompare(right, void 0, { numeric: true });
   const ungroupedTests = tests.some((test) => !String(test.group || "").trim());
   const groups = [.../* @__PURE__ */ new Set([
@@ -8845,12 +8583,12 @@ function renderWorkspaceControls() {
   const selectedGroup = groups.includes(state.activeTestGroup) ? state.activeTestGroup : groups[0] || "";
   state.activeTestGroup = selectedGroup;
   const groupSelect = document.getElementById("testGroupSelect");
-  groupSelect.innerHTML = groups.length ? groups.map((group) => `<option value="${escapeHtml4(group)}" title="${escapeHtml4(group || "\u672A\u5206\u7EC4")}" ${group === selectedGroup ? "selected" : ""}>${escapeHtml4(group || "\u672A\u5206\u7EC4")}</option>`).join("") : `<option value="">\u5C1A\u65E0\u6D4B\u8BD5\u7EC4</option>`;
+  groupSelect.innerHTML = groups.length ? groups.map((group) => `<option value="${escapeHtml3(group)}" title="${escapeHtml3(group || "\u672A\u5206\u7EC4")}" ${group === selectedGroup ? "selected" : ""}>${escapeHtml3(group || "\u672A\u5206\u7EC4")}</option>`).join("") : `<option value="">\u5C1A\u65E0\u6D4B\u8BD5\u7EC4</option>`;
   groupSelect.title = selectedGroup || (groups.length ? "\u672A\u5206\u7EC4" : "\u5C1A\u65E0\u6D4B\u8BD5\u7EC4");
   groupSelect.disabled = !state.workspaceDeviceId || !groups.length;
   const testSelect = document.getElementById("testCaseSelect");
   const visibleTests = tests.filter((test) => String(test.group || "").trim() === selectedGroup).sort((left, right) => natural(left.name, right.name));
-  testSelect.innerHTML = visibleTests.length ? visibleTests.map((test) => `<option value="${escapeHtml4(test.id)}" title="${escapeHtml4(test.name)}" ${test.id === state.testCaseId ? "selected" : ""}>${escapeHtml4(test.name)}</option>`).join("") : `<option value="">\u8BE5\u7EC4\u6682\u65E0\u6D4B\u8BD5</option>`;
+  testSelect.innerHTML = visibleTests.length ? visibleTests.map((test) => `<option value="${escapeHtml3(test.id)}" title="${escapeHtml3(test.name)}" ${test.id === state.testCaseId ? "selected" : ""}>${escapeHtml3(test.name)}</option>`).join("") : `<option value="">\u8BE5\u7EC4\u6682\u65E0\u6D4B\u8BD5</option>`;
   testSelect.title = visibleTests.find((test) => test.id === state.testCaseId)?.name || "\u8BE5\u7EC4\u6682\u65E0\u6D4B\u8BD5";
   testSelect.disabled = !visibleTests.length;
   const hasTest = Boolean(state.testCaseId);
@@ -8882,7 +8620,7 @@ function renderWorkspaceControls() {
     dual: "\u53CC\u8154\u975E\u7EA7\u8054",
     cascade: "\u7EA7\u8054"
   }[detectDeviceTopologyLayout(state.device)];
-  document.getElementById("deviceSummary").innerHTML = state.device ? `<span class="chip good">${escapeHtml4(deviceType)}</span>` : `<span class="chip">\u5C1A\u672A\u9009\u62E9\u8BBE\u5907</span>`;
+  document.getElementById("deviceSummary").innerHTML = state.device ? `<span class="chip good">${escapeHtml3(deviceType)}</span>` : `<span class="chip">\u5C1A\u672A\u9009\u62E9\u8BBE\u5907</span>`;
   const busy = runPreparationActive || state.batchRunning;
   document.getElementById("runStrategyFields").disabled = busy;
   document.getElementById("openRunSettingsButton").disabled = busy;
@@ -8920,14 +8658,14 @@ function renderTestCatalog(tests) {
     const copyLabel = pending?.mode === "copy" && pending.sourceTestId === test.id ? "\u590D\u5236\u4E2D\u2026" : "\u590D\u5236";
     const baseline = companyCapacityBaselineFor(state.workspaceDevice?.name, test.name);
     const baselineLabel = Number.isFinite(baseline) ? `<span class="test-list-baseline">Baseline ${baseline.toFixed(1)} \u7247/h</span>` : "";
-    return `<div class="test-list-row" data-test-row="${escapeHtml4(test.id)}" role="listitem">
-      <div class="test-list-name"><strong>${escapeHtml4(test.name || "\u672A\u547D\u540D\u6D4B\u8BD5")}</strong>${baselineLabel}</div>
-      <div class="test-row-actions"><button class="btn small primary" type="button" data-test-action="edit" data-test-id="${escapeHtml4(test.id)}" ${disabled}>\u7F16\u8F91</button><button class="btn small" type="button" data-test-action="copy" data-test-id="${escapeHtml4(test.id)}" ${disabled}>${copyLabel}</button><button class="btn small danger" type="button" data-test-action="delete" data-test-id="${escapeHtml4(test.id)}" ${state.workspaceDevice?.tests?.length <= 1 || pending ? "disabled" : ""}>\u5220\u9664</button></div>
+    return `<div class="test-list-row" data-test-row="${escapeHtml3(test.id)}" role="listitem">
+      <div class="test-list-name"><strong>${escapeHtml3(test.name || "\u672A\u547D\u540D\u6D4B\u8BD5")}</strong>${baselineLabel}</div>
+      <div class="test-row-actions"><button class="btn small primary" type="button" data-test-action="edit" data-test-id="${escapeHtml3(test.id)}" ${disabled}>\u7F16\u8F91</button><button class="btn small" type="button" data-test-action="copy" data-test-id="${escapeHtml3(test.id)}" ${disabled}>${copyLabel}</button><button class="btn small danger" type="button" data-test-action="delete" data-test-id="${escapeHtml3(test.id)}" ${state.workspaceDevice?.tests?.length <= 1 || pending ? "disabled" : ""}>\u5220\u9664</button></div>
     </div>`;
   }).join("");
   const pendingRow = pending ? `<div class="test-list-row test-list-row-pending" role="status">
     <span class="test-creation-spinner" aria-hidden="true"></span>
-    <strong>${pending.mode === "copy" ? `\u6B63\u5728\u590D\u5236\u201C${escapeHtml4(pending.sourceName)}\u201D` : "\u6B63\u5728\u65B0\u5EFA\u6D4B\u8BD5"}\uFF0C\u8BF7\u7A0D\u5019\u2026</strong>
+    <strong>${pending.mode === "copy" ? `\u6B63\u5728\u590D\u5236\u201C${escapeHtml3(pending.sourceName)}\u201D` : "\u6B63\u5728\u65B0\u5EFA\u6D4B\u8BD5"}\uFF0C\u8BF7\u7A0D\u5019\u2026</strong>
   </div>` : "";
   body.innerHTML = rows + pendingRow;
   body.setAttribute("aria-busy", String(Boolean(pending)));
@@ -9551,7 +9289,7 @@ async function switchTab(name, managementSection = null, { result, returnFromDia
     if (requestedManagementSection) await switchManagementSection(requestedManagementSection);
     return;
   }
-  if ((runPreparationActive || state.batchRunning) && !["schedule", "analysis", "playback", "gantt", "theory-capacity"].includes(name)) return;
+  if ((runPreparationActive || state.batchRunning) && !["schedule", "analysis", "playback", "gantt"].includes(name)) return;
   navigationPending = true;
   try {
     if (!leavingDiagnostic && !await settleTestDraft()) return;
@@ -9593,7 +9331,6 @@ async function switchTab(name, managementSection = null, { result, returnFromDia
       visualizationWorkspace.loadResult(result.url, result.name, result.logUrl).catch((error) => writeTerminal(`$ \u56DE\u653E\u8BCA\u65AD\u52A0\u8F7D\u5931\u8D25
   ${error.message || "\u672A\u77E5\u9519\u8BEF"}`, true));
     }
-    if (name === "theory-capacity") window.scrollTo(0, 0);
     renderWorkspaceControls();
   } catch (error) {
     setWorkspaceStatus(`\u65E0\u6CD5\u79BB\u5F00\u6D4B\u8BD5\uFF1A${error.message}`, "dirty");
@@ -9699,10 +9436,10 @@ function renderContextCleans(scope, routeIndex, stageIndex = -1) {
     const modules = stringList(clean?.modules);
     const moduleSummary = modules.length ? modules.join(" / ") : "\u672A\u9009\u62E9\u8154\u5BA4";
     return `<div class="context-clean-item">
-      <div><strong>${escapeHtml4(cleanName)}</strong><small>${escapeHtml4(placement.label)} \xB7 ${escapeHtml4(moduleSummary)}</small></div>
+      <div><strong>${escapeHtml3(cleanName)}</strong><small>${escapeHtml3(placement.label)} \xB7 ${escapeHtml3(moduleSummary)}</small></div>
       <div class="context-clean-actions">
-        <button class="btn small" type="button" data-action="edit-context-clean" data-clean-scope="${scope}" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-placement="${placement.key}" data-clean-name="${escapeHtml4(cleanName)}">\u7F16\u8F91</button>
-        <button class="btn danger small" type="button" data-action="remove-context-clean" data-clean-scope="${scope}" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-placement="${placement.key}" data-clean-name="${escapeHtml4(cleanName)}">\u79FB\u9664</button>
+        <button class="btn small" type="button" data-action="edit-context-clean" data-clean-scope="${scope}" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-placement="${placement.key}" data-clean-name="${escapeHtml3(cleanName)}">\u7F16\u8F91</button>
+        <button class="btn danger small" type="button" data-action="remove-context-clean" data-clean-scope="${scope}" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-placement="${placement.key}" data-clean-name="${escapeHtml3(cleanName)}">\u79FB\u9664</button>
       </div>
     </div>`;
   }).join("")}</div>`;
@@ -9714,7 +9451,7 @@ function updateCleanDialogFields() {
   const definition = cleanPlacementDefinitions(context.scope).find((item) => item.key === placement);
   const typeSelect = document.getElementById("cleanType");
   const currentType = typeSelect.value || context.draft.cleanType;
-  typeSelect.innerHTML = CLEAN_TYPE_DEFINITIONS.filter((item) => definition?.types.includes(item.key)).map((item) => `<option value="${item.key}">${escapeHtml4(item.label)}</option>`).join("");
+  typeSelect.innerHTML = CLEAN_TYPE_DEFINITIONS.filter((item) => definition?.types.includes(item.key)).map((item) => `<option value="${item.key}">${escapeHtml3(item.label)}</option>`).join("");
   typeSelect.value = definition?.types.includes(currentType) ? currentType : definition?.types[0] || "";
   updateCleanIdleTimeFields(document, typeSelect.value);
   const isDummyClean = ["dummy", "dummywac"].includes(typeSelect.value);
@@ -9741,9 +9478,9 @@ function openCleanDialog(scope, routeIndex, stageIndex = -1, cleanName = "", pla
   document.getElementById("cleanDialogTitle").textContent = `${cleanName ? "\u7F16\u8F91" : "\u65B0\u589E"} ${scope === "route" ? "Job" : "RouteStep"} Clean`;
   document.getElementById("cleanDialogDescription").textContent = scope === "route" ? "Clean \u53EA\u4F5C\u7528\u4E8E\u5F53\u524D PJob \u7684\u6240\u9009\u8DEF\u5F84\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u8DEF\u5F84\u6A21\u677F\u6216\u5176\u4ED6 PJob\u3002" : "Clean \u53EA\u4F5C\u7528\u4E8E\u5F53\u524D PJob \u7684\u8FD9\u4E2A Step\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u8DEF\u5F84\u6A21\u677F\u6216\u5176\u4ED6 PJob\u3002";
   const placementSelect = document.getElementById("cleanPlacement");
-  placementSelect.innerHTML = definitions.map((item) => `<option value="${item.key}">${escapeHtml4(item.label)}</option>`).join("");
+  placementSelect.innerHTML = definitions.map((item) => `<option value="${item.key}">${escapeHtml3(item.label)}</option>`).join("");
   placementSelect.value = selectedPlacement;
-  document.getElementById("cleanType").innerHTML = `<option value="${draft.cleanType}">${escapeHtml4(draft.cleanType)}</option>`;
+  document.getElementById("cleanType").innerHTML = `<option value="${draft.cleanType}">${escapeHtml3(draft.cleanType)}</option>`;
   const idleTime = supportsCleanIdleTime(draft.cleanType) ? cleanIdleTimeValues(draft) : cleanIdleTimeValues({});
   document.getElementById("cleanIdleTimeMin").value = String(idleTime.lower);
   document.getElementById("cleanIdleTimeMax").value = String(idleTime.upper);
@@ -9754,7 +9491,7 @@ function openCleanDialog(scope, routeIndex, stageIndex = -1, cleanName = "", pla
   const selectedModules = new Set(stringList(draft.modules));
   const moduleHost = document.getElementById("cleanModuleOptions");
   const modules = cleanContextModules(scope, routeIndex, stageIndex);
-  moduleHost.innerHTML = modules.length ? modules.map((module) => `<label class="clean-module-option"><input type="checkbox" name="cleanModule" value="${escapeHtml4(module)}" ${selectedModules.has(module) ? "checked" : ""}><span>${escapeHtml4(module)}</span></label>`).join("") : `<span class="clean-dialog-empty">\u5F53\u524D\u8303\u56F4\u6CA1\u6709\u53EF\u914D\u7F6E\u7684\u52A0\u5DE5\u8154\u5BA4</span>`;
+  moduleHost.innerHTML = modules.length ? modules.map((module) => `<label class="clean-module-option"><input type="checkbox" name="cleanModule" value="${escapeHtml3(module)}" ${selectedModules.has(module) ? "checked" : ""}><span>${escapeHtml3(module)}</span></label>`).join("") : `<span class="clean-dialog-empty">\u5F53\u524D\u8303\u56F4\u6CA1\u6709\u53EF\u914D\u7F6E\u7684\u52A0\u5DE5\u8154\u5BA4</span>`;
   document.getElementById("cleanDialogError").textContent = "";
   document.getElementById("deleteCleanBindingButton").hidden = !cleanName;
   updateCleanDialogFields();
@@ -9841,8 +9578,8 @@ function removeContextClean(scope, routeIndex, stageIndex, placement, cleanName)
 }
 function renderCandidatePicker(routeIndex, stageIndex, allowed, candidates) {
   const selected = new Set(candidates);
-  const summary = candidates.length ? candidates.map((name) => `<span class="chip">${escapeHtml4(name)}</span>`).join("") : `<span class="candidate-picker-empty">\u9009\u62E9\u8BBE\u5907</span>`;
-  return `<details class="candidate-picker" onclick="event.stopPropagation()"><summary>${summary}</summary><div class="candidate-picker-menu">${allowed.map((name) => `<label class="candidate-option"><input type="checkbox" data-scope="stage-candidate-toggle" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-candidate="${escapeHtml4(name)}" ${selected.has(name) ? "checked" : ""}><span>${escapeHtml4(name)}</span></label>`).join("")}</div></details>`;
+  const summary = candidates.length ? candidates.map((name) => `<span class="chip">${escapeHtml3(name)}</span>`).join("") : `<span class="candidate-picker-empty">\u9009\u62E9\u8BBE\u5907</span>`;
+  return `<details class="candidate-picker" onclick="event.stopPropagation()"><summary>${summary}</summary><div class="candidate-picker-menu">${allowed.map((name) => `<label class="candidate-option"><input type="checkbox" data-scope="stage-candidate-toggle" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-candidate="${escapeHtml3(name)}" ${selected.has(name) ? "checked" : ""}><span>${escapeHtml3(name)}</span></label>`).join("")}</div></details>`;
 }
 function refreshCandidatePicker(control) {
   const picker = control.closest(".candidate-picker");
@@ -9855,7 +9592,7 @@ function refreshCandidatePicker(control) {
   const candidates = [...new Set((stage.visits || []).map((visit) => visit.stationName).filter(Boolean))];
   const summary = picker.querySelector("summary");
   if (summary) {
-    summary.innerHTML = candidates.length ? candidates.map((name) => `<span class="chip">${escapeHtml4(name)}</span>`).join("") : `<span class="candidate-picker-empty">\u9009\u62E9\u8BBE\u5907</span>`;
+    summary.innerHTML = candidates.length ? candidates.map((name) => `<span class="chip">${escapeHtml3(name)}</span>`).join("") : `<span class="candidate-picker-empty">\u9009\u62E9\u8BBE\u5907</span>`;
   }
   const row = control.closest("[data-step-card]");
   if (row) {
@@ -9870,7 +9607,7 @@ function refreshCandidatePicker(control) {
 }
 function renderReadonlyCandidates(stage) {
   const candidates = [...new Set((stage?.visits || []).map((visit) => visit.stationName).filter(Boolean))];
-  return candidates.length ? candidates.map((name) => `<span class="chip">${escapeHtml4(name)}</span>`).join("") : `<span class="candidate-picker-empty">\u672A\u9009\u62E9</span>`;
+  return candidates.length ? candidates.map((name) => `<span class="chip">${escapeHtml3(name)}</span>`).join("") : `<span class="candidate-picker-empty">\u672A\u9009\u62E9</span>`;
 }
 function renderSteps(route, routeIndex) {
   return route.stages.map((stage, stageIndex) => {
@@ -9975,10 +9712,10 @@ function renderRoutes() {
   state.routeProcessFilter = selectedProcess?.key || "";
   const selectedStructure = selectedProcess?.structures.find((structure) => structure.key === state.routeParallelFilter) || selectedProcess?.structures[0];
   state.routeParallelFilter = selectedStructure?.key || "";
-  processSelect.innerHTML = processGroups.map((group) => `<option value="${escapeHtml4(group.key)}">${escapeHtml4(group.label)}</option>`).join("");
+  processSelect.innerHTML = processGroups.map((group) => `<option value="${escapeHtml3(group.key)}">${escapeHtml3(group.label)}</option>`).join("");
   processSelect.value = state.routeProcessFilter;
   processSelect.disabled = !processGroups.length;
-  parallelSelect.innerHTML = (selectedProcess?.structures || []).map((structure) => `<option value="${escapeHtml4(structure.key)}">${escapeHtml4(structure.label)}</option>`).join("");
+  parallelSelect.innerHTML = (selectedProcess?.structures || []).map((structure) => `<option value="${escapeHtml3(structure.key)}">${escapeHtml3(structure.label)}</option>`).join("");
   parallelSelect.value = state.routeParallelFilter;
   parallelSelect.disabled = !selectedProcess?.structures.length;
   initializeCompactSelects();
@@ -9994,7 +9731,7 @@ function renderRoutes() {
     const compactPath = routePickerCompactPath(route, false);
     const actions = routeOpen ? `<button class="btn small" type="button" disabled>\u7F16\u8F91</button><button class="btn primary small" type="button" data-action="save-route" data-route-index="${routeIndex}">\u4FDD\u5B58</button><button class="btn small" type="button" data-action="cancel-route-edit" data-route-index="${routeIndex}">\u53D6\u6D88</button>` : `<button class="btn small" type="button" data-action="edit-route" data-route-index="${routeIndex}" ${anotherRouteEditing ? "disabled" : ""}>\u7F16\u8F91</button><button class="btn small" type="button" data-action="copy-route" data-route-index="${routeIndex}" ${anotherRouteEditing ? "disabled" : ""}>\u590D\u5236</button><button class="btn danger small" type="button" data-action="remove-route" data-index="${routeIndex}" ${anotherRouteEditing ? "disabled" : ""}>\u5220\u9664</button>`;
     return `<article class="route-summary-card ${routeOpen ? "is-editing" : ""}"><div class="route-summary-head"><div class="route-summary-toggle">
-      <span class="route-summary-content"><span class="route-summary-primary"><span class="route-summary-id">${routePickerShortId(route)}</span><strong title="${escapeHtml4(compactPath)}">${escapeHtml4(compactPath)}</strong></span></span></div>
+      <span class="route-summary-content"><span class="route-summary-primary"><span class="route-summary-id">${routePickerShortId(route)}</span><strong title="${escapeHtml3(compactPath)}">${escapeHtml3(compactPath)}</strong></span></span></div>
       <div class="route-summary-actions">${actions}</div>
     </div>${routeOpen ? renderRouteDetails(route, routeIndex) : ""}</article>`;
   }).join("");
@@ -10068,17 +9805,17 @@ function renderRoutePropertyTags(route) {
   const hasResidency = routeHasTimeConstraint(route, "residencyConstraint");
   const hasQTime = routeHasTimeConstraint(route, "qTimeLimit");
   const tags = [];
-  if (cleanSummary !== "\u65E0") tags.push(`<span class="route-property-tag clean-active" title="\u6E05\u6D01\uFF1A${escapeHtml4(cleanSummary)}">${escapeHtml4(cleanSummary)}</span>`);
+  if (cleanSummary !== "\u65E0") tags.push(`<span class="route-property-tag clean-active" title="\u6E05\u6D01\uFF1A${escapeHtml3(cleanSummary)}">${escapeHtml3(cleanSummary)}</span>`);
   if (hasResidency) tags.push(`<span class="route-property-tag constraint-active" title="\u9A7B\u7559\u65F6\u95F4\u7EA6\u675F\uFF1A\u5DF2\u914D\u7F6E">\u9A7B\u7559\u7EA6\u675F</span>`);
-  if (buffer.index > 0) tags.push(`<span class="route-property-tag buffer-${buffer.tone}" title="Buffer \u4F7F\u7528\u6A21\u5F0F ${buffer.index}\uFF1A${escapeHtml4(buffer.label)}">${escapeHtml4(buffer.label)}</span>`);
+  if (buffer.index > 0) tags.push(`<span class="route-property-tag buffer-${buffer.tone}" title="Buffer \u4F7F\u7528\u6A21\u5F0F ${buffer.index}\uFF1A${escapeHtml3(buffer.label)}">${escapeHtml3(buffer.label)}</span>`);
   if (hasQTime) tags.push(`<span class="route-property-tag qtime-active" title="QTime\uFF1A\u5DF2\u914D\u7F6E">QTime</span>`);
   return tags.length ? `<span class="route-property-tags">${tags.join("")}</span>` : "";
 }
 function renderPJobRouteCard(route, baseline) {
   const routeIndex = state.routes.indexOf(route), selected = route === baseline;
   const compactPath = routePickerCompactPath(route, false);
-  return `<button type="button" class="pjob-route-card ${selected ? "selected" : ""}" data-action="select-pjob-route" data-route-index="${routeIndex}" aria-pressed="${selected}" title="${escapeHtml4(compactPath)}">
-    <span class="pjob-route-card-head"><span class="pjob-route-card-id">${routePickerShortId(route)}</span><strong class="pjob-route-card-path">${escapeHtml4(compactPath)}</strong>${selected ? `<span class="pjob-route-card-current">\u5F53\u524D\u9009\u62E9</span>` : ""}</span>
+  return `<button type="button" class="pjob-route-card ${selected ? "selected" : ""}" data-action="select-pjob-route" data-route-index="${routeIndex}" aria-pressed="${selected}" title="${escapeHtml3(compactPath)}">
+    <span class="pjob-route-card-head"><span class="pjob-route-card-id">${routePickerShortId(route)}</span><strong class="pjob-route-card-path">${escapeHtml3(compactPath)}</strong>${selected ? `<span class="pjob-route-card-current">\u5F53\u524D\u9009\u62E9</span>` : ""}</span>
   </button>`;
 }
 function renderRouteInstanceSteps(route, pjob, loadPort = "") {
@@ -10109,7 +9846,7 @@ function renderRouteBufferEditor(routeIndex, context) {
   const bufferModes = ["No Buffer", "\u5F3A\u5236 Buffer Out", "\u5F3A\u5236 Buffer In", "\u975E\u5F3A\u5236 Buffer Out", "\u975E\u5F3A\u5236 Buffer In"];
   return `<section class="route-instance-buffer">
     <label for="route-${routeIndex}-buffer-option">Buffer Option</label>
-    <select id="route-${routeIndex}-buffer-option" data-compact-label="Buffer Option" data-scope="test-route" data-route-index="${routeIndex}" data-round-index="${context.roundIndex}" data-cjob-index="${context.cjobIndex}" data-pjob-index="${context.pjobIndex}" data-key="bufferOption">${bufferModes.map((label, value) => `<option value="${value}" ${value === current ? "selected" : ""}>${value} \xB7 ${escapeHtml4(label)}</option>`).join("")}</select>
+    <select id="route-${routeIndex}-buffer-option" data-compact-label="Buffer Option" data-scope="test-route" data-route-index="${routeIndex}" data-round-index="${context.roundIndex}" data-cjob-index="${context.cjobIndex}" data-pjob-index="${context.pjobIndex}" data-key="bufferOption">${bufferModes.map((label, value) => `<option value="${value}" ${value === current ? "selected" : ""}>${value} \xB7 ${escapeHtml3(label)}</option>`).join("")}</select>
   </section>`;
 }
 function renderPJobRouteDialogGroup(processKey, structureKey) {
@@ -10147,7 +9884,7 @@ function renderPJobRouteDialogGroup(processKey, structureKey) {
   detailHost.hidden = true;
   detailHost.innerHTML = "";
   const parallelSelect = document.getElementById("pjobRouteParallel");
-  parallelSelect.innerHTML = (selectedProcess?.structures || []).map((structure) => `<option value="${escapeHtml4(structure.key)}" ${structure.key === context.structureKey ? "selected" : ""}>${escapeHtml4(structure.label)}</option>`).join("") || `<option value="">\u6682\u65E0\u7ED3\u6784</option>`;
+  parallelSelect.innerHTML = (selectedProcess?.structures || []).map((structure) => `<option value="${escapeHtml3(structure.key)}" ${structure.key === context.structureKey ? "selected" : ""}>${escapeHtml3(structure.label)}</option>`).join("") || `<option value="">\u6682\u65E0\u7ED3\u6784</option>`;
   document.getElementById("pjobRouteDialogContext").textContent = selectedStructure ? `${selectedProcess.label} \xB7 ${selectedStructure.label} \xB7 ${selectedStructure.routes.length} \u6761\u5019\u9009\u8DEF\u5F84` : "\u5F53\u524D\u5DE5\u5E8F\u6CA1\u6709\u53EF\u7528\u8DEF\u5F84";
   cardList.innerHTML = (selectedStructure?.routes || []).length ? selectedStructure.routes.map(({ route }) => renderPJobRouteCard(route, selectedRoute)).join("") : `<div class="pjob-route-dialog-empty">\u5F53\u524D\u5DE5\u5E8F\u6CA1\u6709\u53EF\u9009\u62E9\u7684\u8DEF\u5F84</div>`;
 }
@@ -10172,7 +9909,7 @@ function openPJobRoutePicker(button) {
   };
   document.getElementById("pjobRouteDialogTitle").textContent = `\u9009\u62E9 ${pjob.jobName} \u7684\u8DEF\u5F84`;
   const processSelect = document.getElementById("pjobRouteProcess");
-  processSelect.innerHTML = groups.length ? groups.map((group) => `<option value="${escapeHtml4(group.key)}" ${group.key === pjobRoutePickerContext.processKey ? "selected" : ""}>${escapeHtml4(group.label)}</option>`).join("") : `<option value="">\u6682\u65E0\u5DE5\u5E8F</option>`;
+  processSelect.innerHTML = groups.length ? groups.map((group) => `<option value="${escapeHtml3(group.key)}" ${group.key === pjobRoutePickerContext.processKey ? "selected" : ""}>${escapeHtml3(group.label)}</option>`).join("") : `<option value="">\u6682\u65E0\u5DE5\u5E8F</option>`;
   renderPJobRouteDialogGroup(pjobRoutePickerContext.processKey, pjobRoutePickerContext.structureKey);
   button.setAttribute("aria-expanded", "true");
   const dialog = document.getElementById("pjobRouteDialog");
@@ -10208,7 +9945,7 @@ function renderPJobRoutePicker(pjob, roundIndex, cjobIndex, pjobIndex) {
   const compactPath = runtimeRoute ? routePickerCompactPath(runtimeRoute, true, pjob.loadPort) : "\u672A\u9009\u62E9\u8DEF\u5F84";
   const common = `data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-pjob-index="${pjobIndex}"`;
   return `<div class="pjob-route-picker">
-    <div class="pjob-route-current" title="${escapeHtml4(compactPath)}"><span class="pjob-route-current-path">${escapeHtml4(compactPath)}</span>${runtimeRoute ? renderRoutePropertyTags(runtimeRoute) : ""}</div>
+    <div class="pjob-route-current" title="${escapeHtml3(compactPath)}"><span class="pjob-route-current-path">${escapeHtml3(compactPath)}</span>${runtimeRoute ? renderRoutePropertyTags(runtimeRoute) : ""}</div>
     <button type="button" class="pjob-route-open" data-action="open-pjob-route-picker" aria-label="\u9009\u62E9\u5177\u4F53\u8DEF\u5F84" aria-haspopup="dialog" aria-controls="pjobRouteDialog" aria-expanded="false" ${common}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>`;
 }
@@ -10228,20 +9965,20 @@ function renderRounds() {
       const occupiedLoadPorts = new Set(
         round.cjobs.filter((_item, index) => index !== cjobIndex).map((item) => item.loadPort)
       );
-      const loadPortOptions = state.loadPorts.map((loadPort) => `<option value="${escapeHtml4(loadPort)}" ${loadPort === cjob.loadPort ? "selected" : ""} ${occupiedLoadPorts.has(loadPort) ? "disabled" : ""}>${escapeHtml4(loadPort)}</option>`).join("");
+      const loadPortOptions = state.loadPorts.map((loadPort) => `<option value="${escapeHtml3(loadPort)}" ${loadPort === cjob.loadPort ? "selected" : ""} ${occupiedLoadPorts.has(loadPort) ? "disabled" : ""}>${escapeHtml3(loadPort)}</option>`).join("");
       const pjobRows = cjob.pjobs.map((pjob, pjobIndex) => {
         const pjobFieldPrefix = `${fieldPrefix}-pjob-${pjobIndex}`;
         return `<div class="pjob-row">
-          <div class="pjob-identity"><span>PJob</span><strong>${escapeHtml4(pjob.jobName)}</strong></div>
+          <div class="pjob-identity"><span>PJob</span><strong>${escapeHtml3(pjob.jobName)}</strong></div>
           <label class="pjob-field pjob-material" for="${pjobFieldPrefix}-wafer-count"><span>Material</span><input id="${pjobFieldPrefix}-wafer-count" class="pjob-number" type="number" min="1" max="25" inputmode="numeric" data-scope="pjob" data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-pjob-index="${pjobIndex}" data-key="waferCount" value="${Number(pjob.waferCount)}"></label>
           <label class="pjob-field pjob-priority" for="${pjobFieldPrefix}-priority"><span>Priority</span><input id="${pjobFieldPrefix}-priority" class="pjob-number" type="number" min="1" inputmode="numeric" data-scope="pjob" data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-pjob-index="${pjobIndex}" data-key="priority" value="${Number(pjob.priority)}"></label>
           <div class="pjob-field pjob-origin-route"><span>OriginRoute</span>${renderPJobRoutePicker(pjob, roundIndex, cjobIndex, pjobIndex)}</div>
-          <button class="btn danger icon pjob-remove" type="button" aria-label="\u5220\u9664 ${escapeHtml4(pjob.jobName)}" title="\u5220\u9664 ${escapeHtml4(pjob.jobName)}" data-action="remove-pjob" data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-pjob-index="${pjobIndex}" ${cjob.pjobs.length <= 1 ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6m4-6v6M9 7l1-2h4l1 2M7 7l1 13h8l1-13"/></svg></button>
+          <button class="btn danger icon pjob-remove" type="button" aria-label="\u5220\u9664 ${escapeHtml3(pjob.jobName)}" title="\u5220\u9664 ${escapeHtml3(pjob.jobName)}" data-action="remove-pjob" data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-pjob-index="${pjobIndex}" ${cjob.pjobs.length <= 1 ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6m4-6v6M9 7l1-2h4l1 2M7 7l1 13h8l1-13"/></svg></button>
         </div>`;
       }).join("");
       return `<section class="cjob-card">
         <header class="cjob-head">
-          <div class="cjob-title"><strong>CJob ${cjobIndex + 1}</strong><span class="cjob-task-id">TaskID ${escapeHtml4(cjob.taskId)}</span></div>
+          <div class="cjob-title"><strong>CJob ${cjobIndex + 1}</strong><span class="cjob-task-id">TaskID ${escapeHtml3(cjob.taskId)}</span></div>
           <div class="cjob-controls">
             <div class="field cjob-job-type"><label for="${fieldPrefix}-job-type">JobType</label><select id="${fieldPrefix}-job-type" data-scope="cjob" data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-key="jobType">${CJOB_TYPES.map((value) => `<option ${value === cjob.jobType ? "selected" : ""}>${value}</option>`).join("")}</select></div>
             <div class="field cjob-load-port"><label for="${fieldPrefix}-load-port">LoadPort</label><select id="${fieldPrefix}-load-port" data-scope="cjob" data-round-index="${roundIndex}" data-cjob-index="${cjobIndex}" data-key="loadPort" aria-label="CJob ${cjobIndex + 1} LoadPort">${loadPortOptions}</select></div>
@@ -10263,12 +10000,12 @@ function renderRounds() {
 }
 function renderStepNumberField(label, key, value, routeIndex, stageIndex, options = {}) {
   const inputId = `step-${routeIndex}-${stageIndex}-${key}`;
-  const helper = options.helper ? `<small class="field-help">${escapeHtml4(options.helper)}</small>` : "";
+  const helper = options.helper ? `<small class="field-help">${escapeHtml3(options.helper)}</small>` : "";
   const minimum = options.minimum === void 0 ? "" : ` min="${options.minimum}"`;
   return `<div class="step-edit-field">
-    <label for="${inputId}">${escapeHtml4(label)}</label>
+    <label for="${inputId}">${escapeHtml3(label)}</label>
     <div class="step-number-control">
-      <input id="${inputId}" type="number" inputmode="decimal" step="${options.step || "0.1"}"${minimum} data-scope="test-step" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-round-index="${state.drawer?.roundIndex}" data-cjob-index="${state.drawer?.cjobIndex}" data-pjob-index="${state.drawer?.pjobIndex}" data-key="${key}" value="${escapeHtml4(value)}">
+      <input id="${inputId}" type="number" inputmode="decimal" step="${options.step || "0.1"}"${minimum} data-scope="test-step" data-route-index="${routeIndex}" data-stage-index="${stageIndex}" data-round-index="${state.drawer?.roundIndex}" data-cjob-index="${state.drawer?.cjobIndex}" data-pjob-index="${state.drawer?.pjobIndex}" data-key="${key}" value="${escapeHtml3(value)}">
       <span aria-hidden="true">s</span>
     </div>
     ${helper}
@@ -10377,28 +10114,28 @@ function renderRobotSlots() {
     ).size;
     const tokens = armGroups.map((group) => group.slotIds.map((slotId) => `
       <span class="robot-slot-token ${selected.includes(slotId) ? "is-active" : ""}">
-        ${escapeHtml4(group.armName)} \xB7 Slot ${slotId}
+        ${escapeHtml3(group.armName)} \xB7 Slot ${slotId}
       </span>
     `).join("")).join("");
     return `
-      <article class="robot-slot-card" data-robot-slot-card="${escapeHtml4(robotName)}">
+      <article class="robot-slot-card" data-robot-slot-card="${escapeHtml3(robotName)}">
         <header class="robot-slot-card-head">
           <div class="robot-slot-card-title">
             <span class="robot-slot-card-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="11" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M8 18v3m8-3v3"/></svg>
             </span>
             <div>
-              <h3>${escapeHtml4(robotName)}</h3>
-              <p>${escapeHtml4(robot.Type || "Robot")} \xB7 \u53EF\u8FBE ${accessibleStationCount} \u4E2A\u7AD9\u70B9</p>
+              <h3>${escapeHtml3(robotName)}</h3>
+              <p>${escapeHtml3(robot.Type || "Robot")} \xB7 \u53EF\u8FBE ${accessibleStationCount} \u4E2A\u7AD9\u70B9</p>
             </div>
           </div>
           <span class="robot-slot-mode">${isSaving ? "\u4FDD\u5B58\u4E2D\u2026" : isDualArm ? "\u53CC\u81C2" : "\u5355\u81C2"}</span>
         </header>
-        <div class="robot-slot-visual" aria-label="${escapeHtml4(robotName)} \u53EF\u7528\u69FD\u4F4D">${tokens}</div>
-        <div class="robot-slot-controls" role="group" aria-label="${escapeHtml4(robotName)} \u5DE5\u4F5C\u6A21\u5F0F">
-          <button class="robot-slot-choice" type="button" data-robot-slot-name="${escapeHtml4(robotName)}" data-robot-arm-count="1" aria-pressed="${String(!isDualArm)}" ${isSaving ? "disabled" : ""}>\u5355\u81C2</button>
-          <button class="robot-slot-choice" type="button" data-robot-slot-name="${escapeHtml4(robotName)}" data-robot-arm-count="2" aria-pressed="${String(isDualArm)}" ${!supportsDualArm || isSaving ? "disabled" : ""}>\u53CC\u81C2</button>
-          <button class="robot-slot-choice robot-slot-default" type="button" data-robot-slot-default="${escapeHtml4(robotName)}" ${isDefault || isSaving ? "disabled" : ""}>\u6062\u590D\u9ED8\u8BA4</button>
+        <div class="robot-slot-visual" aria-label="${escapeHtml3(robotName)} \u53EF\u7528\u69FD\u4F4D">${tokens}</div>
+        <div class="robot-slot-controls" role="group" aria-label="${escapeHtml3(robotName)} \u5DE5\u4F5C\u6A21\u5F0F">
+          <button class="robot-slot-choice" type="button" data-robot-slot-name="${escapeHtml3(robotName)}" data-robot-arm-count="1" aria-pressed="${String(!isDualArm)}" ${isSaving ? "disabled" : ""}>\u5355\u81C2</button>
+          <button class="robot-slot-choice" type="button" data-robot-slot-name="${escapeHtml3(robotName)}" data-robot-arm-count="2" aria-pressed="${String(isDualArm)}" ${!supportsDualArm || isSaving ? "disabled" : ""}>\u53CC\u81C2</button>
+          <button class="robot-slot-choice robot-slot-default" type="button" data-robot-slot-default="${escapeHtml3(robotName)}" ${isDefault || isSaving ? "disabled" : ""}>\u6062\u590D\u9ED8\u8BA4</button>
         </div>
         <p class="robot-slot-card-note">${supportsDualArm ? "\u6309\u7269\u7406 Arm \u5207\u6362\uFF1B\u6BCF\u4E2A Arm \u58F0\u660E\u7684\u591A\u4E2A\u69FD\u4F4D\u4F1A\u4E00\u8D77\u4FDD\u7559\u3002" : `\u8BBE\u5907\u6587\u4EF6\u58F0\u660E 1 \u4E2A Arm\u3001${available.length} \u4E2A\u624B\u69FD\u3002`}</p>
       </article>
@@ -11013,9 +10750,9 @@ function renderOtherAlgorithmOptions(algorithms) {
   state.availableAlgorithms = Array.isArray(algorithms) ? algorithms : [];
   const container = document.getElementById("otherAlgorithmOptions");
   container.innerHTML = state.availableAlgorithms.map((algorithm) => `
-    <label class="strategy-card" data-strategy-card="${escapeHtml4(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml4(algorithm.unavailableReason)}"` : ""}>
-      <input type="radio" name="strategy" value="${escapeHtml4(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}>
-      <b>${escapeHtml4(algorithm.name)}</b>
+    <label class="strategy-card" data-strategy-card="${escapeHtml3(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml3(algorithm.unavailableReason)}"` : ""}>
+      <input type="radio" name="strategy" value="${escapeHtml3(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}>
+      <b>${escapeHtml3(algorithm.name)}</b>
     </label>
   `).join("");
   updateStrategyOptionVisibility();
@@ -11148,10 +10885,10 @@ function openBatchTestSelectionDialog(mode = "run") {
   document.getElementById("batchTestSelectionDialogTitle").textContent = mode === "filter" ? "\u9009\u62E9\u663E\u793A\u7684\u6D4B\u8BD5" : "\u9009\u62E9\u8981\u8FD0\u884C\u7684\u6D4B\u8BD5";
   document.getElementById("batchTestSelectionDialogContext").textContent = mode === "filter" ? `${state.activeTestGroup || "\u672A\u5206\u7EC4"} \xB7 \u5171 ${tests.length} \u9879 \xB7 \u4EC5\u66F4\u65B0\u7ED3\u679C\u533A\u663E\u793A\uFF0C\u4E0D\u4F1A\u5F00\u59CB\u8FD0\u884C` : `${state.activeTestGroup || "\u672A\u5206\u7EC4"} \xB7 \u5171 ${tests.length} \u9879 \xB7 \u5C06\u6309\u4E0B\u5217\u987A\u5E8F\u6267\u884C\u5E76\u5C55\u793A`;
   document.getElementById("batchSelectionList").innerHTML = tests.map((test, index) => `
-    <label class="batch-selection-item" title="${escapeHtml4(`${test.id || ""} \xB7 ${test.name || ""}`)}">
-      <input type="checkbox" value="${escapeHtml4(test.id || "")}" data-batch-test-selection ${mode === "run" || resultTestFilterIds?.has(String(test.id || "")) ? "checked" : ""}>
+    <label class="batch-selection-item" title="${escapeHtml3(`${test.id || ""} \xB7 ${test.name || ""}`)}">
+      <input type="checkbox" value="${escapeHtml3(test.id || "")}" data-batch-test-selection ${mode === "run" || resultTestFilterIds?.has(String(test.id || "")) ? "checked" : ""}>
       <span class="batch-selection-index">t${index + 1}</span>
-      <span class="batch-selection-name">${escapeHtml4(test.name || `\u6D4B\u8BD5 ${index + 1}`)}</span>
+      <span class="batch-selection-name">${escapeHtml3(test.name || `\u6D4B\u8BD5 ${index + 1}`)}</span>
     </label>
   `).join("");
   const rangeStart = document.getElementById("batchSelectionRangeStart");
@@ -11432,8 +11169,8 @@ function openGroupAnalysisOptions() {
   const analyzable = result.items.filter((item) => hasBatchResultMetrics(item) && item.resultUrl);
   const options = document.getElementById("analysisTestOptions");
   options.innerHTML = analyzable.map((item, index) => `
-    <label><input type="checkbox" checked value="${escapeHtml4(String(item.testId || `index-${index}`))}" data-analysis-test>
-      <span><strong>${escapeHtml4(item.testName || `\u6D4B\u8BD5 ${index + 1}`)}</strong><small>${escapeHtml4(validationDisplay(item.validation))}</small></span>
+    <label><input type="checkbox" checked value="${escapeHtml3(String(item.testId || `index-${index}`))}" data-analysis-test>
+      <span><strong>${escapeHtml3(item.testName || `\u6D4B\u8BD5 ${index + 1}`)}</strong><small>${escapeHtml3(validationDisplay(item.validation))}</small></span>
     </label>`).join("");
   document.getElementById("analysisToggleAllTests").textContent = "\u53D6\u6D88\u5168\u9009";
   document.getElementById("analysisDialogProgress").innerHTML = "";
@@ -11449,9 +11186,9 @@ function renderGroupAnalysisProgress(job) {
   const elapsed = Number(job.elapsedSeconds) || 0;
   document.getElementById("analysisDialogProgress").innerHTML = `
     <section class="group-analysis-progress" aria-live="polite">
-      <header><div><small>\u6D4B\u8BD5\u7EC4\u7ED3\u679C\u5206\u6790</small><strong>${escapeHtml4(job.message || "\u6B63\u5728\u5206\u6790")}</strong></div><b>${percent}%</b></header>
+      <header><div><small>\u6D4B\u8BD5\u7EC4\u7ED3\u679C\u5206\u6790</small><strong>${escapeHtml3(job.message || "\u6B63\u5728\u5206\u6790")}</strong></div><b>${percent}%</b></header>
       <div class="group-analysis-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div>
-      <p>${escapeHtml4(job.currentCaseName || "\u6B63\u5728\u51C6\u5907")} \xB7 \u5DF2\u5B8C\u6210 ${Number(job.completedCases) || 0}/${Number(job.totalCases) || 0} \u4E2A\u6D4B\u8BD5 \xB7 \u5DF2\u7528 ${elapsed.toFixed(1)} \u79D2 / ${Number(job.timeBudgetSeconds) || 0} \u79D2</p>
+      <p>${escapeHtml3(job.currentCaseName || "\u6B63\u5728\u51C6\u5907")} \xB7 \u5DF2\u5B8C\u6210 ${Number(job.completedCases) || 0}/${Number(job.totalCases) || 0} \u4E2A\u6D4B\u8BD5 \xB7 \u5DF2\u7528 ${elapsed.toFixed(1)} \u79D2 / ${Number(job.timeBudgetSeconds) || 0} \u79D2</p>
     </section>`;
   showAnalysisWizardStep(3);
 }
@@ -11723,7 +11460,7 @@ function closeBatchTestDetails() {
 }
 function renderBatchTestDetailField(label, value) {
   const text = readonlyText(value);
-  return `<div class="batch-test-detail-field"><span>${escapeHtml4(label)}</span><strong title="${escapeHtml4(text)}">${escapeHtml4(text)}</strong></div>`;
+  return `<div class="batch-test-detail-field"><span>${escapeHtml3(label)}</span><strong title="${escapeHtml3(text)}">${escapeHtml3(text)}</strong></div>`;
 }
 function batchTestDetailRouteSummary(testCase, pjob) {
   const routeName = String(pjob?.routeRef || "");
@@ -11739,7 +11476,7 @@ function renderBatchTestDetails(testCase) {
     const cjobMarkup = cjobs.map((cjob, cjobIndex) => {
       const pjobs = Array.isArray(cjob?.pjobs) ? cjob.pjobs : [];
       const pjobMarkup = pjobs.map((pjob, pjobIndex) => `<div class="batch-test-detail-pjob">
-        <div class="batch-test-detail-pjob-name"><span>PJob</span><strong>${escapeHtml4(pjob?.jobName || `P${pjobIndex + 1}`)}</strong></div>
+        <div class="batch-test-detail-pjob-name"><span>PJob</span><strong>${escapeHtml3(pjob?.jobName || `P${pjobIndex + 1}`)}</strong></div>
         <div class="batch-test-detail-pjob-fields">
           ${renderBatchTestDetailField("Material", pjob?.waferCount)}
           ${renderBatchTestDetailField("Priority", pjob?.priority)}
@@ -11748,7 +11485,7 @@ function renderBatchTestDetails(testCase) {
       </div>`).join("") || '<span class="hint">\u6B64 CJob \u6CA1\u6709 PJob\u3002</span>';
       return `<section class="batch-test-detail-cjob">
         <div class="batch-test-detail-fields">
-          <header class="batch-test-detail-cjob-head"><strong>CJob ${cjobIndex + 1}</strong><span>TaskID ${escapeHtml4(cjob?.taskId)}</span></header>
+          <header class="batch-test-detail-cjob-head"><strong>CJob ${cjobIndex + 1}</strong><span>TaskID ${escapeHtml3(cjob?.taskId)}</span></header>
           ${renderBatchTestDetailField("JobType", cjob?.jobType)}
           ${renderBatchTestDetailField("LoadPort", cjob?.loadPort)}
           ${renderBatchTestDetailField("Priority", cjob?.priority)}
@@ -11759,7 +11496,7 @@ function renderBatchTestDetails(testCase) {
       </section>`;
     }).join("") || '<span class="hint">\u6B64\u8F6E\u6CA1\u6709 CJob\u3002</span>';
     return `<section class="batch-test-detail-round">
-      <header class="batch-test-detail-round-head"><span class="batch-test-detail-round-number">${roundIndex + 1}</span><strong>${roundIndex ? `\u7B2C ${roundIndex + 1} \u8F6E\u91CD\u7B97` : "\u9996\u6B21\u6392\u7A0B"}</strong><span>${roundIndex ? "\u91CD\u7B97\u65F6\u95F4" : "\u6392\u7A0B\u65F6\u95F4"} ${escapeHtml4(formatCleanSeconds(round?.currentTime ?? 0))}</span></header>
+      <header class="batch-test-detail-round-head"><span class="batch-test-detail-round-number">${roundIndex + 1}</span><strong>${roundIndex ? `\u7B2C ${roundIndex + 1} \u8F6E\u91CD\u7B97` : "\u9996\u6B21\u6392\u7A0B"}</strong><span>${roundIndex ? "\u91CD\u7B97\u65F6\u95F4" : "\u6392\u7A0B\u65F6\u95F4"} ${escapeHtml3(formatCleanSeconds(round?.currentTime ?? 0))}</span></header>
       <div class="batch-test-detail-cjobs">${cjobMarkup}</div>
     </section>`;
   }).join("") || '<p class="hint">\u8BE5\u6D4B\u8BD5\u6CA1\u6709\u53EF\u663E\u793A\u7684\u4EFB\u52A1\u914D\u7F6E\u3002</p>';
@@ -11784,7 +11521,7 @@ async function toggleBatchTestDetails(testId) {
     panel.innerHTML = renderBatchTestDetails(result.test);
   } catch (error) {
     if (requestVersion !== batchTestDetailsRequestVersion || expandedBatchTestId !== testId) return;
-    panel.innerHTML = `<div class="batch-test-details-body"><p class="hint">\u8BFB\u53D6\u6D4B\u8BD5\u8BE6\u60C5\u5931\u8D25\uFF1A${escapeHtml4(error?.message || "\u672A\u77E5\u9519\u8BEF")}</p></div>`;
+    panel.innerHTML = `<div class="batch-test-details-body"><p class="hint">\u8BFB\u53D6\u6D4B\u8BD5\u8BE6\u60C5\u5931\u8D25\uFF1A${escapeHtml3(error?.message || "\u672A\u77E5\u9519\u8BEF")}</p></div>`;
   }
 }
 function openBatchErrorDialog(testId) {
@@ -12293,11 +12030,11 @@ document.getElementById("analysisOptionsForm").addEventListener("submit", (event
     document.getElementById("analysisOptionsCancel").disabled = false;
     document.getElementById("analysisOptionsClose").disabled = false;
     document.getElementById("analysisOptionsCancel").textContent = "\u5173\u95ED";
-    document.getElementById("analysisDialogProgress").innerHTML = `<section class="group-analysis-warning"><strong>\u7ED3\u679C\u5206\u6790\u5931\u8D25</strong><br>${escapeHtml4(error.message || "\u672A\u77E5\u9519\u8BEF")}</section>`;
+    document.getElementById("analysisDialogProgress").innerHTML = `<section class="group-analysis-warning"><strong>\u7ED3\u679C\u5206\u6790\u5931\u8D25</strong><br>${escapeHtml3(error.message || "\u672A\u77E5\u9519\u8BEF")}</section>`;
     if (analysisWizardStep !== 3) {
       document.getElementById("analysisOptionsCancel").textContent = "\u53D6\u6D88";
     } else {
-      visualizationWorkspace.showGroupAnalysis(`<section class="group-analysis-warning"><strong>\u7ED3\u679C\u5206\u6790\u5931\u8D25</strong><br>${escapeHtml4(error.message || "\u672A\u77E5\u9519\u8BEF")}</section>`);
+      visualizationWorkspace.showGroupAnalysis(`<section class="group-analysis-warning"><strong>\u7ED3\u679C\u5206\u6790\u5931\u8D25</strong><br>${escapeHtml3(error.message || "\u672A\u77E5\u9519\u8BEF")}</section>`);
       void switchTab("analysis");
     }
     writeTerminal(`$ \u6D4B\u8BD5\u7EC4\u7ED3\u679C\u5206\u6790\u5931\u8D25
@@ -12520,32 +12257,12 @@ window.addEventListener("pagehide", () => {
     });
   }
 });
-function initializeTheoryCapacityView() {
-  const root = document.getElementById("theoryCapacityView");
-  if (!root) return;
-  createLoadlockCapacityStudy({
-    root,
-    listDevices: async () => {
-      if (!state.workspaceDevices?.length) await loadWorkspaceCatalog();
-      return (state.workspaceDevices || []).map((device) => ({
-        id: String(device.id),
-        name: String(device.name || "\u672A\u547D\u540D\u8BBE\u5907")
-      }));
-    },
-    requestStudy: requestLoadlockCapacityStudy,
-    syncSelect: (select) => {
-      initializeCompactSelects();
-      refreshCompactSelect(select);
-    }
-  }).initialize();
-}
 var managementSections = document.getElementById("testManagementSections");
 for (const id of ["routeManagementSection", "deviceManagementSection"]) managementSections.append(document.getElementById(id));
 initializeCompactSelects();
 initializeConsoleShell();
 initializeApplicationUpdate();
 initializeConsoleReplayToolbar();
-initializeTheoryCapacityView();
 renderAll();
 renderWorkspaceControls();
 renderDeviceTimingConfiguration();

@@ -70,6 +70,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 /* 卡片与编辑器继续保留原有排列、尺寸和领域错误提示。 */
 .panel, .device-config-heading, .table-card-custom { border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .panel-head h2 { font-weight: 600; }
+#scheduleSide .panel-head h2, #scheduleSide .run-status-head strong { font-weight: 400; }
 .result-panel .result-actions, .route-type-head, .route-table th,
 .context-clean-head, .route-instance-buffer > label { background: var(--soft); }
 .workspace-device-summary .chip { color: var(--brand-dark); border-color: var(--line); background: var(--brand-soft); border-radius: 6px; }

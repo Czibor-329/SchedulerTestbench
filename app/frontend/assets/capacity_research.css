@@ -1,0 +1,11 @@
+/* 产能研究独立导航；文章内容与计算控件沿用原有样式。 */
+.capacity-research { margin: 0; background: #f4f6f9; }
+.capacity-research-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid #dfe5ed; background: #fff; }
+.capacity-research-header-inner { display: flex; align-items: center; gap: 32px; max-width: 1240px; margin: auto; padding: 14px 24px; }
+.capacity-research-header strong { font-size: 17px; white-space: nowrap; }
+.capacity-research-header nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.capacity-research-header button { padding: 8px 12px; border: 0; border-radius: 7px; background: transparent; color: #475569; cursor: pointer; font: inherit; }
+.capacity-research-header button[aria-pressed="true"] { color: #172554; background: #eaf0f9; }
+.capacity-research #pageLayout { max-width: 1300px; margin: 24px auto; padding: 0 24px; }
+.capacity-research select { min-width: 190px; padding: 8px; }
+@media (max-width: 640px) { .capacity-research-header-inner { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px; } .capacity-research #pageLayout { padding: 0 10px; } }

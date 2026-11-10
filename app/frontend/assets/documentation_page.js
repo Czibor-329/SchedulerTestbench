@@ -14470,7 +14470,7 @@ function startsBlock(lines, index) {
   const line = lines[index] || "";
   return /^#{1,3}\s+/.test(line) || /^\s*\\\[/.test(line) || /^```/.test(line) || /^>\s?/.test(line) || /^\s*(?:[-+*]|\d+\.)\s+/.test(line) || /^\s*(?:---+|___+|\*\*\*+)\s*$/.test(line) || line.includes("|") && isTableSeparator(lines[index + 1] || "");
 }
-function renderMarkdown(markdown) {
+function renderDocumentationMarkdown(markdown) {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
   const html = [];
   const headings = [];
@@ -14654,7 +14654,7 @@ var DocumentationView = class {
     if (!this.document) return;
     const pageIndex = this.document.pages.findIndex((page2) => page2.slug === this.activeSlug);
     const page = this.document.pages[Math.max(0, pageIndex)];
-    const rendered = renderMarkdown(page.markdown);
+    const rendered = renderDocumentationMarkdown(page.markdown);
     const previous = pageIndex > 0 ? this.document.pages[pageIndex - 1] : null;
     const next = pageIndex < this.document.pages.length - 1 ? this.document.pages[pageIndex + 1] : null;
     this.root.removeAttribute("aria-busy");

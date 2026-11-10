@@ -7,7 +7,6 @@
  */
 
 // @ts-nocheck
-import { requestLoadlockCapacityStudy } from "./api_client";
 import { createDraftChoiceDialog, resolveTestDraft } from "./test_draft_navigation";
 import { initializeConsoleShell } from "./console_shell";
 import { initializeApplicationUpdate } from "./application_update";
@@ -33,7 +32,6 @@ import { createResultCardRunQueue } from "./result_card_run_queue";
 import { createResultTable } from "./result_table";
 import { createTestCreationCoordinator } from "./test_creation_coordinator";
 import { createBatchAnalysisContext } from "./batch_analysis_context";
-import { createLoadlockCapacityStudy } from "./loadlock_capacity_study";
 import {
   CJOB_TYPES,
   TASK_MODES,
@@ -2706,7 +2704,7 @@ async function switchTab(name, managementSection = null, { result, returnFromDia
     if (requestedManagementSection) await switchManagementSection(requestedManagementSection);
     return;
   }
-  if ((runPreparationActive || state.batchRunning) && !["schedule", "analysis", "playback", "gantt", "theory-capacity"].includes(name)) return;
+  if ((runPreparationActive || state.batchRunning) && !["schedule", "analysis", "playback", "gantt"].includes(name)) return;
   navigationPending = true;
   try {
     if (!leavingDiagnostic && !await settleTestDraft()) return;
@@ -2744,7 +2742,6 @@ async function switchTab(name, managementSection = null, { result, returnFromDia
       visualizationWorkspace.loadResult(result.url, result.name, result.logUrl)
         .catch(error => writeTerminal(`$ 回放诊断加载失败\n  ${error.message || "未知错误"}`, true));
     }
-    if (name === "theory-capacity") window.scrollTo(0, 0);
     renderWorkspaceControls();
   } catch (error) {
     setWorkspaceStatus(`无法离开测试：${error.message}`, "dirty");
@@ -5938,36 +5935,12 @@ window.addEventListener("pagehide", () => {
 
 });
 
-/**
- * 安装「理论产能」页签控制器。
- *
- * 目录直接复用当前工作空间缓存；路径分类索引与扫描曲线都交给理论产能接口。筛选下拉框
- * 使用首页同一套紧凑下拉，程序化改值后由本模块回调 ``refreshCompactSelect`` 刷新显示。
- */
-function initializeTheoryCapacityView() {
-  const root = document.getElementById("theoryCapacityView");
-  if (!root) return;
-  createLoadlockCapacityStudy({
-    root,
-    listDevices: async () => {
-      if (!state.workspaceDevices?.length) await loadWorkspaceCatalog();
-      return (state.workspaceDevices || []).map(device => ({
-        id: String(device.id),
-        name: String(device.name || "未命名设备"),
-      }));
-    },
-    requestStudy: requestLoadlockCapacityStudy,
-    syncSelect: select => { initializeCompactSelects(); refreshCompactSelect(select); },
-  }).initialize();
-}
-
 const managementSections = document.getElementById("testManagementSections");
 for (const id of ["routeManagementSection", "deviceManagementSection"]) managementSections.append(document.getElementById(id));
 initializeCompactSelects();
 initializeConsoleShell();
 initializeApplicationUpdate();
 initializeConsoleReplayToolbar();
-initializeTheoryCapacityView();
 renderAll(); renderWorkspaceControls(); renderDeviceTimingConfiguration(); checkService();
 loadRunSettingsPreferences().catch(error => writeTerminal(`$ 运行设置读取失败\n  ${error.message || "未知错误"}`, true));
 loadAnalysisSettingsPreferences().catch(error => writeTerminal(`$ 分析设置读取失败\n  ${error.message || "未知错误"}`, true));
