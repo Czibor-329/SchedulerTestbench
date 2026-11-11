@@ -1,9 +1,7 @@
 /**
- * 回放页统一顶栏：搬移既有播放、指标和日志工具节点，并按顶栏实际高度预留画布视口。
+ * 回放页统一顶栏：搬移既有播放和日志工具节点，并按顶栏实际高度预留画布视口。
  * 只管理控件的呈现位置；事件、回放状态、指标计算及画布绘制仍由 workspace_visualizer 持有。
  */
-
-const COMPACT_METRIC_LABELS = ["产能", "平均重算", "瓶颈利用率", "LoadLock 效率"];
 
 /**
  * 安装回放顶栏呈现，返回恢复原始 DOM 位置并移除观察器的清理函数。
@@ -17,7 +15,6 @@ export function initializeConsoleReplayToolbar(): () => void {
   const topology = document.getElementById("visualTopologyPlayback");
   const status = playback?.querySelector<HTMLElement>(".replay-status-bar");
   const tools = playback?.querySelector<HTMLElement>(".playback-log-import");
-  const metrics = document.getElementById("visualReplayKpis");
   if (!shell || !topbar || !slot || !playback || !topology || !status || !tools) return () => {};
 
   // 注释锚点保留原位置，不复制任何业务节点或控件 ID。
@@ -29,17 +26,7 @@ export function initializeConsoleReplayToolbar(): () => void {
   let mounted = false;
   let measuredHeight = 0;
 
-  /** 顶栏使用完整指标名的简写，原统计口径保存在提示中，详细说明仍由指标帮助承载。 */
-  function compactMetricLabels(): void {
-    metrics?.querySelectorAll<HTMLElement>(".performance-kpi-label > span:first-child").forEach((label, index) => {
-      const compact = COMPACT_METRIC_LABELS[index];
-      if (!compact || label.textContent === compact) return;
-      label.title = label.textContent || compact;
-      label.textContent = compact;
-    });
-  }
-
-  /** 顶栏换行或指标异步载入时刷新视口边界，不改画布内部坐标和设备尺寸。 */
+  /** 顶栏换行时刷新视口边界，不改画布内部坐标和设备尺寸。 */
   function measureToolbar(): void {
     if (!mounted) return;
     const height = Math.ceil(topbar.getBoundingClientRect().height);
@@ -76,15 +63,11 @@ export function initializeConsoleReplayToolbar(): () => void {
   observer.observe(topology, { attributes: true, attributeFilter: ["hidden"] });
   const resizeObserver = new ResizeObserver(measureToolbar);
   resizeObserver.observe(topbar);
-  const metricObserver = new MutationObserver(compactMetricLabels);
-  if (metrics) metricObserver.observe(metrics, { childList: true, subtree: true });
-  compactMetricLabels();
   synchronizeToolbar();
 
   return () => {
     observer.disconnect();
     resizeObserver.disconnect();
-    metricObserver.disconnect();
     statusAnchor.replaceWith(status);
     toolsAnchor.replaceWith(tools);
     status.hidden = originalStatusHidden;

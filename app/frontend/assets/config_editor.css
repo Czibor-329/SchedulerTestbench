@@ -2376,10 +2376,10 @@
   .analysis-window[data-analysis-window="throughput"], .analysis-window[data-analysis-window="bottleneck"], .analysis-window[data-analysis-window="residence"] { grid-column: 1; grid-row: auto; border-right: 0; }
 }
 
-/* 回放顶层状态条：时间进度与四项核心指标共享一条横向状态带。 */
+/* 回放顶层状态条：播放、时间进度和速度控制。 */
 .replay-status-bar {
   position: absolute; z-index: 40; top: 0; left: 0; right: 0; display: grid;
-  grid-template-columns: minmax(330px, 1fr) minmax(760px, 1.2fr); width: 100%; min-width: 0;
+  grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0;
   box-sizing: border-box; padding-right: 112px; overflow: visible; border: 1px solid #cbd6e4;
   border-radius: 4px; background: #fff; box-shadow: 0 2px 7px rgba(35, 58, 91, .08);
 }
@@ -2402,17 +2402,6 @@
 .replay-status-bar .timeline-total { order: 3; margin-left: -5px; font-size: 10px; white-space: nowrap; }
 .replay-status-bar .timeline-total::before { content: '/ '; }
 .replay-status-bar .timeline-speed { order: 4; }
-.replay-status-bar .timeline-speed select { width: 50px; min-width: 50px; min-height: 28px; height: 28px; padding: 0 4px; border-radius: 3px; font-size: 10px; }
-.replay-status-bar .replay-kpi-section { min-width: 0; height: 34px; box-sizing: border-box; padding: 3px 5px; }
-.replay-status-bar .replay-kpi-section .overview-card { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.replay-status-bar .replay-kpi-section .performance-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0; background: transparent; }
-.replay-status-bar .replay-kpi-section .performance-kpi-card { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 28px; box-sizing: border-box; padding: 2px 6px; border: 0; border-left: 1px solid #e1e7f0; border-radius: 0; background: transparent; box-shadow: none; }
-.replay-status-bar .replay-kpi-section .performance-kpi-card:first-child { border-left: 0; }
-.replay-status-bar .replay-kpi-section .performance-kpi-label { min-width: 0; gap: 3px; font-size: 9px; line-height: 1.15; white-space: nowrap; }
-.replay-status-bar .replay-kpi-section .performance-kpi-label > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.replay-status-bar .replay-kpi-section .performance-kpi-value { flex-shrink: 0; margin-top: 0; gap: 2px; white-space: nowrap; }
-.replay-status-bar .replay-kpi-section .performance-kpi-value strong { margin: 0; font-size: 12px; line-height: 1.15; }
-.replay-status-bar .replay-kpi-section .performance-kpi-value small { margin: 0; font-size: 8px; }
 
 /* 画布独占底层，固定观察窗口不参与画布排版，开合不会改变机器坐标。 */
 .petri-console-layout {
@@ -2470,7 +2459,7 @@
 .replay-dock-window-body .decision-candidate-section ul { max-height: none; }
 
 @media (max-width: 1200px) {
-  .replay-status-bar { grid-template-columns: minmax(260px, 1fr) minmax(600px, 1.8fr); overflow-x: auto; }
+  .replay-status-bar { grid-template-columns: minmax(0, 1fr); overflow-x: auto; }
 }
 @media (max-width: 900px) {
   .petri-console-layout { min-width: 0; }

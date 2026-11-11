@@ -5385,9 +5385,17 @@ var VisualizationWorkspace = class {
       this.actionStatusFilters = this.elements.actionStatusFilters.filter((item) => item.checked).map((item) => item.value);
       this.render();
     }));
-    this.elements.speed.addEventListener("change", () => {
-      this.playbackSpeed = Math.max(0.25, finiteNumber3(this.elements.speed.value, DEFAULT_PLAYBACK_SPEED));
+    this.elements.speed.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-speed]");
+      if (!button || !this.elements.speed.contains(button)) return;
+      this.playbackSpeed = finiteNumber3(button.dataset.speed, DEFAULT_PLAYBACK_SPEED);
+      this.elements.speed.querySelectorAll("button[data-speed]").forEach((item) => {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
     });
+    const skipSeconds = 15;
+    this.root.getElementById("visualSkipBack")?.addEventListener("click", () => this.seekTo(this.time - skipSeconds));
+    this.root.getElementById("visualSkipForward")?.addEventListener("click", () => this.seekTo(this.time + skipSeconds));
     this.elements.performanceWindow.addEventListener("change", () => {
       this.performanceWindowMode = this.elements.performanceWindow.value === "full" ? "full" : "steady";
       void this.renderPerformance();

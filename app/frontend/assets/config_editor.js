@@ -200,7 +200,6 @@ function initializeApplicationUpdate() {
 }
 
 // src/console_replay_toolbar.ts
-var COMPACT_METRIC_LABELS = ["\u4EA7\u80FD", "\u5E73\u5747\u91CD\u7B97", "\u74F6\u9888\u5229\u7528\u7387", "LoadLock \u6548\u7387"];
 function initializeConsoleReplayToolbar() {
   const shell = document.querySelector(".shell");
   const topbar = document.querySelector(".console-topbar");
@@ -209,7 +208,6 @@ function initializeConsoleReplayToolbar() {
   const topology = document.getElementById("visualTopologyPlayback");
   const status = playback?.querySelector(".replay-status-bar");
   const tools = playback?.querySelector(".playback-log-import");
-  const metrics = document.getElementById("visualReplayKpis");
   if (!shell || !topbar || !slot || !playback || !topology || !status || !tools) return () => {
   };
   const statusAnchor = document.createComment("\u56DE\u653E\u72B6\u6001\u6761\u539F\u59CB\u4F4D\u7F6E");
@@ -219,14 +217,6 @@ function initializeConsoleReplayToolbar() {
   const originalStatusHidden = status.hidden;
   let mounted = false;
   let measuredHeight = 0;
-  function compactMetricLabels() {
-    metrics?.querySelectorAll(".performance-kpi-label > span:first-child").forEach((label, index) => {
-      const compact = COMPACT_METRIC_LABELS[index];
-      if (!compact || label.textContent === compact) return;
-      label.title = label.textContent || compact;
-      label.textContent = compact;
-    });
-  }
   function measureToolbar() {
     if (!mounted) return;
     const height = Math.ceil(topbar.getBoundingClientRect().height);
@@ -260,14 +250,10 @@ function initializeConsoleReplayToolbar() {
   observer.observe(topology, { attributes: true, attributeFilter: ["hidden"] });
   const resizeObserver = new ResizeObserver(measureToolbar);
   resizeObserver.observe(topbar);
-  const metricObserver = new MutationObserver(compactMetricLabels);
-  if (metrics) metricObserver.observe(metrics, { childList: true, subtree: true });
-  compactMetricLabels();
   synchronizeToolbar();
   return () => {
     observer.disconnect();
     resizeObserver.disconnect();
-    metricObserver.disconnect();
     statusAnchor.replaceWith(status);
     toolsAnchor.replaceWith(tools);
     status.hidden = originalStatusHidden;
@@ -5979,9 +5965,17 @@ var VisualizationWorkspace = class {
       this.actionStatusFilters = this.elements.actionStatusFilters.filter((item) => item.checked).map((item) => item.value);
       this.render();
     }));
-    this.elements.speed.addEventListener("change", () => {
-      this.playbackSpeed = Math.max(0.25, finiteNumber3(this.elements.speed.value, DEFAULT_PLAYBACK_SPEED));
+    this.elements.speed.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-speed]");
+      if (!button || !this.elements.speed.contains(button)) return;
+      this.playbackSpeed = finiteNumber3(button.dataset.speed, DEFAULT_PLAYBACK_SPEED);
+      this.elements.speed.querySelectorAll("button[data-speed]").forEach((item) => {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
     });
+    const skipSeconds = 15;
+    this.root.getElementById("visualSkipBack")?.addEventListener("click", () => this.seekTo(this.time - skipSeconds));
+    this.root.getElementById("visualSkipForward")?.addEventListener("click", () => this.seekTo(this.time + skipSeconds));
     this.elements.performanceWindow.addEventListener("change", () => {
       this.performanceWindowMode = this.elements.performanceWindow.value === "full" ? "full" : "steady";
       void this.renderPerformance();

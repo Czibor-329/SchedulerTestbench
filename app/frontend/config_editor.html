@@ -7,17 +7,17 @@
   <title>调度平台</title>
   <link rel="stylesheet" href="/assets/tabler.min.css">
   <link rel="stylesheet" href="/assets/katex.min.css?v=1.4.4">
-  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.38">
-  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.39">
   <script src="/assets/vendor/apexcharts.min.js"></script>
 </head>
 <body class="theme-light" data-bs-theme="light">
@@ -49,7 +49,7 @@
       </nav>
       <div class="sidebar-footer">
         <button id="applicationUpdateButton" type="button" class="btn btn-sm" hidden>发现更新</button>
-        <span class="frontend-version">V1.6.38</span>
+        <span class="frontend-version">V1.6.39</span>
       </div>
     </aside>
     <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="关闭导航" tabindex="-1" hidden></button>
@@ -211,6 +211,8 @@
                 <section class="timeline-console petri-top-playback-controls" aria-label="MoveList 时间轴控制">
                   <div class="timeline-primary-zone">
                     <button class="btn primary timeline-play" id="visualPlayButton" type="button" aria-label="播放回放"></button>
+                    <button class="timeline-skip" id="visualSkipBack" type="button" aria-label="后退 15 秒" title="后退 15 秒">−15s</button>
+                    <button class="timeline-skip" id="visualSkipForward" type="button" aria-label="前进 15 秒" title="前进 15 秒">+15s</button>
                     <div class="timeline-movelist" aria-label="当前测试">
                       <strong id="visualSource" title="—">—</strong>
                     </div>
@@ -228,20 +230,19 @@
                     </div>
                   </div>
                   <div class="timeline-tools-zone">
-                    <label class="timeline-speed"><span>速度</span>
-                      <select id="visualSpeed" aria-label="回放速度">
-                        <option value="1">1×</option>
-                        <option value="2">2×</option>
-                        <option value="4" selected>4×</option>
-                        <option value="8">8×</option>
-                        <option value="16">16×</option>
-                        <option value="32">32×</option>
-                      </select>
-                    </label>
+                    <div class="timeline-speed" id="visualSpeed" role="group" aria-label="回放速度">
+                      <button type="button" data-speed="1" aria-pressed="false">1×</button>
+                      <button type="button" data-speed="2" aria-pressed="false">2×</button>
+                      <button type="button" data-speed="4" aria-pressed="true">4×</button>
+                      <button type="button" data-speed="8" aria-pressed="false">8×</button>
+                      <button type="button" data-speed="16" aria-pressed="false">16×</button>
+                      <button type="button" data-speed="32" aria-pressed="false">32×</button>
+                    </div>
                   </div>
                 </section>
-                <section class="replay-kpi-section" aria-label="回放核心指标"><div id="visualReplayKpis"></div></section>
+
               </header>
+              <div id="visualReplayKpis" hidden></div>
                 <div class="topology-canvas-area">
                 <main class="petri-center-column topology-unified-canvas" aria-label="设备拓扑与槽位画布">
                   <aside class="topology-front-slot-card" id="visualFrontSlotOverview" aria-label="设备正视槽位"></aside>
@@ -797,7 +798,7 @@
     </aside>
   </dialog>
 
-  <script type="module" src="/assets/config_editor.js?v=1.6.38"></script>
+  <script type="module" src="/assets/config_editor.js?v=1.6.39"></script>
   <dialog id="testDraftDialog" aria-labelledby="testDraftTitle">
     <h2 id="testDraftTitle">测试有未保存的修改</h2><p>保存后再离开，或放弃本次修改。</p>
     <form method="dialog" class="editor-save-actions"><button class="btn" value="cancel" autofocus>继续编辑</button><button class="btn" value="discard">放弃修改</button><button class="btn primary" value="save">保存并继续</button></form>

@@ -253,7 +253,7 @@ interface WorkspaceElements {
   waferText: HTMLElement;
   range: HTMLInputElement;
   playButton: HTMLButtonElement;
-  speed: HTMLSelectElement;
+  speed: HTMLElement;
   fileInput: HTMLInputElement;
   importButton: HTMLButtonElement | null;
   exportDiagnosticButton: HTMLButtonElement | null;
@@ -1827,7 +1827,7 @@ function collectElements(root: Document): WorkspaceElements {
     waferText: required("visualWaferText"),
     range: required<HTMLInputElement>("visualTimeline"),
     playButton: required<HTMLButtonElement>("visualPlayButton"),
-    speed: required<HTMLSelectElement>("visualSpeed"),
+    speed: required<HTMLElement>("visualSpeed"),
     fileInput: required<HTMLInputElement>("visualFileInput"),
     importButton: root.getElementById("visualImportButton") as HTMLButtonElement | null,
     exportDiagnosticButton: root.getElementById("visualExportDeadlockDiagnostic") as HTMLButtonElement | null,
@@ -4603,9 +4603,17 @@ export class VisualizationWorkspace {
         .map(item => item.value as ActionDiagnosticStatus);
       this.render();
     }));
-    this.elements.speed.addEventListener("change", () => {
-      this.playbackSpeed = Math.max(0.25, finiteNumber(this.elements.speed.value, DEFAULT_PLAYBACK_SPEED));
+    this.elements.speed.addEventListener("click", event => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button[data-speed]");
+      if (!button || !this.elements.speed.contains(button)) return;
+      this.playbackSpeed = finiteNumber(button.dataset.speed, DEFAULT_PLAYBACK_SPEED);
+      this.elements.speed.querySelectorAll<HTMLButtonElement>("button[data-speed]").forEach(item => {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
     });
+    const skipSeconds = 15;
+    this.root.getElementById("visualSkipBack")?.addEventListener("click", () => this.seekTo(this.time - skipSeconds));
+    this.root.getElementById("visualSkipForward")?.addEventListener("click", () => this.seekTo(this.time + skipSeconds));
     this.elements.performanceWindow.addEventListener("change", () => {
       this.performanceWindowMode = this.elements.performanceWindow.value === "full" ? "full" : "steady";
       void this.renderPerformance();
