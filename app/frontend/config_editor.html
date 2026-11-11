@@ -7,17 +7,17 @@
   <title>调度平台</title>
   <link rel="stylesheet" href="/assets/tabler.min.css">
   <link rel="stylesheet" href="/assets/katex.min.css?v=1.4.4">
-  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.37">
-  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.37">
+  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.38">
+  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.38">
   <script src="/assets/vendor/apexcharts.min.js"></script>
 </head>
 <body class="theme-light" data-bs-theme="light">
@@ -37,9 +37,6 @@
         <button class="tab active" data-tab-target="schedule" type="button" aria-current="page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m5 14v-8m5 8V8m5 11V3"/><path d="m4 14 5-4 5 2 6-6"/></svg><span>运行分析</span>
         </button>
-        <button class="tab" data-tab-target="analysis" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 17V9m5 8V5m5 12v-5"/></svg><span>分析报告</span>
-        </button>
         </div>
         <div class="sidebar-nav-group" role="group" aria-labelledby="managementNavigationTitle">
         <div class="sidebar-section-label" id="managementNavigationTitle">测试管理</div>
@@ -52,7 +49,7 @@
       </nav>
       <div class="sidebar-footer">
         <button id="applicationUpdateButton" type="button" class="btn btn-sm" hidden>发现更新</button>
-        <span class="frontend-version">V1.6.37</span>
+        <span class="frontend-version">V1.6.38</span>
       </div>
     </aside>
     <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="关闭导航" tabindex="-1" hidden></button>
@@ -82,7 +79,9 @@
           <article class="panel run-selection-panel">
             <div class="panel-head run-selection-panel-head">
               <div class="run-selection-head-controls">
-                <div class="run-device-control"><div class="field"><label for="runDeviceSelect">设备</label><select id="runDeviceSelect" data-compact-label="设备" aria-label="设备"></select></div><div class="chips workspace-device-summary" id="deviceSummary"><span class="chip">尚未选择设备</span></div><div class="workspace-transfer-actions run-workspace-transfer-actions" aria-label="设备与测试集导入导出"><button class="btn small workspace-transfer-button" id="workspaceImportButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg><span>导入</span></button><button class="btn small workspace-transfer-button" id="workspaceExportButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4M5 20h14"/></svg><span>导出</span></button></div><div class="field run-group-control"><label for="runGroupSelect">测试组</label><select id="runGroupSelect" data-compact-label="测试组" aria-label="测试组"></select></div></div>
+                <div class="run-device-control" id="runDeviceControls"><div class="field"><label for="runDeviceSelect">设备</label><select id="runDeviceSelect" data-compact-label="设备" aria-label="设备"></select></div><div class="chips workspace-device-summary" id="deviceSummary"><span class="chip">尚未选择设备</span></div><div class="workspace-transfer-actions run-workspace-transfer-actions" aria-label="设备与测试集导入导出"><button class="btn small workspace-transfer-button" id="workspaceImportButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg><span>导入</span></button><button class="btn small workspace-transfer-button" id="workspaceExportButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4M5 20h14"/></svg><span>导出</span></button></div><div class="field run-group-control"><label for="runGroupSelect">测试组</label><select id="runGroupSelect" data-compact-label="测试组" aria-label="测试组"></select></div><fieldset id="runStrategyFields" class="field run-strategy-control"><div id="runStrategySelectContainer"><label for="runStrategySelect">运行策略</label><select id="runStrategySelect" name="strategy" data-compact-label="运行策略" aria-label="运行策略"></select></div><div class="strategy-options" id="runStrategyCards"><div class="other-algorithm-options" id="otherAlgorithmOptions"></div></div></fieldset><div class="run-inline-actions"><button class="btn primary batch" type="button" id="batchRunButton">▶ 运行所选测试</button>              <button class="btn run-settings-button" id="openRunSettingsButton" type="button" aria-label="运行设置" title="运行设置" aria-haspopup="dialog" aria-controls="runSettingsDialog" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.52-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88L4.2 7l2.83-2.83.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 10 3.05V3h4v.05a1.7 1.7 0 0 0 1.03 1.52 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 7l-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.92 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+              </button></div></div>
               </div>
             </div>
           </article>
@@ -93,14 +92,15 @@
                 <div class="result-table-filters">
                   <input type="search" id="resultTableSearch" aria-label="按测试名称搜索" placeholder="搜索测试名称…">
                   <div class="result-status-filter">
-                    <button class="btn result-status-trigger" type="button" popovertarget="resultStatusPopover" aria-label="筛选测试状态"><span aria-hidden="true">⊕</span> 状态<span id="resultStatusCount" hidden></span></button>
+                    <button class="btn result-status-trigger" type="button" popovertarget="resultStatusPopover" aria-label="筛选测试"><span aria-hidden="true">⊕</span> 筛选<span id="resultStatusCount" hidden></span></button>
                     <div id="resultStatusPopover" class="result-status-popover" popover>
-                      <fieldset><legend>筛选状态</legend><label><input type="checkbox" value="not-run" data-result-status> 未运行</label><label><input type="checkbox" value="queued" data-result-status> 等待中</label><label><input type="checkbox" value="running" data-result-status> 运行中</label><label><input type="checkbox" value="succeeded" data-result-status> 成功</label><label><input type="checkbox" value="failed" data-result-status> 失败</label><label><input type="checkbox" value="cancelled" data-result-status> 已终止</label></fieldset>
-                      <button class="btn small" type="button" data-result-status-clear>清除筛选</button>
+                      <div id="resultTagFilters"></div>
+                      <fieldset><legend>状态</legend><label><input type="checkbox" value="not-run" data-result-status> 未运行</label><label><input type="checkbox" value="queued" data-result-status> 等待中</label><label><input type="checkbox" value="running" data-result-status> 运行中</label><label><input type="checkbox" value="succeeded" data-result-status> 成功</label><label><input type="checkbox" value="failed" data-result-status> 失败</label><label><input type="checkbox" value="cancelled" data-result-status> 已终止</label></fieldset>
+                      <button class="btn small" type="button" data-result-filter-clear>清除全部筛选</button>
                     </div>
                   </div>
                 </div>
-                <div class="result-toolbar-actions"><a class="btn batch-log-download" id="resultBatchLogButton" href="#" download aria-disabled="true">导出日志</a><button class="btn" id="batchGanttButton" type="button" disabled>全部甘特图</button><button class="btn" id="exportMetricsCsvButton" type="button">导出指标 CSV</button><button class="btn small" id="batchResultFilterButton" type="button">选择测试</button></div>
+                <div class="result-toolbar-actions"><button class="btn small" type="button" popovertarget="resultMetricsPopover" aria-label="选择指标列">＋ 指标</button><div id="resultMetricsPopover" class="result-status-popover result-metrics-popover" popover><strong>选择指标</strong><div id="resultMetricsOptions"></div><p id="resultMetricsMessage" role="status"></p></div><a class="btn batch-log-download" id="resultBatchLogButton" href="#" download aria-disabled="true">导出日志</a><button class="btn" id="batchGanttButton" type="button" disabled>全部甘特图</button><button class="btn" id="exportMetricsCsvButton" type="button">导出指标 CSV</button><button class="btn small" id="batchResultFilterButton" type="button">选择测试</button></div>
               </div>
               <div class="result-table-container" id="batchResults"></div>
               <div class="result-error-panel" id="resultErrorPanel" role="alert" hidden>
@@ -119,7 +119,7 @@
           </div>
         </div>
 
-        <div class="tab-view" data-tab-view="analysis">
+        <div hidden aria-hidden="true">
           <article class="visual-workbench">
             <section class="test-group-analysis" id="testGroupAnalysisPanel" hidden aria-live="polite"></section>
 
@@ -412,37 +412,13 @@
 
       </section>
 
-      <aside class="side" id="scheduleSide">
-        <article class="panel">
-          <div class="panel-head"><div><h2>运行策略</h2></div></div>
-          <fieldset class="panel-body" id="runStrategyFields">
-            <div class="strategy-options">
-              <div class="other-algorithm-options" id="otherAlgorithmOptions"></div>
-            </div>
-            <div id="loadlockOptions" class="grid" style="margin-top:14px">
-              <div class="field span-12"><label>LoadLock 管理器</label><select data-option="loadLockManager"><option value="petri-look">Petri-ETA 通用管理器</option><option value="collective-look">集选 LOOK（压力方向优先）</option><option value="round-robin">轮询（服务次数均衡）</option><option value="dedicated-direction">方向分区（LA 进、LB 出）</option><option value="exchange-look">交换优先 LOOK（成品/生片配对）</option><option value="joint">当前策略联合选择 LA/LB</option></select><div class="hint">上层策略决定发哪片；这里可比较 ETA、集选、轮询、方向分区和交换优先。所有 manager 只在 Petri 安全候选内绑定具体锁；双槽交换仍由门、压力和槽位互锁复核。</div></div>
-            </div>
-            <div id="searchTreeOptions" class="is-hidden" style="margin-top:14px">
-              <section class="search-tree-settings-card" aria-labelledby="search-treeSettingsTitle">
-                <strong id="search-treeSettingsTitle">Search Tree 策略价值模型</strong>
-                <button class="btn small" id="openSearchTreeOptionsDialogButton" type="button">选择模型</button>
-              </section>
-            </div>
-          </fieldset>
-          <div class="run-box">
-            <div class="run-actions">
-              <button class="btn batch" id="batchRunButton">▶ 运行所选测试</button>
-              <button class="btn run-settings-button" id="openRunSettingsButton" type="button" aria-label="运行设置" title="运行设置" aria-haspopup="dialog" aria-controls="runSettingsDialog" aria-expanded="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.52-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88L4.2 7l2.83-2.83.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 10 3.05V3h4v.05a1.7 1.7 0 0 0 1.03 1.52 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 7l-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.92 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
-              </button>
-            </div>
-            <section class="run-status-card" id="runStatusCard" aria-labelledby="runStatusTitle">
+      <aside class="side" id="scheduleSide" aria-label="运行策略">
+        <article class="panel"><div class="panel-head"><div><h2>运行策略</h2></div></div><div id="runStrategySidebarControls"></div><div class="run-box" id="sidebarRunBox"></div></article>
+      </aside>
+      <div hidden aria-hidden="true" id="runStatusStorage">            <section class="run-status-card" id="runStatusCard" aria-labelledby="runStatusTitle">
               <div class="run-status-head"><span class="run-status-indicator" id="runStatusIndicator" aria-hidden="true"></span><strong id="runStatusTitle">系统就绪</strong><time id="runStatusElapsed">00:00.0</time></div>
               <div class="run-status-events" id="runStatusEvents" role="status" aria-live="polite"><span class="run-status-empty">等待运行测试</span></div>
-            </section>
-          </div>
-        </article>
-      </aside>
+            </section></div>
       </div>
     </div>
   </main>
@@ -575,6 +551,16 @@
         </button>
       </header>
       <div class="run-settings-options">
+        <section class="run-settings-section" id="runStrategySettings" aria-label="策略参数">            <div id="loadlockOptions" class="grid" style="margin-top:14px">
+              <div class="field span-12"><label>LoadLock 管理器</label><select data-option="loadLockManager"><option value="petri-look">Petri-ETA 通用管理器</option><option value="collective-look">集选 LOOK（压力方向优先）</option><option value="round-robin">轮询（服务次数均衡）</option><option value="dedicated-direction">方向分区（LA 进、LB 出）</option><option value="exchange-look">交换优先 LOOK（成品/生片配对）</option><option value="joint">当前策略联合选择 LA/LB</option></select><div class="hint">上层策略决定发哪片；这里可比较 ETA、集选、轮询、方向分区和交换优先。所有 manager 只在 Petri 安全候选内绑定具体锁；双槽交换仍由门、压力和槽位互锁复核。</div></div>
+            </div>
+            <div id="searchTreeOptions" class="is-hidden" style="margin-top:14px">
+              <section class="search-tree-settings-card" aria-labelledby="search-treeSettingsTitle">
+                <strong id="search-treeSettingsTitle">Search Tree 策略价值模型</strong>
+                <button class="btn small" id="openSearchTreeOptionsDialogButton" type="button">选择模型</button>
+              </section>
+            </div>
+</section>
         <section class="run-settings-section" aria-labelledby="runSettingsBehaviorTitle">
           <div class="run-settings-section-head"><span id="runSettingsBehaviorTitle">执行行为</span><small>控制调度推进、结果校验与基线计算</small></div>
           <div class="run-settings-toggle-grid">
@@ -811,7 +797,7 @@
     </aside>
   </dialog>
 
-  <script type="module" src="/assets/config_editor.js?v=1.6.37"></script>
+  <script type="module" src="/assets/config_editor.js?v=1.6.38"></script>
   <dialog id="testDraftDialog" aria-labelledby="testDraftTitle">
     <h2 id="testDraftTitle">测试有未保存的修改</h2><p>保存后再离开，或放弃本次修改。</p>
     <form method="dialog" class="editor-save-actions"><button class="btn" value="cancel" autofocus>继续编辑</button><button class="btn" value="discard">放弃修改</button><button class="btn primary" value="save">保存并继续</button></form>

@@ -1,6 +1,6 @@
 /**
  * 首页结果分页的领域适配：依赖 spark_table.css 的原版共享表格样式。
- * 这里只处理有限宽度、运行状态、分页控件和顶层结果菜单；卡片边界由父容器拥有。
+ * 这里只处理有限宽度、标签筛选、运行状态、分页控件和顶层结果菜单；卡片边界由父容器拥有。
  * 指标表头只写指标名，单位放在表头悬浮提示中；行操作沿用模板的图标按钮几何，不再带文字。
  */
 #batchResults.result-table-container { display: block; max-height: none; overflow: visible; padding: 0; }
@@ -66,8 +66,13 @@ body .result-page-select .compact-select-trigger { min-height:32px; height:32px;
 .result-table-filters input[type="search"] { width:220px; max-width:100%; min-height:36px; padding:7px 12px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--surface); font-size:14px; }
 .result-status-filter { position:relative; }
 .result-status-trigger { border-style:dashed; anchor-name:--result-status-trigger; }
+.result-status-trigger.has-selection { border-style:solid; color:var(--brand); background:var(--brand-soft); }
 #resultStatusCount { padding:0 5px; border-left:1px solid var(--line); }
 .result-status-popover { position:fixed; inset:auto; top:anchor(bottom); left:anchor(left); position-anchor:--result-status-trigger; position-try-fallbacks:flip-inline, flip-block; margin:6px 0; min-width:180px; padding:6px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); box-shadow:0 4px 12px rgb(15 23 42 / 12%); }
+.result-status-popover { width:min(430px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow-y:auto; }
+.result-status-popover fieldset { display:flex; flex-wrap:wrap; }
+.result-status-popover legend { width:100%; font-weight:600; }
+.result-filter-options { display:flex; flex-wrap:wrap; }
 .result-status-popover fieldset { border:0; margin:0; padding:0; }
 .result-status-popover legend { padding:6px 8px; font-size:14px; }
 .result-status-popover label { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:4px; font-size:14px; cursor:pointer; }
@@ -157,3 +162,41 @@ body .result-page-select .compact-select-trigger { min-height:32px; height:32px;
   .result-progress-value { transition: none; }
   .result-running-progress .is-pending { animation: none; }
 }
+
+/* 指标列选择与宽表适配。 */
+button[popovertarget="resultMetricsPopover"] { anchor-name: --result-metrics-trigger; }
+.result-metrics-popover { position-anchor: --result-metrics-trigger; max-height: min(70vh, 520px); overflow: auto; min-width: 230px; padding: 14px; }
+.result-metrics-popover label { display: block; padding: 5px 0; }
+.result-metrics-popover p { color: #b42318; margin: 6px 0 0; }
+/* 多指标时保留每列可读宽度；默认列沿用原有 140px。 */
+.layout.wide-result-metrics #runResultsView .result-table .result-table-metric-column { width: 120px; }
+.layout.wide-result-metrics #runResultsView .result-table { min-width: max(600px, calc(440px + var(--result-metric-count, 2) * 120px)); }
+
+/* 五项及以上指标使用顶部紧凑控件，结果表使用整行。 */
+.layout.wide-result-metrics:has([data-tab-view="schedule"].active) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "context" "results";
+}
+.run-selection-head-controls .run-device-control {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; justify-content: flex-start;
+}
+.run-device-control > .field:first-child { flex: 1 1 170px; max-width: 260px; }
+.run-device-control .run-group-control { flex: 1 1 180px; max-width: 300px; margin-left: 16px; }
+.run-device-control .run-strategy-control { flex: 1 1 170px; max-width: 240px; padding: 0; }
+.run-device-control .workspace-device-summary { padding-top: 0; align-self: end; }
+.run-device-control .run-inline-actions { display: flex; align-items: center; gap: 8px; }
+.run-device-control .run-inline-actions .batch { min-height: 44px; padding: 8px 14px; white-space: nowrap; }
+.run-device-control .run-inline-actions .run-settings-button { display: inline-grid; place-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0; }
+.run-device-control .run-inline-actions .run-settings-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.run-device-control .run-inline-actions .run-settings-button.is-customized::after { content: ""; position: absolute; width: 5px; height: 5px; margin: -28px 0 0 27px; border-radius: 50%; background: var(--brand); }
+.run-settings-section #loadlockOptions { margin-top: 0 !important; }
+.run-settings-section #searchTreeOptions .search-tree-settings-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 760px) {
+  .run-device-control .run-group-control { margin-left: 0; }
+  .run-device-control > .field:first-child, .run-device-control .run-group-control, .run-device-control .run-strategy-control { max-width: none; }
+}
+
+/* 原策略卡片与顶部紧凑选择共用控件，按指标数量切换。 */
+#scheduleSide[hidden], #runStrategyCards[hidden], #runStrategySelectContainer[hidden] { display: none; }
+#scheduleSide #runStrategyFields { display: block; }
+#runStrategySidebarControls { display: contents; }

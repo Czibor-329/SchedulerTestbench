@@ -6603,10 +6603,39 @@ function createResultCardRunQueue(options) {
 }
 
 // src/result_table.ts
+var RESULT_METRICS = CSV_COLUMNS.map((column) => ({ id: column.metricId, label: column.metricId === "average_recompute_time" ? "\u5E73\u5747\u91CD\u7B97" : column.header.replace(/（.*）$/, ""), title: column.metricId === "average_recompute_time" ? "\u5355\u4F4D\uFF1As" : column.header.match(/（(.*)）$/)?.[1] ? `\u5355\u4F4D\uFF1A${column.header.match(/（(.*)）$/)[1].replace("\u7247/\u5C0F\u65F6", "\u7247/h")}` : "" }));
+var DEFAULT_RESULT_METRICS = ["throughput", "average_recompute_time"];
 var RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50];
 var DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 var MAX_VISIBLE_PAGES = 5;
 var PAGE_EDGE_WINDOW = 3;
+var RESULT_TAG_GROUPS = [
+  { key: "channel", label: "\u901A\u9053\u7C7B\u578B", options: [
+    ["shared-bidirectional", "\u53CC\u5411\u53CC\u901A\u9053"],
+    ["dedicated-entry-exit", "\u5355\u5411\u53CC\u901A\u9053"],
+    ["single-bidirectional", "\u53CC\u5411\u5355\u901A\u9053"]
+  ] },
+  { key: "clean", label: "\u6E05\u6D01\u7C7B\u578B", options: [
+    ["preclean", "preclean"],
+    ["endclean", "endclean"],
+    ["noclean", "noclean"],
+    ["dummy", "dummy"],
+    ["dummywac", "dummywac"]
+  ] },
+  { key: "route", label: "\u8DEF\u5F84\u7C7B\u578B", options: [
+    ["single-node", "\u5355\u8282\u70B9"],
+    ["parallel", "\u5E76\u884C"],
+    ["serial", "\u4E32\u884C"],
+    ["mixed", "\u6DF7\u5408"],
+    ["reentrant", "\u91CD\u5165"]
+  ] }
+];
+function matchesResultTags(row, selected) {
+  return RESULT_TAG_GROUPS.every((group) => {
+    const values4 = group.options.map(([value]) => value).filter((value) => selected.includes(value));
+    return !values4.length || values4.some((value) => row.tags?.includes(value));
+  });
+}
 var RESULT_TABLE_ACTION_ICONS = {
   details: '<path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/>',
   collapse: '<path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z"/><path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829"/><path d="M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z"/>',
@@ -6622,16 +6651,20 @@ function createResultTableState(pageSize = DEFAULT_PAGE_SIZE) {
 function filterResultRows(rows, selectedTestIds) {
   return selectedTestIds === null ? rows : rows.filter((row) => selectedTestIds.has(row.testId));
 }
+function matchingResultRows(rows, state2, selectedIds) {
+  const search = (state2.search || "").trim().toLocaleLowerCase();
+  return filterResultRows(rows, selectedIds).filter((row) => row.testName.toLocaleLowerCase().includes(search) && (!state2.statuses?.length || state2.statuses.includes(resultStatusKey(row.status))) && matchesResultTags(row, state2.tags || []));
+}
 function projectResultTablePage(rows, state2, context) {
   const selectedIds = context.selectedTestIds;
   const scopeKey = JSON.stringify([
     context.scope,
     selectedIds === null ? null : [...selectedIds].sort(),
     (state2.search || "").trim().toLocaleLowerCase(),
-    [...state2.statuses || []].sort()
+    [...state2.statuses || []].sort(),
+    [...state2.tags || []].sort()
   ]);
-  const search = (state2.search || "").trim().toLocaleLowerCase();
-  const selectedRows = filterResultRows(rows, selectedIds).filter((row) => row.testName.toLocaleLowerCase().includes(search) && (!state2.statuses?.length || state2.statuses.includes(resultStatusKey(row.status))));
+  const selectedRows = matchingResultRows(rows, state2, context.selectedTestIds);
   const pageSize = normalizePageSize(state2.pageSize);
   const total = selectedRows.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -6687,9 +6720,10 @@ function csvField(value) {
   const text = String(value);
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
-function resultTableMetricsCsv(rows) {
-  const headers = METRICS_CSV_COLUMNS.map((column) => csvField(column.header));
-  const body = rows.map((row) => METRICS_CSV_COLUMNS.map((column) => csvField(column.value(row))).join(","));
+function resultTableMetricsCsv(rows, metrics) {
+  const columns = metrics ? [...METRICS_CSV_COLUMNS.slice(0, 2), ...metrics.map((id) => ({ header: id === "average_recompute_time" ? "\u5E73\u5747\u91CD\u7B97\uFF08s\uFF09" : CSV_COLUMNS.find((column) => column.metricId === id)?.header || id, value: (row) => id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "\u2014" }))] : METRICS_CSV_COLUMNS;
+  const headers = columns.map((column) => csvField(column.header));
+  const body = rows.map((row) => columns.map((column) => csvField(column.value(row))).join(","));
   return [headers.join(","), ...body].join("\r\n");
 }
 function actionIcon(name) {
@@ -6703,7 +6737,7 @@ function renderRunningProgress(row) {
   const percent = Math.max(0, Math.min(99, Math.floor(Number(row.progress) || 0)));
   return `<span class="result-running-progress"><svg class="${percent === 0 ? "is-pending" : ""}" viewBox="0 0 24 24" role="progressbar" aria-label="\u8FD0\u884C\u8FDB\u5EA6" aria-valuemin="0" aria-valuemax="100"${percent > 0 ? ` aria-valuenow="${percent}"` : ""}><circle class="result-progress-track" cx="12" cy="12" r="9"/><circle class="result-progress-value" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="${percent || 24} 100"/></svg><span>\u8FD0\u884C\u4E2D</span></span>`;
 }
-function renderResultRow(row, expandedTestId) {
+function renderResultRow(row, expandedTestId, metrics) {
   const status = resultStatusKey(row.status);
   const badgeClass = { succeeded: "success", failed: "failed", queued: "pending", running: "running" }[status] || "neutral";
   const testId = escapeResultText(row.testId);
@@ -6716,8 +6750,7 @@ function renderResultRow(row, expandedTestId) {
   return `<tr class="result-table-row ${status}${expanded ? " details-open" : ""}" data-batch-test-card="${testId}">
     <th scope="row"><span class="table-user-name result-table-name" title="${name}">${name}</span></th>
     <td><span class="badge-table ${badgeClass}">${status === "running" ? renderRunningProgress(row) : RESULT_STATUS_LABELS[status]}</span></td>
-    ${metricCell(row.productionText)}
-    ${metricCell(row.recomputeText)}
+    ${metrics.map((id) => metricCell(id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "\u2014")).join("")}
     <td><div class="result-table-actions">
       <button class="table-btn-action" type="button" title="${expanded ? "\u6536\u8D77" : "\u67E5\u770B"}\u8BE6\u60C5" data-result-table-details="${testId}" aria-expanded="${expanded}" aria-controls="batchTestDetails" aria-label="${expanded ? "\u6536\u8D77" : "\u67E5\u770B"} ${name} \u7684\u8BE6\u60C5">${actionIcon(expanded ? "collapse" : "details")}</button>
       <button class="table-btn-action" type="button" title="\u8FD0\u884C" data-result-table-run="${testId}" aria-label="\u8FD0\u884C ${name}"${["queued", "running"].includes(status) ? " disabled" : ""}>${actionIcon("run")}</button>
@@ -6740,13 +6773,13 @@ function paginationArrow(page, label, direction, disabled) {
   };
   return `<li><button class="result-page-button result-page-arrow" type="button" data-result-table-page="${page}" aria-label="${label}"${disabled ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[direction]}"/></svg></button></li>`;
 }
-function renderResultTable(page, expandedTestId = "") {
+function renderResultTable(page, expandedTestId = "", metrics = DEFAULT_RESULT_METRICS) {
   const { state: state2, pageCount, total, start, end } = page;
   return `<div class="table-responsive result-table-scroll" tabindex="0" role="region" aria-label="\u6D4B\u8BD5\u8FD0\u884C\u7ED3\u679C\u8868\u683C\uFF0C\u53EF\u6EDA\u52A8">
-    <table class="table-custom result-table">
+    <table class="table-custom result-table" style="--result-metric-count:${metrics.length}">
       <caption class="sr-only">\u6240\u9009\u6D4B\u8BD5\u7684\u8FD0\u884C\u7ED3\u679C\uFF1B\u5355\u51FB\u6D4B\u8BD5\u884C\u67E5\u770B\u8BE6\u60C5\uFF0C\u53CC\u51FB\u52A0\u5165\u8FD0\u884C\u961F\u5217\u3002</caption>
-      <thead><tr><th scope="col">\u6D4B\u8BD5\u540D\u79F0</th><th scope="col" class="result-table-status-column">\u72B6\u6001</th><th scope="col" class="result-table-number result-table-metric-column" title="\u5355\u4F4D\uFF1A\u7247/h">\u4EA7\u80FD</th><th scope="col" class="result-table-number result-table-metric-column" title="\u5355\u4F4D\uFF1As">\u5E73\u5747\u91CD\u7B97</th><th scope="col" class="result-table-actions-column" aria-label="\u64CD\u4F5C"></th></tr></thead>
-      <tbody>${page.rows.length ? page.rows.map((row) => renderResultRow(row, expandedTestId)).join("") : '<tr><td colspan="5" class="result-table-empty">\u6CA1\u6709\u5339\u914D\u7684\u6D4B\u8BD5\uFF0C\u8BF7\u8C03\u6574\u641C\u7D22\u3001\u72B6\u6001\u7B5B\u9009\u6216\u6D4B\u8BD5\u9009\u62E9\u3002</td></tr>'}</tbody>
+      <thead><tr><th scope="col">\u6D4B\u8BD5\u540D\u79F0</th><th scope="col" class="result-table-status-column">\u72B6\u6001</th>${metrics.map((id) => `<th scope="col" class="result-table-number result-table-metric-column"${RESULT_METRICS.find((metric) => metric.id === id)?.title ? ` title="${escapeResultText(RESULT_METRICS.find((metric) => metric.id === id).title)}"` : ""}>${escapeResultText(RESULT_METRICS.find((metric) => metric.id === id)?.label || id)}</th>`).join("")}<th scope="col" class="result-table-actions-column" aria-label="\u64CD\u4F5C"></th></tr></thead>
+      <tbody>${page.rows.length ? page.rows.map((row) => renderResultRow(row, expandedTestId, metrics)).join("") : '<tr><td colspan="${metrics.length + 3}" class="result-table-empty">\u6CA1\u6709\u5339\u914D\u7684\u6D4B\u8BD5\uFF0C\u8BF7\u8C03\u6574\u641C\u7D22\u3001\u6807\u7B7E\u3001\u72B6\u6001\u7B5B\u9009\u6216\u6D4B\u8BD5\u9009\u62E9\u3002</td></tr>'}</tbody>
     </table>
   </div>
   <footer class="table-footer-control result-table-footer">
@@ -6766,11 +6799,15 @@ function renderResultTable(page, expandedTestId = "") {
 }
 function createResultTable(container, actions, toolbar) {
   let state2 = createResultTableState();
+  let metrics = DEFAULT_RESULT_METRICS;
   let rows = [];
   let context = { scope: "", selectedTestIds: null, expandedTestId: "" };
   let lastMarkup = "";
   let activeMenu = null;
   let menuOpener = null;
+  const tagFilters = toolbar?.querySelector("#resultTagFilters");
+  if (tagFilters) tagFilters.innerHTML = RESULT_TAG_GROUPS.map((group) => `
+    <fieldset class="result-tag-group"><legend>${group.label}</legend><div class="result-filter-options">${group.options.map(([value, label]) => `<label><input type="checkbox" value="${value}" data-result-tag="${group.key}"> ${label}</label>`).join("")}</div></fieldset>`).join("");
   function closeMenu(restoreFocus = false) {
     const previousOpener = menuOpener;
     if (activeMenu?.matches(":popover-open")) activeMenu.hidePopover();
@@ -6800,7 +6837,7 @@ function createResultTable(container, actions, toolbar) {
   function refresh() {
     const page = projectResultTablePage(rows, state2, context);
     state2 = page.state;
-    const markup = renderResultTable(page, context.expandedTestId);
+    const markup = renderResultTable(page, context.expandedTestId, metrics);
     if (lastMarkup !== markup || !container.innerHTML) {
       const openTestId = menuOpener?.dataset.resultTableMore;
       const focusedMenuAction = activeMenu?.contains(container.ownerDocument.activeElement) ? container.ownerDocument.activeElement?.dataset.resultTableMenuAction : void 0;
@@ -6888,23 +6925,32 @@ function createResultTable(container, actions, toolbar) {
   function handleToggle(event) {
     if (event.target === activeMenu && !activeMenu.matches(":popover-open")) closeMenu();
   }
-  function setFilters(search, statuses) {
-    state2 = { ...state2, search, statuses: [...statuses] };
+  function setFilters(search, statuses, tags = state2.tags || []) {
+    state2 = { ...state2, search, statuses: [...statuses], tags: [...tags] };
+    for (const group of RESULT_TAG_GROUPS) {
+      toolbar?.querySelectorAll(`[data-result-tag="${group.key}"]`).forEach((input) => {
+        input.checked = tags.includes(input.value);
+      });
+    }
+    const count = toolbar?.querySelector("#resultStatusCount");
+    const total = statuses.length + tags.length;
+    if (count) {
+      count.textContent = String(total);
+      count.hidden = total === 0;
+    }
+    toolbar?.querySelector(".result-status-trigger")?.classList.toggle("has-selection", total > 0);
     refresh();
   }
   function handleFilters() {
     const search = toolbar?.querySelector("#resultTableSearch")?.value || "";
     const statuses = Array.from(toolbar?.querySelectorAll("[data-result-status]:checked") || []).map((input) => input.value);
-    const count = toolbar?.querySelector("#resultStatusCount");
-    if (count) {
-      count.textContent = String(statuses.length);
-      count.hidden = statuses.length === 0;
-    }
-    setFilters(search, statuses);
+    const tags = Array.from(toolbar?.querySelectorAll("[data-result-tag]:checked") || []).map((input) => input.value);
+    setFilters(search, statuses, tags);
   }
   function handleFilterClick(event) {
-    if (!event.target?.closest("[data-result-status-clear]")) return;
-    toolbar?.querySelectorAll("[data-result-status]").forEach((input) => {
+    const target = event.target;
+    if (!target?.closest("[data-result-filter-clear]")) return;
+    toolbar?.querySelectorAll("[data-result-tag], [data-result-status]").forEach((input) => {
       input.checked = false;
     });
     handleFilters();
@@ -6917,6 +6963,13 @@ function createResultTable(container, actions, toolbar) {
   container.addEventListener("toggle", handleToggle, true);
   return {
     setFilters,
+    matchingTestIds() {
+      return matchingResultRows(rows, state2, context.selectedTestIds).map((row) => row.testId);
+    },
+    setMetrics(nextMetrics) {
+      metrics = nextMetrics;
+      refresh();
+    },
     update(nextRows, nextContext) {
       rows = nextRows;
       context = nextContext;
@@ -6927,7 +6980,7 @@ function createResultTable(container, actions, toolbar) {
       refresh();
     },
     metricsCsv() {
-      return resultTableMetricsCsv(filterResultRows(rows, context.selectedTestIds));
+      return resultTableMetricsCsv(filterResultRows(rows, context.selectedTestIds), metrics);
     },
     dispose() {
       toolbar?.removeEventListener("input", handleFilters);
@@ -7184,6 +7237,53 @@ var batchResultTable = createResultTable(document.getElementById("batchResults")
   beforeRender: () => document.querySelectorAll("#batchResults .compact-select.is-open").forEach(closeCompactSelect),
   afterRender: () => initializeCompactSelects()
 }, document.getElementById("resultTableToolbar"));
+var RESULT_METRICS_STORAGE = "run-result-metrics-v1";
+var WIDE_RESULT_METRIC_THRESHOLD = 4;
+var selectedResultMetrics = [...DEFAULT_RESULT_METRICS];
+try {
+  const saved = JSON.parse(localStorage.getItem(RESULT_METRICS_STORAGE) || "null");
+  if (Array.isArray(saved)) selectedResultMetrics = RESULT_METRICS.filter((metric) => saved.includes(metric.id)).map((metric) => metric.id);
+} catch {
+}
+var resultMetricValues = /* @__PURE__ */ new Map();
+var resultMetricsSignature = "";
+var metricOptions = document.getElementById("resultMetricsOptions");
+metricOptions.innerHTML = RESULT_METRICS.map((metric) => `<label><input type="checkbox" value="${metric.id}" ${selectedResultMetrics.includes(metric.id) ? "checked" : ""}> ${metric.label}</label>`).join("");
+metricOptions.addEventListener("change", (event) => {
+  const checked = [...metricOptions.querySelectorAll("input:checked")];
+  document.getElementById("resultMetricsMessage").textContent = "";
+  selectedResultMetrics = checked.map((item) => item.value);
+  try {
+    localStorage.setItem(RESULT_METRICS_STORAGE, JSON.stringify(selectedResultMetrics));
+  } catch {
+  }
+  batchResultTable.setMetrics(selectedResultMetrics);
+  updateResultLayout();
+  resultMetricsSignature = "";
+  resultMetricValues.clear();
+  renderBatchItems(state.batchResult?.items || []);
+});
+function updateResultLayout() {
+  const wide = selectedResultMetrics.length > WIDE_RESULT_METRIC_THRESHOLD;
+  const layout = document.getElementById("pageLayout");
+  const strategy = document.getElementById("runStrategyFields");
+  const sidebar = document.getElementById("scheduleSide");
+  layout.classList.toggle("wide-result-metrics", wide);
+  closeCompactSelects();
+  document.getElementById(wide ? "runDeviceControls" : "runStrategySidebarControls").append(strategy);
+  const actions = document.querySelector(".run-inline-actions");
+  actions.classList.toggle("run-actions", !wide);
+  strategy.classList.toggle("panel-body", !wide);
+  strategy.classList.toggle("field", wide);
+  document.getElementById("batchRunButton").classList.toggle("primary", wide);
+  document.getElementById(wide ? "runDeviceControls" : "sidebarRunBox").append(actions);
+  document.getElementById(wide ? "runStatusStorage" : "sidebarRunBox").append(document.getElementById("runStatusCard"));
+  const options = document.getElementById(wide ? "runStrategySettings" : "runStrategyFields");
+  options.append(document.getElementById("loadlockOptions"), document.getElementById("searchTreeOptions"));
+  document.getElementById("runStrategySelectContainer").hidden = !wide;
+  document.getElementById("runStrategyCards").hidden = wide;
+  sidebar.hidden = wide || !document.querySelector('[data-tab-view="schedule"].active');
+}
 var runPreparationActive = false;
 var navigationPending = false;
 var activeManagementSection = "cases";
@@ -8631,6 +8731,8 @@ function renderWorkspaceControls() {
   document.getElementById("deviceSummary").innerHTML = state.device ? `<span class="chip good">${escapeHtml3(deviceType)}</span>` : `<span class="chip">\u5C1A\u672A\u9009\u62E9\u8BBE\u5907</span>`;
   const busy = runPreparationActive || state.batchRunning;
   document.getElementById("runStrategyFields").disabled = busy;
+  document.getElementById("runStrategySelect").disabled = busy;
+  refreshCompactSelect(document.getElementById("runStrategySelect"));
   document.getElementById("openRunSettingsButton").disabled = busy;
   for (const [sourceId, targetId] of [["deviceSelect", "runDeviceSelect"], ["testGroupSelect", "runGroupSelect"]]) {
     const source = document.getElementById(sourceId);
@@ -8868,9 +8970,7 @@ function applyTestCase(testCase) {
   }
   state.dirty = false;
   document.getElementById("roundCount").value = state.roundCount;
-  document.querySelectorAll('input[name="strategy"]').forEach((input) => {
-    input.checked = input.value === state.strategy;
-  });
+  synchronizeStrategyControls();
   document.querySelectorAll("[data-option]").forEach((input) => {
     const optionValue = state.options[input.dataset.option];
     if (input.type === "radio") input.checked = String(optionValue) === input.value;
@@ -8919,6 +9019,7 @@ async function saveRoutes() {
     throw error;
   }
   state.workspaceDevice.routes = structuredClone(result.routes || state.routes);
+  void refreshWorkspaceTestTags();
   state.routes = structuredClone(result.routes || state.routes);
   state.routes.forEach((route) => normalizeRoute(route));
   state.testRouteConfigs = normalizeTestRouteConfigs(state.testRouteConfigs, state.routes);
@@ -9019,6 +9120,7 @@ async function saveCurrentTest(silent = false) {
     if (state.workspaceDeviceId !== deviceId || state.testCaseId !== testId) return true;
     const index = state.workspaceDevice.tests.findIndex((test) => test.id === testId);
     if (index >= 0) state.workspaceDevice.tests[index] = result.test;
+    void refreshWorkspaceTestTags();
     if (revision === testEditRevision) {
       state.testCaseName = result.test.name;
       state.dirty = false;
@@ -9054,6 +9156,7 @@ async function createTestCase(copyCurrent = false, targetGroup = state.activeTes
       body: JSON.stringify(source)
     });
     state.workspaceDevice.tests.push(result.test);
+    void refreshWorkspaceTestTags();
     const summary = state.workspaceDevices.find((device) => device.id === state.workspaceDeviceId);
     if (summary) summary.testCount = state.workspaceDevice.tests.length;
     applyTestCase(result.test);
@@ -9196,6 +9299,7 @@ async function selectWorkspaceDevice(deviceId, preferredTestId = "") {
   const result = await requestJson(`/api/workspaces/${deviceId}`);
   state.workspaceDevice = result.device;
   state.workspaceDeviceId = result.device.id;
+  void refreshWorkspaceTestTags();
   state.activeTestGroup = "";
   state.testCaseGroup = "";
   applyDeviceTopology(result.device.device, result.device.name, result.device.robotSlots);
@@ -9326,8 +9430,8 @@ async function switchTab(name, managementSection = null, { result, returnFromDia
       if (selected) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    document.getElementById("scheduleSide").classList.toggle("is-hidden", name !== "schedule");
     document.getElementById("pageLayout").classList.toggle("editor-mode", name !== "schedule");
+    updateResultLayout();
     if (name === "test-management" && requestedManagementSection) await switchManagementSection(requestedManagementSection);
     if (name === "test-management" && activeManagementSection === "devices") renderDeviceTimingConfiguration();
     closeStepDrawer();
@@ -10754,16 +10858,37 @@ function validationDisplay(value) {
   if (value === "skipped") return "\u8DF3\u8FC7";
   return value ? String(value) : "";
 }
+function synchronizeStrategyControls() {
+  if (state.availableAlgorithms.length && !state.availableAlgorithms.some((algorithm) => algorithm.strategy === state.strategy && algorithm.available !== false)) {
+    const available = state.availableAlgorithms.filter((algorithm) => algorithm.available !== false);
+    const fallback = available.find((algorithm) => algorithm.strategy === "cycle") || available[0];
+    if (fallback) {
+      state.strategy = fallback.strategy;
+      Object.assign(state.options, fallback.defaultOptions || {});
+      if (sessionSchedulingConfiguration) retainSessionSchedulingConfiguration();
+    }
+  }
+  const select = document.getElementById("runStrategySelect");
+  select.querySelectorAll("[data-strategy-placeholder]").forEach((option) => option.remove());
+  if (![...select.options].some((option) => option.value === state.strategy)) {
+    const placeholder = new Option(state.strategy ? `\u4E0D\u53EF\u7528\uFF1A${state.strategy}` : "\u8BF7\u9009\u62E9\u8FD0\u884C\u7B56\u7565", state.strategy);
+    placeholder.disabled = true;
+    placeholder.dataset.strategyPlaceholder = "true";
+    select.prepend(placeholder);
+  }
+  select.value = state.strategy;
+  document.querySelectorAll('input[name="strategy"]').forEach((input) => {
+    input.checked = input.value === state.strategy;
+  });
+  refreshCompactSelect(select);
+  updateStrategyOptionVisibility();
+}
 function renderOtherAlgorithmOptions(algorithms) {
   state.availableAlgorithms = Array.isArray(algorithms) ? algorithms : [];
-  const container = document.getElementById("otherAlgorithmOptions");
-  container.innerHTML = state.availableAlgorithms.map((algorithm) => `
-    <label class="strategy-card" data-strategy-card="${escapeHtml3(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml3(algorithm.unavailableReason)}"` : ""}>
-      <input type="radio" name="strategy" value="${escapeHtml3(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}>
-      <b>${escapeHtml3(algorithm.name)}</b>
-    </label>
-  `).join("");
-  updateStrategyOptionVisibility();
+  const select = document.getElementById("runStrategySelect");
+  select.innerHTML = state.availableAlgorithms.map((algorithm) => `<option value="${escapeHtml3(algorithm.strategy)}" ${algorithm.available === false ? "disabled" : ""} ${algorithm.unavailableReason ? `title="${escapeHtml3(algorithm.unavailableReason)}"` : ""}>${escapeHtml3(algorithm.name)}</option>`).join("");
+  document.getElementById("otherAlgorithmOptions").innerHTML = state.availableAlgorithms.map((algorithm) => `<label class="strategy-card" data-strategy-card="${escapeHtml3(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml3(algorithm.unavailableReason)}"` : ""}><input type="radio" name="strategy" value="${escapeHtml3(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}><b>${escapeHtml3(algorithm.name)}</b></label>`).join("");
+  synchronizeStrategyControls();
 }
 function updateStrategyOptionVisibility() {
   const algorithm = state.availableAlgorithms.find((item) => item.strategy === state.strategy);
@@ -10773,8 +10898,8 @@ function updateStrategyOptionVisibility() {
 }
 function displayStrategyName(strategy) {
   const normalized = String(strategy || "\u672A\u9009\u62E9\u7B97\u6CD5");
-  const cardName = document.querySelector(`[data-strategy-card="${CSS.escape(normalized)}"] b`)?.textContent;
-  return state.algorithmMetadata[normalized]?.name || cardName || normalized;
+  const algorithmName = state.availableAlgorithms.find((item) => item.strategy === normalized)?.name;
+  return state.algorithmMetadata[normalized]?.name || algorithmName || normalized;
 }
 function readableLogFileName(testName) {
   const readableTestName = String(testName || "\u5F53\u524D\u6D4B\u8BD5").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/^[ ._]+|[ ._]+$/g, "") || "\u5F53\u524D\u6D4B\u8BD5";
@@ -10947,7 +11072,7 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     return;
   }
   if (!Array.isArray(selectedTestIds)) {
-    const selectedIds = resultTestFilterIds instanceof Set ? [...resultTestFilterIds] : currentBatchGroupTests().map((test) => String(test.id || ""));
+    const selectedIds = batchResultTable.matchingTestIds();
     return runCurrentTestGroup(selectedIds, runOptions);
   }
   try {
@@ -10958,6 +11083,8 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     };
     if (!state.workspaceDeviceId) throw new Error("\u8BF7\u5148\u9009\u62E9\u8BBE\u5907\u548C\u6D4B\u8BD5\u7EC4");
     if (!await settleTestDraft()) return;
+    synchronizeStrategyControls();
+    if (!state.availableAlgorithms.some((algorithm) => algorithm.strategy === state.strategy && algorithm.available !== false)) throw new Error("\u8BF7\u9009\u62E9\u4E00\u4E2A\u53EF\u7528\u7684\u8FD0\u884C\u7B56\u7565");
     const selectedIdSet = new Set(selectedTestIds.map(String));
     const tests = currentBatchGroupTests().filter((test) => selectedIdSet.has(String(test.id || "")));
     if (!tests.length) throw new Error("\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u53EF\u8FD0\u884C\u6D4B\u8BD5");
@@ -10965,7 +11092,6 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
       resultTestFilterIds = new Set(currentBatchGroupTests().map((test) => String(test.id || "")));
     } else {
       batchResultItemHistory.clear();
-      resultTestFilterIds = new Set(tests.map((test) => String(test.id || "")));
     }
     runPreparationActive = true;
     const knownTests = fromResultCardQueue ? activeBatchContext?.tests || [] : [];
@@ -11420,11 +11546,84 @@ async function hydrateBatchCardAnalyses(items) {
     ));
   }
 }
+async function refreshWorkspaceTestTags() {
+  const device = state.workspaceDevice;
+  if (!device) return;
+  const requestToken = /* @__PURE__ */ Symbol();
+  device.filterTagRequest = requestToken;
+  const controls = document.querySelectorAll(".result-tag-group");
+  controls.forEach((control) => {
+    control.disabled = true;
+    control.title = "\u6B63\u5728\u8BFB\u53D6\u6D4B\u8BD5\u6807\u7B7E\u2026";
+  });
+  try {
+    const result = await requestJson(`/api/workspaces/${encodeURIComponent(device.id)}/test-filter-tags`);
+    if (state.workspaceDevice !== device || device.filterTagRequest !== requestToken) return;
+    device.filterTags = result.tags;
+    controls.forEach((control) => {
+      control.disabled = false;
+      control.title = control.getAttribute("aria-label") || "";
+    });
+    renderBatchItems(state.batchResult?.items || []);
+  } catch (error) {
+    if (state.workspaceDevice !== device || device.filterTagRequest !== requestToken) return;
+    controls.forEach((control) => {
+      control.disabled = true;
+      control.title = "\u6D4B\u8BD5\u6807\u7B7E\u8BFB\u53D6\u5931\u8D25\uFF0C\u91CD\u65B0\u9009\u62E9\u8BBE\u5907\u540E\u91CD\u8BD5";
+    });
+    writeTerminal(`$ \u6D4B\u8BD5\u6807\u7B7E\u8BFB\u53D6\u5931\u8D25
+  ${error.message || "\u672A\u77E5\u9519\u8BEF"}`, true);
+  }
+}
+async function updateResultMetrics(items) {
+  const extra = selectedResultMetrics.filter((id) => !DEFAULT_RESULT_METRICS.includes(id));
+  const available = items.filter((item) => hasBatchResultMetrics(item) && String(item.resultUrl || "").startsWith("/api/results/"));
+  const signature = JSON.stringify([state.workspaceDeviceId, state.activeTestGroup, selectedResultMetrics, available.map((item) => [item.testId, item.resultUrl])]);
+  if (signature === resultMetricsSignature) return;
+  resultMetricsSignature = signature;
+  resultMetricValues.clear();
+  if (!extra.length || !available.length) return;
+  const context = activeBatchContext;
+  try {
+    await context?.ready;
+    if (signature !== resultMetricsSignature) return;
+    const cases = available.map((item) => ({
+      id: String(item.testId),
+      name: item.testName,
+      status: item.status,
+      validation: item.validation,
+      makespan: item.makespan,
+      cpuTimeMs: item.cpuTimeMs ?? item.totalElapsedMs,
+      companyCapacityBaselineWph: companyCapacityBaselineFor(state.workspaceDevice?.name, item.testName),
+      resultId: decodeURIComponent(String(item.resultUrl).slice("/api/results/".length)),
+      rounds: (context?.tests || []).find((test) => String(test.id) === String(item.testId))?.rounds || []
+    }));
+    let job = await createTestGroupAnalysisJob({ cases, device: context?.device, routes: context?.routes || [], metricIds: selectedResultMetrics, windowMode: "steady", timeBudgetSeconds: 120 });
+    const jobId = String(job.id);
+    while (["queued", "running"].includes(String(job.status))) {
+      await new Promise((resolve) => window.setTimeout(resolve, 500));
+      job = await readTestGroupAnalysisJob(jobId);
+    }
+    if (signature !== resultMetricsSignature) return;
+    if (!job.result) throw new Error(job.message || "\u6307\u6807\u8BA1\u7B97\u5931\u8D25");
+    document.getElementById("resultMetricsMessage").textContent = job.result.timedOut ? "\u5206\u6790\u8D85\u65F6\uFF0C\u90E8\u5206\u6307\u6807\u5C1A\u672A\u8BA1\u7B97" : "";
+    resultMetricValues.clear();
+    for (const row of job.result.cases) {
+      const values4 = {};
+      for (const column of CSV_COLUMNS) values4[column.metricId] = column.value(row, job.result);
+      resultMetricValues.set(String(row.id), values4);
+    }
+    renderBatchItems(state.batchResult?.items || []);
+  } catch (error) {
+    if (signature === resultMetricsSignature) document.getElementById("resultMetricsMessage").textContent = `\u6307\u6807\u8BA1\u7B97\u5931\u8D25\uFF1A${error.message || "\u672A\u77E5\u9519\u8BEF"}`;
+  }
+}
 function renderBatchItems(items) {
   for (const item of orderedBatchItems(items)) {
     const testId = String(item.testId || "");
     if (testId) batchResultItemHistory.set(testId, item);
   }
+  void updateResultMetrics([...batchResultItemHistory.values()]);
   const rows = currentBatchGroupTests().map((test, index) => {
     const item = batchResultItemHistory.get(String(test.id || "")) || {
       index,
@@ -11447,10 +11646,12 @@ function renderBatchItems(items) {
     return {
       testId: String(item.testId || ""),
       testName: String(item.testName || `\u6D4B\u8BD5 ${index + 1}`),
+      tags: state.workspaceDevice?.filterTags?.[String(test.id || "")] || [],
       status: String(item.status || "queued"),
       progress: item.progress,
       progressStage: item.progressStage,
       completedRecomputes: item.completedRecomputes,
+      metricValues: resultMetricValues.get(String(item.testId || "")),
       productionText: companyBaseline === null ? hasThroughput ? throughput.toFixed(1) : "\u2014" : `${hasThroughput ? throughput.toFixed(1) : "-"}/${companyBaseline.toFixed(1)}`,
       recomputeText: hasMetrics && hasAverageRecomputeTime ? (averageRecomputeTime / MILLISECONDS_PER_SECOND).toFixed(2) : "\u2014",
       makespanText: hasMetrics && hasMakespan ? makespan.toFixed(2) : "\u2014",
@@ -12167,6 +12368,11 @@ document.addEventListener("change", (event) => {
   }
   if (event.target.name === "strategy") {
     state.strategy = event.target.value;
+    document.getElementById("runStrategySelect").value = state.strategy;
+    document.querySelectorAll('input[name="strategy"]').forEach((input) => {
+      input.checked = input.value === state.strategy;
+    });
+    refreshCompactSelect(document.getElementById("runStrategySelect"));
     const algorithm = state.availableAlgorithms.find((item) => item.strategy === state.strategy);
     if (algorithm?.defaultOptions && typeof algorithm.defaultOptions === "object") {
       Object.assign(state.options, algorithm.defaultOptions);
@@ -12285,6 +12491,8 @@ renderDeviceTimingConfiguration();
 checkService();
 loadRunSettingsPreferences().catch((error) => writeTerminal(`$ \u8FD0\u884C\u8BBE\u7F6E\u8BFB\u53D6\u5931\u8D25
   ${error.message || "\u672A\u77E5\u9519\u8BEF"}`, true));
+batchResultTable.setMetrics(selectedResultMetrics);
+updateResultLayout();
 loadAnalysisSettingsPreferences().catch((error) => writeTerminal(`$ \u5206\u6790\u8BBE\u7F6E\u8BFB\u53D6\u5931\u8D25
   ${error.message || "\u672A\u77E5\u9519\u8BEF"}`, true));
 loadWorkspaceCatalog().catch((error) => setWorkspaceStatus(`\u6D4B\u8BD5\u96C6\u8BFB\u53D6\u5931\u8D25\uFF1A${error.message}`, "dirty"));

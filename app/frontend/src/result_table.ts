@@ -1,12 +1,39 @@
 /**
- * 首页运行结果表格：拥有搜索、状态筛选、分页状态与语义化行展示。
+ * 首页运行结果表格：拥有搜索、状态和三类标签筛选、分页状态与语义化行展示。
  * 指标与运行选择由页面入口提供；翻页只投影当前选择，不修改测试集合、运行队列或结果。
  */
 
+import { CSV_COLUMNS } from "./group_analysis_view";
+/** 可选指标采用报告的统一口径。 */
+export const RESULT_METRICS = CSV_COLUMNS.map(column => ({ id: column.metricId, label: column.metricId === "average_recompute_time" ? "平均重算" : column.header.replace(/（.*）$/, ""), title: column.metricId === "average_recompute_time" ? "单位：s" : (column.header.match(/（(.*)）$/)?.[1] ? `单位：${column.header.match(/（(.*)）$/)![1].replace("片/小时", "片/h")}` : "") }));
+export const DEFAULT_RESULT_METRICS = ["throughput", "average_recompute_time"];
 export const RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50] as const;
 const DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
 const MAX_VISIBLE_PAGES = 5;
 const PAGE_EDGE_WINDOW = 3;
+
+/** 三类标签参与显示和批量运行范围；同类取并集，不同类别取交集。 */
+export const RESULT_TAG_GROUPS: readonly {
+  key: string; label: string; options: readonly (readonly [string, string])[];
+}[] = [
+  { key: "channel", label: "通道类型", options: [
+    ["shared-bidirectional", "双向双通道"], ["dedicated-entry-exit", "单向双通道"], ["single-bidirectional", "双向单通道"],
+  ] },
+  { key: "clean", label: "清洁类型", options: [
+    ["preclean", "preclean"], ["endclean", "endclean"], ["noclean", "noclean"], ["dummy", "dummy"], ["dummywac", "dummywac"],
+  ] },
+  { key: "route", label: "路径类型", options: [
+    ["single-node", "单节点"], ["parallel", "并行"], ["serial", "串行"], ["mixed", "混合"], ["reentrant", "重入"],
+  ] },
+];
+
+/** 根据分组定义匹配行标签；空选择不限制该类，输入不被修改。 */
+function matchesResultTags(row: ResultTableRow, selected: readonly string[]): boolean {
+  return RESULT_TAG_GROUPS.every(group => {
+    const values = group.options.map(([value]) => value).filter(value => selected.includes(value));
+    return !values.length || values.some(value => row.tags?.includes(value));
+  });
+}
 
 /**
  * 行操作按钮的图标：沿用 spark-admin-v1.0.0 模板表格操作按钮的语义
@@ -24,9 +51,11 @@ export interface ResultTableRow {
   testId: string;
   testName: string;
   status: string;
+  tags?: readonly string[];
   progress?: number;
   progressStage?: string;
   completedRecomputes?: number;
+  metricValues?: Record<string, string>;
   productionText: string;
   recomputeText: string;
   makespanText: string;
@@ -43,6 +72,7 @@ export interface ResultTableState {
   scopeKey: string | null;
   search?: string;
   statuses?: readonly string[];
+  tags?: readonly string[];
 }
 
 export interface ResultTableContext {
@@ -79,6 +109,15 @@ function filterResultRows(
   return selectedTestIds === null ? rows : rows.filter(row => selectedTestIds.has(row.testId));
 }
 
+/** 返回搜索、状态、标签与手工选择的交集，供表格分页和批量运行共用。 */
+function matchingResultRows(rows: readonly ResultTableRow[], state: ResultTableState, selectedIds: ReadonlySet<string> | null): readonly ResultTableRow[] {
+  const search = (state.search || "").trim().toLocaleLowerCase();
+  return filterResultRows(rows, selectedIds).filter(row =>
+    row.testName.toLocaleLowerCase().includes(search)
+    && (!state.statuses?.length || state.statuses.includes(resultStatusKey(row.status)))
+    && matchesResultTags(row, state.tags || []));
+}
+
 /**
  * 按设备、组和运行选择投影一页结果；输入均保持不变，返回校正后的新状态。
  * 相同上下文的轮询保留页码，上下文变化回第一页，结果缩减时钳制到末页。
@@ -94,11 +133,9 @@ export function projectResultTablePage(
     selectedIds === null ? null : [...selectedIds].sort(),
     (state.search || "").trim().toLocaleLowerCase(),
     [...(state.statuses || [])].sort(),
+    [...(state.tags || [])].sort(),
   ]);
-  const search = (state.search || "").trim().toLocaleLowerCase();
-  const selectedRows = filterResultRows(rows, selectedIds).filter(row =>
-    row.testName.toLocaleLowerCase().includes(search)
-    && (!state.statuses?.length || state.statuses.includes(resultStatusKey(row.status))));
+  const selectedRows = matchingResultRows(rows, state, context.selectedTestIds);
   const pageSize = normalizePageSize(state.pageSize);
   const total = selectedRows.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -165,9 +202,10 @@ function csvField(value: string): string {
 }
 
 /** 把结果行的指标序列化为 CSV 文本；只导出三项指标，不改变选择或分页。 */
-export function resultTableMetricsCsv(rows: readonly ResultTableRow[]): string {
-  const headers = METRICS_CSV_COLUMNS.map(column => csvField(column.header));
-  const body = rows.map(row => METRICS_CSV_COLUMNS.map(column => csvField(column.value(row))).join(","));
+export function resultTableMetricsCsv(rows: readonly ResultTableRow[], metrics?: readonly string[]): string {
+  const columns = metrics ? [...METRICS_CSV_COLUMNS.slice(0, 2), ...metrics.map(id => ({ header: id === "average_recompute_time" ? "平均重算（s）" : CSV_COLUMNS.find(column => column.metricId === id)?.header || id, value: (row: ResultTableRow) => id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "—" }))] : METRICS_CSV_COLUMNS;
+  const headers = columns.map(column => csvField(column.header));
+  const body = rows.map(row => columns.map(column => csvField(column.value(row))).join(","));
   return [headers.join(","), ...body].join("\r\n");
 }
 
@@ -189,7 +227,7 @@ export function renderRunningProgress(row: ResultTableRow): string {
 }
 
 /** 生成独立可访问的行操作；按钮承担键盘入口，表格行保持原生语义。 */
-function renderResultRow(row: ResultTableRow, expandedTestId: string): string {
+function renderResultRow(row: ResultTableRow, expandedTestId: string, metrics: readonly string[]): string {
   const status = resultStatusKey(row.status);
   const badgeClass = { succeeded: "success", failed: "failed", queued: "pending", running: "running" }[status] || "neutral";
   const testId = escapeResultText(row.testId);
@@ -202,8 +240,7 @@ function renderResultRow(row: ResultTableRow, expandedTestId: string): string {
   return `<tr class="result-table-row ${status}${expanded ? " details-open" : ""}" data-batch-test-card="${testId}">
     <th scope="row"><span class="table-user-name result-table-name" title="${name}">${name}</span></th>
     <td><span class="badge-table ${badgeClass}">${status === "running" ? renderRunningProgress(row) : RESULT_STATUS_LABELS[status]}</span></td>
-    ${metricCell(row.productionText)}
-    ${metricCell(row.recomputeText)}
+    ${metrics.map(id => metricCell(id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "—")).join("")}
     <td><div class="result-table-actions">
       <button class="table-btn-action" type="button" title="${expanded ? "收起" : "查看"}详情" data-result-table-details="${testId}" aria-expanded="${expanded}" aria-controls="batchTestDetails" aria-label="${expanded ? "收起" : "查看"} ${name} 的详情">${actionIcon(expanded ? "collapse" : "details")}</button>
       <button class="table-btn-action" type="button" title="运行" data-result-table-run="${testId}" aria-label="运行 ${name}"${["queued", "running"].includes(status) ? " disabled" : ""}>${actionIcon("run")}</button>
@@ -228,13 +265,13 @@ function paginationArrow(page: number, label: string, direction: string, disable
 }
 
 /** 生成当前分页的原生表格与页码栏；空选择也保留表头、范围与禁用导航。 */
-export function renderResultTable(page: ResultTablePage, expandedTestId = ""): string {
+export function renderResultTable(page: ResultTablePage, expandedTestId = "", metrics: readonly string[] = DEFAULT_RESULT_METRICS): string {
   const { state, pageCount, total, start, end } = page;
   return `<div class="table-responsive result-table-scroll" tabindex="0" role="region" aria-label="测试运行结果表格，可滚动">
-    <table class="table-custom result-table">
+    <table class="table-custom result-table" style="--result-metric-count:${metrics.length}">
       <caption class="sr-only">所选测试的运行结果；单击测试行查看详情，双击加入运行队列。</caption>
-      <thead><tr><th scope="col">测试名称</th><th scope="col" class="result-table-status-column">状态</th><th scope="col" class="result-table-number result-table-metric-column" title="单位：片/h">产能</th><th scope="col" class="result-table-number result-table-metric-column" title="单位：s">平均重算</th><th scope="col" class="result-table-actions-column" aria-label="操作"></th></tr></thead>
-      <tbody>${page.rows.length ? page.rows.map(row => renderResultRow(row, expandedTestId)).join("") : '<tr><td colspan="5" class="result-table-empty">没有匹配的测试，请调整搜索、状态筛选或测试选择。</td></tr>'}</tbody>
+      <thead><tr><th scope="col">测试名称</th><th scope="col" class="result-table-status-column">状态</th>${metrics.map(id => `<th scope="col" class="result-table-number result-table-metric-column"${RESULT_METRICS.find(metric => metric.id === id)?.title ? ` title="${escapeResultText(RESULT_METRICS.find(metric => metric.id === id)!.title)}"` : ""}>${escapeResultText(RESULT_METRICS.find(metric => metric.id === id)?.label || id)}</th>`).join("")}<th scope="col" class="result-table-actions-column" aria-label="操作"></th></tr></thead>
+      <tbody>${page.rows.length ? page.rows.map(row => renderResultRow(row, expandedTestId, metrics)).join("") : '<tr><td colspan="${metrics.length + 3}" class="result-table-empty">没有匹配的测试，请调整搜索、标签、状态筛选或测试选择。</td></tr>'}</tbody>
     </table>
   </div>
   <footer class="table-footer-control result-table-footer">
@@ -255,9 +292,12 @@ export function renderResultTable(page: ResultTablePage, expandedTestId = ""): s
 
 export interface ResultTableController {
   update(rows: readonly ResultTableRow[], context: ResultTableContext): void;
+  setMetrics(metrics: readonly string[]): void;
+  /** 返回全部匹配测试 ID，不受当前页码影响。 */
+  matchingTestIds(): string[];
   setExpandedTest(testId: string): void;
-  /** 更新显示筛选；不改变运行选择和导出范围。 */
-  setFilters(search: string, statuses: readonly string[]): void;
+  /** 更新筛选条件；批量运行读取全部匹配项，CSV 范围仍由手工选择决定。 */
+  setFilters(search: string, statuses: readonly string[], tags?: readonly string[]): void;
   /** 导出当前筛选范围内的指标 CSV；分页只影响屏幕，不影响导出内容。 */
   metricsCsv(): string;
   dispose(): void;
@@ -273,11 +313,17 @@ export function createResultTable(
   toolbar?: HTMLElement,
 ): ResultTableController {
   let state = createResultTableState();
+  let metrics: readonly string[] = DEFAULT_RESULT_METRICS;
   let rows: readonly ResultTableRow[] = [];
   let context: ResultTableContext = { scope: "", selectedTestIds: null, expandedTestId: "" };
   let lastMarkup = "";
   let activeMenu: HTMLElement | null = null;
   let menuOpener: HTMLButtonElement | null = null;
+
+  // 静态筛选控件只初始化一次，轮询重绘结果时保留浮层、勾选和键盘焦点。
+  const tagFilters = toolbar?.querySelector<HTMLElement>("#resultTagFilters");
+  if (tagFilters) tagFilters.innerHTML = RESULT_TAG_GROUPS.map(group => `
+    <fieldset class="result-tag-group"><legend>${group.label}</legend><div class="result-filter-options">${group.options.map(([value, label]) => `<label><input type="checkbox" value="${value}" data-result-tag="${group.key}"> ${label}</label>`).join("")}</div></fieldset>`).join("");
 
   /** 关闭顶层菜单；键盘关闭恢复触发按钮，点击其它控件时不抢占焦点。 */
   function closeMenu(restoreFocus = false): void {
@@ -313,7 +359,7 @@ export function createResultTable(
   function refresh(): void {
     const page = projectResultTablePage(rows, state, context);
     state = page.state;
-    const markup = renderResultTable(page, context.expandedTestId);
+    const markup = renderResultTable(page, context.expandedTestId, metrics);
     if (lastMarkup !== markup || !container.innerHTML) {
       const openTestId = menuOpener?.dataset.resultTableMore;
       const focusedMenuAction = activeMenu?.contains(container.ownerDocument.activeElement)
@@ -415,9 +461,16 @@ export function createResultTable(
     if (event.target === activeMenu && !activeMenu.matches(":popover-open")) closeMenu();
   }
 
-  /** 更新显示条件并重新分页，运行选择和 CSV 导出范围保持独立。 */
-  function setFilters(search: string, statuses: readonly string[]): void {
-    state = { ...state, search, statuses: [...statuses] };
+  /** 更新匹配条件并重新分页；不修改手工选择与 CSV 导出范围。 */
+  function setFilters(search: string, statuses: readonly string[], tags: readonly string[] = state.tags || []): void {
+    state = { ...state, search, statuses: [...statuses], tags: [...tags] };
+    for (const group of RESULT_TAG_GROUPS) {
+      toolbar?.querySelectorAll<HTMLInputElement>(`[data-result-tag="${group.key}"]`).forEach(input => { input.checked = tags.includes(input.value); });
+    }
+    const count = toolbar?.querySelector<HTMLElement>("#resultStatusCount");
+    const total = statuses.length + tags.length;
+    if (count) { count.textContent = String(total); count.hidden = total === 0; }
+    toolbar?.querySelector<HTMLElement>(".result-status-trigger")?.classList.toggle("has-selection", total > 0);
     refresh();
   }
 
@@ -425,15 +478,15 @@ export function createResultTable(
   function handleFilters(): void {
     const search = toolbar?.querySelector<HTMLInputElement>("#resultTableSearch")?.value || "";
     const statuses = Array.from(toolbar?.querySelectorAll<HTMLInputElement>("[data-result-status]:checked") || []).map(input => input.value);
-    const count = toolbar?.querySelector<HTMLElement>("#resultStatusCount");
-    if (count) { count.textContent = String(statuses.length); count.hidden = statuses.length === 0; }
-    setFilters(search, statuses);
+    const tags = Array.from(toolbar?.querySelectorAll<HTMLInputElement>("[data-result-tag]:checked") || []).map(input => input.value);
+    setFilters(search, statuses, tags);
   }
 
-  /** 清除状态条件，保留名称搜索；浮层中的按钮仍可继续通过键盘访问。 */
+  /** 清除所点类别，保留其它标签、名称搜索与状态条件。 */
   function handleFilterClick(event: Event): void {
-    if (!(event.target as Element)?.closest("[data-result-status-clear]")) return;
-    toolbar?.querySelectorAll<HTMLInputElement>("[data-result-status]").forEach(input => { input.checked = false; });
+    const target = event.target as Element;
+    if (!target?.closest("[data-result-filter-clear]")) return;
+    toolbar?.querySelectorAll<HTMLInputElement>("[data-result-tag], [data-result-status]").forEach(input => { input.checked = false; });
     handleFilters();
   }
 
@@ -445,6 +498,8 @@ export function createResultTable(
   container.addEventListener("toggle", handleToggle, true);
   return {
     setFilters,
+    matchingTestIds() { return matchingResultRows(rows, state, context.selectedTestIds).map(row => row.testId); },
+    setMetrics(nextMetrics) { metrics = nextMetrics; refresh(); },
     update(nextRows, nextContext) {
       rows = nextRows;
       context = nextContext;
@@ -455,7 +510,7 @@ export function createResultTable(
       refresh();
     },
     metricsCsv() {
-      return resultTableMetricsCsv(filterResultRows(rows, context.selectedTestIds));
+      return resultTableMetricsCsv(filterResultRows(rows, context.selectedTestIds), metrics);
     },
     dispose() {
       toolbar?.removeEventListener("input", handleFilters);

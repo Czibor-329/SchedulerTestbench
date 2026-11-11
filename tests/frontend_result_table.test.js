@@ -10,6 +10,7 @@ const {
   projectResultTablePage,
   renderResultTable,
   resultTableMetricsCsv,
+  RESULT_TAG_GROUPS,
 } = require(process.env.CT_RESULT_TABLE_TEST_BUILD);
 
 /** 建立确定的轻量结果，只包含表格展示需要的字段。 */
@@ -325,4 +326,89 @@ test("运行状态只显示圆环和运行中，保留进度无障碍值", () =>
     assert.match(markup, /<span>运行中<\/span>/);
     assert.doesNotMatch(markup, /重算|校验|保存|%|<small/);
   }
+});
+
+test("三类标签覆盖所有选项，同类多选取并集、跨类与搜索状态取交集", () => {
+  const expectedGroups = [
+    ["双向双通道", "单向双通道", "双向单通道"],
+    ["preclean", "endclean", "noclean", "dummy", "dummywac"],
+    ["单节点", "并行", "串行", "混合", "重入"],
+  ];
+  assert.deepEqual(RESULT_TAG_GROUPS.map(group => group.options.map(([, label]) => label)), expectedGroups);
+  const rows = results(5).map((row, index) => ({ ...row, status: "succeeded", tags: [
+    ["shared-bidirectional", "preclean", "parallel"],
+    ["dedicated-entry-exit", "dummywac", "serial"],
+    ["shared-bidirectional", "dummy", "parallel"],
+    ["single-bidirectional", "noclean", "single-node"],
+    ["shared-bidirectional", "preclean", "serial"],
+  ][index] }));
+  const selected = new Set(rows.map(row => row.testId));
+  const cases = [
+    { tags: [], ids: [1, 2, 3, 4, 5] },
+    { tags: ["preclean", "dummy"], ids: [1, 3, 5] },
+    { tags: ["shared-bidirectional", "preclean", "dummy", "parallel"], ids: [1, 3] },
+    { tags: ["dummy"], ids: [3] },
+    { tags: ["dummywac"], ids: [2] },
+    { tags: ["noclean"], ids: [4] },
+    { tags: ["preclean"], search: "测试 5", statuses: ["succeeded"], ids: [5] },
+    { tags: ["preclean"], statuses: ["failed"], ids: [] },
+  ];
+  for (const { ids, ...filters } of cases) {
+    const page = projectResultTablePage(rows, { ...createResultTableState(), ...filters }, context(selected));
+    assert.deepEqual(page.rows.map(row => row.testId), ids.map(id => `test-${id}`), JSON.stringify(filters));
+  }
+  assert.equal(selected.size, 5);
+  assert.equal(projectResultTablePage(results(1), { ...createResultTableState(), tags: ["noclean"] }, context()).total, 0, "未加载标签不能猜测无清洁");
+});
+
+test("标签改变回首页，轮询保留标签和页码，清空标签恢复列表与独立导出", () => {
+  const rows = results(25).map(row => ({ ...row, tags: ["parallel"] }));
+  const first = projectResultTablePage(rows, createResultTableState(), context());
+  const filtered = projectResultTablePage(rows, { ...first.state, page: 3, tags: ["parallel"] }, context());
+  assert.equal(filtered.state.page, 1);
+  const poll = projectResultTablePage(rows, { ...filtered.state, page: 2 }, context());
+  assert.equal(poll.state.page, 2);
+  const changed = projectResultTablePage(rows, { ...poll.state, tags: ["serial"] }, context());
+  assert.equal(changed.total, 0);
+  const container = tableContainer();
+  const controller = createResultTable(container, { showDetails() {}, runTest() {} });
+  controller.update(rows, context());
+  controller.setFilters("", [], ["serial"]);
+  assert.match(container.innerHTML, /没有匹配的测试/);
+  controller.update(rows.map(row => ({ ...row, status: "succeeded" })), context());
+  assert.match(container.innerHTML, /没有匹配的测试/);
+  assert.equal(controller.metricsCsv().split("\r\n").length, 26);
+  controller.setFilters("", [], []);
+  assert.match(container.innerHTML, /共 25 条/);
+  controller.dispose();
+});
+
+
+test("结果表和 CSV 按所选指标显示，并保留状态", () => {
+  const row = { ...results(1)[0], metricValues: { makespan: "12.34", company_capacity_ratio: "0.90" } };
+  const page = projectResultTablePage([row], createResultTableState(), context());
+  const columns = ["makespan", "company_capacity_ratio"];
+  const markup = renderResultTable(page, "", columns);
+  assert.match(markup, />状态<\/th>/);
+  assert.match(markup, />Makespan<\/th>/);
+  assert.match(markup, />12\.34<\/td>/);
+  assert.doesNotMatch(markup, />产能<\/th>/);
+  const csv = resultTableMetricsCsv([row], columns);
+  assert.match(csv, /Makespan（s）/);
+  assert.match(csv, /0\.90/);
+  assert.doesNotMatch(csv, /平均重算/);
+});
+
+
+test("批量运行取得全部筛选交集，跨页保持范围，空结果不回退全组", () => {
+  const controller = createResultTable(tableContainer(), { showDetails() {}, runTest() {} });
+  const rows = results(35).map((row, index) => ({ ...row, status: index < 30 ? "not-run" : "failed", tags: [index < 28 ? "serial" : "parallel"] }));
+  controller.update(rows, context(new Set(rows.slice(2).map(row => row.testId))));
+  controller.setFilters("测试", ["not-run"], ["serial"]);
+  assert.deepEqual(controller.matchingTestIds(), rows.slice(2, 28).map(row => row.testId));
+  controller.setFilters("不存在", [], []);
+  assert.deepEqual(controller.matchingTestIds(), []);
+  controller.setFilters("", [], []);
+  assert.equal(controller.matchingTestIds().length, 33);
+  controller.dispose();
 });

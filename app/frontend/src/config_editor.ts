@@ -27,9 +27,9 @@ import {
   requestTheoryCapacityScan,
 } from "./api_client";
 import { createVisualizationWorkspace, detectDeviceTopologyLayout, updateThroughputChartRange } from "./workspace_visualizer";
-import { renderTestGroupAnalysis, testGroupSummaryCsv, bindGroupAnalysisSort } from "./group_analysis_view";
+import { renderTestGroupAnalysis, testGroupSummaryCsv, bindGroupAnalysisSort, CSV_COLUMNS } from "./group_analysis_view";
 import { createResultCardRunQueue } from "./result_card_run_queue";
-import { createResultTable } from "./result_table";
+import { createResultTable, RESULT_METRICS, DEFAULT_RESULT_METRICS } from "./result_table";
 import { createTestCreationCoordinator } from "./test_creation_coordinator";
 import { createBatchAnalysisContext } from "./batch_analysis_context";
 import {
@@ -66,6 +66,52 @@ const batchResultTable = createResultTable(document.getElementById("batchResults
   beforeRender: () => document.querySelectorAll("#batchResults .compact-select.is-open").forEach(closeCompactSelect),
   afterRender: () => initializeCompactSelects(),
 }, document.getElementById("resultTableToolbar"));
+// 指标偏好只影响结果列，不改变运行选择。
+const RESULT_METRICS_STORAGE = "run-result-metrics-v1";
+const WIDE_RESULT_METRIC_THRESHOLD = 4;
+let selectedResultMetrics = [...DEFAULT_RESULT_METRICS];
+try {
+  const saved = JSON.parse(localStorage.getItem(RESULT_METRICS_STORAGE) || "null");
+  if (Array.isArray(saved)) selectedResultMetrics = RESULT_METRICS.filter(metric => saved.includes(metric.id)).map(metric => metric.id);
+} catch { /* 无效偏好回退默认值。 */ }
+const resultMetricValues = new Map();
+let resultMetricsSignature = "";
+const metricOptions = document.getElementById("resultMetricsOptions");
+metricOptions.innerHTML = RESULT_METRICS.map(metric => `<label><input type="checkbox" value="${metric.id}" ${selectedResultMetrics.includes(metric.id) ? "checked" : ""}> ${metric.label}</label>`).join("");
+metricOptions.addEventListener("change", event => {
+  const checked = [...metricOptions.querySelectorAll("input:checked")];
+  document.getElementById("resultMetricsMessage").textContent = "";
+  selectedResultMetrics = checked.map(item => item.value);
+  try { localStorage.setItem(RESULT_METRICS_STORAGE, JSON.stringify(selectedResultMetrics)); } catch { /* 存储不可用时保留本次选择。 */ }
+  batchResultTable.setMetrics(selectedResultMetrics);
+  updateResultLayout();
+  resultMetricsSignature = "";
+  resultMetricValues.clear();
+  renderBatchItems(state.batchResult?.items || []);
+});
+
+/** 宽表使用顶部下拉，普通布局恢复原策略卡片；共用状态与参数控件。 */
+function updateResultLayout() {
+  const wide = selectedResultMetrics.length > WIDE_RESULT_METRIC_THRESHOLD;
+  const layout = document.getElementById("pageLayout");
+  const strategy = document.getElementById("runStrategyFields");
+  const sidebar = document.getElementById("scheduleSide");
+  layout.classList.toggle("wide-result-metrics", wide);
+  closeCompactSelects();
+  document.getElementById(wide ? "runDeviceControls" : "runStrategySidebarControls").append(strategy);
+  const actions = document.querySelector(".run-inline-actions");
+  actions.classList.toggle("run-actions", !wide);
+  strategy.classList.toggle("panel-body", !wide);
+  strategy.classList.toggle("field", wide);
+  document.getElementById("batchRunButton").classList.toggle("primary", wide);
+  document.getElementById(wide ? "runDeviceControls" : "sidebarRunBox").append(actions);
+  document.getElementById(wide ? "runStatusStorage" : "sidebarRunBox").append(document.getElementById("runStatusCard"));
+  const options = document.getElementById(wide ? "runStrategySettings" : "runStrategyFields");
+  options.append(document.getElementById("loadlockOptions"), document.getElementById("searchTreeOptions"));
+  document.getElementById("runStrategySelectContainer").hidden = !wide;
+  document.getElementById("runStrategyCards").hidden = wide;
+  sidebar.hidden = wide || !document.querySelector('[data-tab-view="schedule"].active');
+}
 let runPreparationActive = false;
 let navigationPending = false;
 let activeManagementSection = "cases";
@@ -1690,6 +1736,8 @@ function renderWorkspaceControls() {
   document.getElementById("deviceSummary").innerHTML = state.device ? `<span class="chip good">${escapeHtml(deviceType)}</span>` : `<span class="chip">尚未选择设备</span>`;
   const busy = runPreparationActive || state.batchRunning;
   document.getElementById("runStrategyFields").disabled = busy;
+  document.getElementById("runStrategySelect").disabled = busy;
+  refreshCompactSelect(document.getElementById("runStrategySelect"));
   document.getElementById("openRunSettingsButton").disabled = busy;
   for (const [sourceId, targetId] of [["deviceSelect", "runDeviceSelect"], ["testGroupSelect", "runGroupSelect"]]) {
     const source = document.getElementById(sourceId) as HTMLSelectElement;
@@ -2296,7 +2344,7 @@ function applyTestCase(testCase) {
   }
   state.dirty = false;
   document.getElementById("roundCount").value = state.roundCount;
-  document.querySelectorAll('input[name="strategy"]').forEach(input => { input.checked = input.value === state.strategy; });
+  synchronizeStrategyControls();
   document.querySelectorAll("[data-option]").forEach(input => {
     const optionValue = state.options[input.dataset.option];
     if (input.type === "radio") input.checked = String(optionValue) === input.value;
@@ -2350,6 +2398,7 @@ async function saveRoutes() {
     throw error;
   }
   state.workspaceDevice.routes = structuredClone(result.routes || state.routes);
+  void refreshWorkspaceTestTags();
   state.routes = structuredClone(result.routes || state.routes);
   state.routes.forEach(route => normalizeRoute(route));
   state.testRouteConfigs = normalizeTestRouteConfigs(state.testRouteConfigs, state.routes);
@@ -2459,6 +2508,7 @@ async function saveCurrentTest(silent = false) {
     if (state.workspaceDeviceId !== deviceId || state.testCaseId !== testId) return true;
     const index = state.workspaceDevice.tests.findIndex(test => test.id === testId);
     if (index >= 0) state.workspaceDevice.tests[index] = result.test;
+    void refreshWorkspaceTestTags();
     if (revision === testEditRevision) {
       state.testCaseName = result.test.name;
       state.dirty = false;
@@ -2495,6 +2545,7 @@ async function createTestCase(copyCurrent = false, targetGroup = state.activeTes
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(source)
     });
     state.workspaceDevice.tests.push(result.test);
+    void refreshWorkspaceTestTags();
     const summary = state.workspaceDevices.find(device => device.id === state.workspaceDeviceId); if (summary) summary.testCount = state.workspaceDevice.tests.length;
     applyTestCase(result.test);
     setWorkspaceStatus(copyCurrent ? `已复制为“${result.test.name}”` : `已新建“${result.test.name}”`, "saved");
@@ -2618,6 +2669,7 @@ async function selectWorkspaceGroup(group) {
 async function selectWorkspaceDevice(deviceId, preferredTestId = "") {
   const result = await requestJson(`/api/workspaces/${deviceId}`);
   state.workspaceDevice = result.device; state.workspaceDeviceId = result.device.id;
+  void refreshWorkspaceTestTags();
   state.activeTestGroup = ""; state.testCaseGroup = "";
   applyDeviceTopology(result.device.device, result.device.name, result.device.robotSlots);
   resetDeviceTimingDraft();
@@ -2730,8 +2782,8 @@ async function switchTab(name, managementSection = null, { result, returnFromDia
       button.classList.toggle("active", selected);
       if (selected) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
     });
-    document.getElementById("scheduleSide").classList.toggle("is-hidden", name !== "schedule");
     document.getElementById("pageLayout").classList.toggle("editor-mode", name !== "schedule");
+    updateResultLayout();
     if (name === "test-management" && requestedManagementSection) await switchManagementSection(requestedManagementSection);
     if (name === "test-management" && activeManagementSection === "devices") renderDeviceTimingConfiguration();
     closeStepDrawer(); closePJobRoutePicker(false);
@@ -4294,17 +4346,38 @@ function validationDisplay(value) {
   return value ? String(value) : "";
 }
 
+/** 缺省或已失效的策略采用可用 cycle 或首个可用算法，同步选中值及默认参数。 */
+function synchronizeStrategyControls() {
+  if (state.availableAlgorithms.length && !state.availableAlgorithms.some(algorithm => algorithm.strategy === state.strategy && algorithm.available !== false)) {
+    const available = state.availableAlgorithms.filter(algorithm => algorithm.available !== false);
+    const fallback = available.find(algorithm => algorithm.strategy === "cycle") || available[0];
+    if (fallback) {
+      state.strategy = fallback.strategy;
+      Object.assign(state.options, fallback.defaultOptions || {});
+      if (sessionSchedulingConfiguration) retainSessionSchedulingConfiguration();
+    }
+  }
+  const select = document.getElementById("runStrategySelect");
+  select.querySelectorAll("[data-strategy-placeholder]").forEach(option => option.remove());
+  if (![...select.options].some(option => option.value === state.strategy)) {
+    const placeholder = new Option(state.strategy ? `不可用：${state.strategy}` : "请选择运行策略", state.strategy);
+    placeholder.disabled = true;
+    placeholder.dataset.strategyPlaceholder = "true";
+    select.prepend(placeholder);
+  }
+  select.value = state.strategy;
+  document.querySelectorAll('input[name="strategy"]').forEach(input => { input.checked = input.value === state.strategy; });
+  refreshCompactSelect(select);
+  updateStrategyOptionVisibility();
+}
+
 /** 根据健康检查返回值绘制全部本地和标准算法。 */
 function renderOtherAlgorithmOptions(algorithms) {
   state.availableAlgorithms = Array.isArray(algorithms) ? algorithms : [];
-  const container = document.getElementById("otherAlgorithmOptions");
-  container.innerHTML = state.availableAlgorithms.map(algorithm => `
-    <label class="strategy-card" data-strategy-card="${escapeHtml(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml(algorithm.unavailableReason)}"` : ""}>
-      <input type="radio" name="strategy" value="${escapeHtml(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}>
-      <b>${escapeHtml(algorithm.name)}</b>
-    </label>
-  `).join("");
-  updateStrategyOptionVisibility();
+  const select = document.getElementById("runStrategySelect");
+  select.innerHTML = state.availableAlgorithms.map(algorithm => `<option value="${escapeHtml(algorithm.strategy)}" ${algorithm.available === false ? "disabled" : ""} ${algorithm.unavailableReason ? `title="${escapeHtml(algorithm.unavailableReason)}"` : ""}>${escapeHtml(algorithm.name)}</option>`).join("");
+  document.getElementById("otherAlgorithmOptions").innerHTML = state.availableAlgorithms.map(algorithm => `<label class="strategy-card" data-strategy-card="${escapeHtml(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml(algorithm.unavailableReason)}"` : ""}><input type="radio" name="strategy" value="${escapeHtml(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}><b>${escapeHtml(algorithm.name)}</b></label>`).join("");
+  synchronizeStrategyControls();
 }
 
 /** 按算法清单声明的能力控制通用参数区，不在前端维护算法名称白名单。 */
@@ -4318,8 +4391,8 @@ function updateStrategyOptionVisibility() {
 /** 返回策略在批量结果中的可读名称，兼容动态发现的 other_alg 策略。 */
 function displayStrategyName(strategy) {
   const normalized = String(strategy || "未选择算法");
-  const cardName = document.querySelector(`[data-strategy-card="${CSS.escape(normalized)}"] b`)?.textContent;
-  return state.algorithmMetadata[normalized]?.name || cardName || normalized;
+  const algorithmName = state.availableAlgorithms.find(item => item.strategy === normalized)?.name;
+  return state.algorithmMetadata[normalized]?.name || algorithmName || normalized;
 }
 
 /** 用测试名称生成便于用户识别且适合本地文件系统的复现日志名称。 */
@@ -4550,14 +4623,14 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     return;
   }
   if (!Array.isArray(selectedTestIds)) {
-    const selectedIds = resultTestFilterIds instanceof Set
-      ? [...resultTestFilterIds]
-      : currentBatchGroupTests().map(test => String(test.id || ""));
+    const selectedIds = batchResultTable.matchingTestIds();
     return runCurrentTestGroup(selectedIds, runOptions);
   }
   try {
     if (!state.workspaceDeviceId) throw new Error("请先选择设备和测试组");
     if (!await settleTestDraft()) return;
+    synchronizeStrategyControls();
+    if (!state.availableAlgorithms.some(algorithm => algorithm.strategy === state.strategy && algorithm.available !== false)) throw new Error("请选择一个可用的运行策略");
     const selectedIdSet = new Set(selectedTestIds.map(String));
     const tests = currentBatchGroupTests().filter(test => selectedIdSet.has(String(test.id || "")));
     if (!tests.length) throw new Error("请至少选择一个可运行测试");
@@ -4565,7 +4638,6 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
       resultTestFilterIds = new Set(currentBatchGroupTests().map(test => String(test.id || "")));
     } else {
       batchResultItemHistory.clear();
-      resultTestFilterIds = new Set(tests.map(test => String(test.id || "")));
     }
     runPreparationActive = true;
     const knownTests = fromResultCardQueue ? (activeBatchContext?.tests || []) : [];
@@ -5058,12 +5130,75 @@ async function hydrateBatchCardAnalyses(items) {
   }
 }
 
+/** 按已保存的设备刷新只读标签；异步返回只更新原设备，旧请求不能覆盖新请求。 */
+async function refreshWorkspaceTestTags() {
+  const device = state.workspaceDevice;
+  if (!device) return;
+  const requestToken = Symbol();
+  device.filterTagRequest = requestToken;
+  const controls = document.querySelectorAll<HTMLFieldSetElement>(".result-tag-group");
+  controls.forEach(control => { control.disabled = true; control.title = "正在读取测试标签…"; });
+  try {
+    const result = await requestJson(`/api/workspaces/${encodeURIComponent(device.id)}/test-filter-tags`);
+    if (state.workspaceDevice !== device || device.filterTagRequest !== requestToken) return;
+    device.filterTags = result.tags;
+    controls.forEach(control => { control.disabled = false; control.title = control.getAttribute("aria-label") || ""; });
+    renderBatchItems(state.batchResult?.items || []);
+  } catch (error) {
+    if (state.workspaceDevice !== device || device.filterTagRequest !== requestToken) return;
+    controls.forEach(control => { control.disabled = true; control.title = "测试标签读取失败，重新选择设备后重试"; });
+    writeTerminal(`$ 测试标签读取失败\n  ${error.message || "未知错误"}`, true);
+  }
+}
+
+/** 对已完成结果按当前列启动后台分析，过期任务不能覆盖新选择。 */
+async function updateResultMetrics(items) {
+  const extra = selectedResultMetrics.filter(id => !DEFAULT_RESULT_METRICS.includes(id));
+  const available = items.filter(item => hasBatchResultMetrics(item) && String(item.resultUrl || "").startsWith("/api/results/"));
+  const signature = JSON.stringify([state.workspaceDeviceId, state.activeTestGroup, selectedResultMetrics, available.map(item => [item.testId, item.resultUrl])]);
+  if (signature === resultMetricsSignature) return;
+  resultMetricsSignature = signature;
+  resultMetricValues.clear();
+  if (!extra.length || !available.length) return;
+  const context = activeBatchContext;
+  try {
+    await context?.ready;
+    if (signature !== resultMetricsSignature) return;
+    const cases = available.map(item => ({
+      id: String(item.testId), name: item.testName, status: item.status, validation: item.validation,
+      makespan: item.makespan, cpuTimeMs: item.cpuTimeMs ?? item.totalElapsedMs,
+      companyCapacityBaselineWph: companyCapacityBaselineFor(state.workspaceDevice?.name, item.testName),
+      resultId: decodeURIComponent(String(item.resultUrl).slice("/api/results/".length)),
+      rounds: (context?.tests || []).find(test => String(test.id) === String(item.testId))?.rounds || [],
+    }));
+    let job = await createTestGroupAnalysisJob({ cases, device: context?.device, routes: context?.routes || [], metricIds: selectedResultMetrics, windowMode: "steady", timeBudgetSeconds: 120 });
+    const jobId = String(job.id);
+    while (["queued", "running"].includes(String(job.status))) {
+      await new Promise(resolve => window.setTimeout(resolve, 500));
+      job = await readTestGroupAnalysisJob(jobId);
+    }
+    if (signature !== resultMetricsSignature) return;
+    if (!job.result) throw new Error(job.message || "指标计算失败");
+    document.getElementById("resultMetricsMessage").textContent = job.result.timedOut ? "分析超时，部分指标尚未计算" : "";
+    resultMetricValues.clear();
+    for (const row of job.result.cases) {
+      const values = {};
+      for (const column of CSV_COLUMNS) values[column.metricId] = column.value(row, job.result);
+      resultMetricValues.set(String(row.id), values);
+    }
+    renderBatchItems(state.batchResult?.items || []);
+  } catch (error) {
+    if (signature === resultMetricsSignature) document.getElementById("resultMetricsMessage").textContent = `指标计算失败：${error.message || "未知错误"}`;
+  }
+}
+
 /** 合并结果历史并保留既有指标口径，将分页展示交给独立结果表格。 */
 function renderBatchItems(items) {
   for (const item of orderedBatchItems(items)) {
     const testId = String(item.testId || "");
     if (testId) batchResultItemHistory.set(testId, item);
   }
+  void updateResultMetrics([...batchResultItemHistory.values()]);
   const rows = currentBatchGroupTests().map((test, index) => {
     const item = batchResultItemHistory.get(String(test.id || "")) || {
       index,
@@ -5088,10 +5223,12 @@ function renderBatchItems(items) {
     return {
       testId: String(item.testId || ""),
       testName: String(item.testName || `测试 ${index + 1}`),
+      tags: state.workspaceDevice?.filterTags?.[String(test.id || "")] || [],
       status: String(item.status || "queued"),
       progress: item.progress,
       progressStage: item.progressStage,
       completedRecomputes: item.completedRecomputes,
+      metricValues: resultMetricValues.get(String(item.testId || "")),
       productionText: companyBaseline === null
         ? (hasThroughput ? throughput.toFixed(1) : "—")
         : `${hasThroughput ? throughput.toFixed(1) : "-"}/${companyBaseline.toFixed(1)}`,
@@ -5851,6 +5988,9 @@ document.addEventListener("change", event => {
   }
   if (event.target.name === "strategy") {
     state.strategy = event.target.value;
+    document.getElementById("runStrategySelect").value = state.strategy;
+    document.querySelectorAll('input[name="strategy"]').forEach(input => { input.checked = input.value === state.strategy; });
+    refreshCompactSelect(document.getElementById("runStrategySelect"));
     const algorithm = state.availableAlgorithms.find(item => item.strategy === state.strategy);
     if (algorithm?.defaultOptions && typeof algorithm.defaultOptions === "object") {
       Object.assign(state.options, algorithm.defaultOptions);
@@ -5951,5 +6091,7 @@ initializeApplicationUpdate();
 initializeConsoleReplayToolbar();
 renderAll(); renderWorkspaceControls(); renderDeviceTimingConfiguration(); checkService();
 loadRunSettingsPreferences().catch(error => writeTerminal(`$ 运行设置读取失败\n  ${error.message || "未知错误"}`, true));
+batchResultTable.setMetrics(selectedResultMetrics);
+updateResultLayout();
 loadAnalysisSettingsPreferences().catch(error => writeTerminal(`$ 分析设置读取失败\n  ${error.message || "未知错误"}`, true));
 loadWorkspaceCatalog().catch(error => setWorkspaceStatus(`测试集读取失败：${error.message}`, "dirty"));

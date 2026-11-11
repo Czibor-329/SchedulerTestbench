@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND = Path(__file__).resolve().parents[1] / "app/frontend"
-EXPECTED_FRONTEND_VERSION = "1.6.37"
+EXPECTED_FRONTEND_VERSION = "1.6.38"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
@@ -68,16 +68,16 @@ class _Page(HTMLParser):
 
 
 def test_navigation_and_view_hosts_are_connected():
-    """导航与独立视图配对，运行结果、分析、回放和甘特图拥有各自宿主。"""
+    """导航与独立视图配对，运行结果、回放和甘特图拥有各自宿主。"""
     page = _Page()
     views = {element.attributes["data-tab-view"] for element in page.elements if "data-tab-view" in element.attributes}
     targets = {element.attributes["data-tab-target"] for element in page.elements if "data-tab-target" in element.attributes}
     assert targets <= views
-    assert not {"playback", "gantt"} & targets
+    assert not {"analysis", "playback", "gantt"} & targets
+    assert "analysis" not in views
     page.named("diagnosticBackButton")
     for view, element_ids in {
         "schedule": ("runPreviewArea", "batchResults"),
-        "analysis": ("testGroupAnalysisPanel",),
         "playback": ("visualTopologyPlayback", "visualTimeline", "visualDeviceStage"),
         "gantt": ("ganttFrame",),
     }.items():

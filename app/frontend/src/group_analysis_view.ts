@@ -82,7 +82,7 @@ type CsvColumn = {
   value: (item: TestGroupCasePerformance, summary: TestGroupPerformanceSummary) => string;
 };
 
-const CSV_COLUMNS: CsvColumn[] = [
+export const CSV_COLUMNS: CsvColumn[] = [
   { metricId: "throughput", header: "产能（片/小时）", value: (item) => csvNumber(item.throughputPerHour, 1) },
   { metricId: "average_recompute_time", header: "平均重算时间（ms）", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
   { metricId: "company_capacity_baseline", header: "产能基线（片/小时）", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },

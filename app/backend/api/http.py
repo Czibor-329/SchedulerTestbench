@@ -14,6 +14,7 @@ from app.backend.execution.validation_limiter import DEFAULT_VALIDATION_WORKERS
 from app.backend.preferences.repository import *
 from app.backend.workspace.repository import *
 from app.backend.workspace.catalog_service import *
+from app.backend.workspace.test_filter_tags import read_workspace_test_filter_tags
 from app.backend.workspace.exchange_service import *
 from app.backend.workspace.transfer_jobs import *
 from app.backend.company_capacity_baselines import *
@@ -405,6 +406,12 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/api/workspaces/"):
             parts = [part for part in path.split("/") if part]
+            if len(parts) == 4 and parts[3] == "test-filter-tags":
+                try:
+                    self._send_json({"ok": True, "tags": read_workspace_test_filter_tags(parts[2])})
+                except Exception as error:  # noqa: BLE001
+                    self._send_json({"ok": False, "error": str(error)}, HTTPStatus.BAD_REQUEST)
+                return
             if len(parts) == 4 and parts[:2] == ["api", "workspaces"] and parts[3] == "export":
                 try:
                     content, download_name = export_workspace_device(parts[2])
