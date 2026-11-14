@@ -1,9 +1,14 @@
-"""平台物理动作的使能检查、资源占用和完成落地；只依赖状态与配置解析。"""
+"""平台物理动作的使能检查、资源占用和完成落地；只依赖状态与配置解析。
+
+省略零时长产品 ProcessMove 时，仍须核对清洁义务并完成相同的配方与 WAC 记账。
+"""
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Set, Tuple
 from collections.abc import Mapping, Sequence
+
+from .process_accounting import apply_recipe_accounting, implicit_product_visit
 
 from .move_state import (
     _is_product_process_chamber,
@@ -321,9 +326,12 @@ def _is_omitted_zero_duration_process(
     此时仅当该物料在本 PM 的全部 NeedProcess 访问都是零时长才允许补齐，避免
     把同腔重入的非零工序误判为已完成。
     """
-    if material is None:
+    if material is None or implicit_product_visit(state, station_name, material) is None:
         return False
     material_id = str(material.material_id)
+    if material_id in state.dummy_material_counts:
+        # 库存 Dummy 的零秒工艺仍承担带片清洁计数，必须由显式 Clean ProcessMove 完成。
+        return False
     step_id = str(material.step_id) if material.step_id is not None else ""
     if (material_id, step_id, station_name) in state.zero_duration_process_steps:
         return True
@@ -379,8 +387,43 @@ def _apply_omitted_zero_duration_process(
         for slot in unprocessed
     ):
         return
+    # 同步双槽属于一次逻辑工艺；同配方只累计一次，仍逐产品保存来源工步。
+    recipe_groups = {}
     for slot in unprocessed:
+        recipe, step = implicit_product_visit(state, station.name, slot.material)
+        pjob = str(slot.material.pjob_name or '').strip()
+        steps = recipe_groups.setdefault(recipe, {})
+        if pjob:
+            steps.setdefault(pjob, set()).add(step)
         _finish_omitted_zero_duration_slot(state, station.name, slot)
+    for recipe, steps in recipe_groups.items():
+        apply_recipe_accounting(state, station, recipe, set(steps), steps)
+
+
+def _omitted_zero_duration_clean_issue(
+    state: MachineState,
+    station: StationState,
+    move: Mapping[str, Any],
+) -> Optional[str]:
+    """在即时加工补齐之前核对 Pre/Dummy/WAC 义务，返回稳定错误且不修改状态。
+
+仅检查可整体补齐的零时长产品驻片；保留显式跳过清洁类别和已完成首片的语义。
+关门完成回调不能返回校验错误，因此各触发动作在登记回调前调用此检查。
+"""
+    if not _is_product_process_chamber(station):
+        return None
+    slots = [slot for slot in station.slots.values()
+             if slot.material is not None and slot.phase is SlotPhase.UNPROCESSED]
+    if not slots or not all(_is_omitted_zero_duration_process(state, station.name, slot.material) for slot in slots):
+        return None
+    for slot in slots:
+        recipe, step = implicit_product_visit(state, station.name, slot.material)
+        implicit_move = dict(move, MatIDList=[slot.material.material_id], StepIDList=[step],
+            PJobName=[str(slot.material.pjob_name or '')], ProcessRecipe=recipe)
+        issue = _validate_clean_start(state, station, implicit_move, [slot.material.material_id], '')
+        if issue:
+            return issue
+    return None
 
 
 def _complete_omitted_zero_duration_preprepare(
@@ -473,6 +516,9 @@ def _start_pick(state: MachineState, move: Mapping[str, Any], end_time: float, _
             return _issue(move, ValidationErrorCode.ROBOT_HAND_STATE_INVALID, f"{robot.name}#{robot_slot_id} 不是空手")
         if not _available(slot.busy_until, start_time):
             return _issue(move, ValidationErrorCode.STATION_SLOT_BUSY, f"{station_name}#{station_slot_id} 正在{slot.busy_action}")
+        clean_issue = _omitted_zero_duration_clean_issue(state, station, move)
+        if clean_issue:
+            return clean_issue
         _apply_omitted_zero_duration_process(state, station)
         if slot.phase is not SlotPhase.COMPLETED or not _material_matches(slot.material, material_id):
             return _issue(move, ValidationErrorCode.PICK_SOURCE_INVALID, f"{station_name}#{station_slot_id} 没有匹配的已完成物料")
@@ -687,6 +733,9 @@ def _start_prepare(state: MachineState, move: Mapping[str, Any], end_time: float
         _complete_ready_loadlock_outbound_slots(station, move, related)
     else:
         # PM 0s 产品工艺省略 ProcessMove 后，开门取片前补成完成态。
+        clean_issue = _omitted_zero_duration_clean_issue(state, station, move)
+        if clean_issue:
+            return clean_issue
         _apply_omitted_zero_duration_process(state, station)
     station.door_busy_until = end_time
     _schedule(scheduled, move, end_time, lambda: setattr(station, "door", DoorState.OPEN))
@@ -705,12 +754,25 @@ def _start_complete(state: MachineState, move: Mapping[str, Any], end_time: floa
     start_time = _start_time(move)
     if not _available(station.door_busy_until, start_time) or not _available(station.transfer_busy_until, start_time):
         return _issue(move, ValidationErrorCode.STATION_TRANSFER_BUSY, f"{station.name} 门机构或取放资源正在忙")
+    clean_issue = _omitted_zero_duration_clean_issue(state, station, move)
+    if clean_issue:
+        return clean_issue
     station.door_busy_until = end_time
 
     def complete() -> None:
         """关门完成后，为零时长 PM 驻片补齐加工结束态。"""
         station.door = DoorState.CLOSED
-        _apply_omitted_zero_duration_process(state, station)
+        # 已声明紧接关门的显式工艺时由 ProcessMove 完成记账，不能先按
+        # “省略零秒工艺”补齐，否则合法零秒 Process 会被误判为重复加工。
+        dependents = getattr(_all_moves, "process_dependents", {}).get(move.get("MoveID"), ())
+        explicit_materials = {str(material) for process in dependents
+                              if _station_name(process) == station.name
+                              and abs(_start_time(process) - end_time) <= TIME_TOLERANCE
+                              for material in _values(process, "MatIDList")}
+        residents = {str(slot.material.material_id) for slot in station.slots.values()
+                     if slot.material is not None and slot.phase is SlotPhase.UNPROCESSED}
+        if not residents or not residents.issubset(explicit_materials):
+            _apply_omitted_zero_duration_process(state, station)
 
     _schedule(scheduled, move, end_time, complete)
     return None
@@ -876,24 +938,6 @@ def _start_process(state: MachineState, move: Mapping[str, Any], end_time: float
                 for pjob_name in _values(move, "PJobName")
                 if str(pjob_name).strip()
             }
-        for variable_name, increment in state.process_recipe_weights.get(
-            (station.name, recipe_name),
-            {},
-        ).items():
-            if (
-                state.uses_pjob_scoped_wac(station)
-                and state.is_wac_counter_variable(station.name, variable_name)
-                and product_pjob_names
-            ):
-                for pjob_name in sorted(product_pjob_names):
-                    state.add_wac_counter(
-                        station,
-                        pjob_name,
-                        variable_name,
-                        increment,
-                    )
-            else:
-                state.add_wac_counter(station, "", variable_name, increment)
         # Process 完成后立即把“哪一个 Route Visit 触发了 WAC”固化到状态中。
         # 后续无片 Clean Move 没有产品 StepID，不能再从整条 Route 取首个同名任务。
         process_steps_by_pjob: Dict[str, Set[str]] = {}
@@ -903,36 +947,7 @@ def _start_process(state: MachineState, move: Mapping[str, Any], end_time: float
             process_steps_by_pjob.setdefault(
                 str(material.pjob_name).strip(), set()
             ).add(str(material.step_id))
-        for (
-            rule_pjob_name,
-            variable_name,
-            lower,
-            rule_task_name,
-            source_step_id,
-        ) in state.clean_wac_trigger_rules.get((station.name, recipe_name), ()):
-            matching_pjobs = (
-                {rule_pjob_name}
-                if rule_pjob_name
-                else set(process_steps_by_pjob)
-            )
-            for matching_pjob in matching_pjobs:
-                if matching_pjob not in process_steps_by_pjob:
-                    continue
-                if (
-                    source_step_id is not None
-                    and source_step_id not in process_steps_by_pjob[matching_pjob]
-                ):
-                    continue
-                value = state.wac_counter_value(
-                    station, matching_pjob, variable_name
-                )
-                if value + TIME_TOLERANCE >= lower:
-                    state.pending_wac_obligations.add((
-                        station.name,
-                        matching_pjob,
-                        variable_name,
-                        rule_task_name,
-                    ))
+        apply_recipe_accounting(state, station, recipe_name, product_pjob_names, process_steps_by_pjob)
         clean_task_name = str(move.get("CleanTaskName") or "")
         if clean_task_name:
             for pjob_name in _values(move, "PJobName"):
@@ -1315,6 +1330,9 @@ def _start_swap(state: MachineState, move: Mapping[str, Any], end_time: float, _
         return _issue(move, ValidationErrorCode.SWAP_INPUT_INVALID, "SwapMove 的站槽位不能重复使用")
     # Recv 组校验：站槽位有匹配的已完成物料、目标手槽为空。
     for station, material_id, robot_slot_id, station_slot_id, _ in recv_rows:
+        clean_issue = _omitted_zero_duration_clean_issue(state, station, move)
+        if clean_issue:
+            return clean_issue
         _apply_omitted_zero_duration_process(state, station)
         slot = station.slots.get(station_slot_id)
         if slot is None:

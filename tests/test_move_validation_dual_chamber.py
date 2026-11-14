@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.backend.validation.move_validation import (
     VACUUM,
     DoorState,
@@ -14,6 +16,7 @@ from app.backend.validation.move_validation import (
     SlotState,
     validate_move_list,
 )
+from app.backend.validation.move_state import StationState
 from tests.support.move_validation_fixtures import (
     dual_chamber_update as _dual_chamber_update,
     move as _move,
@@ -501,3 +504,60 @@ def test_omitted_processing_requires_zero_time_for_every_material():
             assert any("没有匹配的已完成物料" in issue for issue in issues), issues
         else:
             assert issues == [], (case, issues)
+
+
+@pytest.mark.parametrize('trigger,task_name,clean_type,required', [
+    pytest.param('complete', 'PreClean', 'preclean', 0, id='close-preclean'),
+    pytest.param('prepare', 'PreClean', 'preclean', 0, id='open-preclean'),
+    pytest.param('pick', 'PreClean', 'preclean', 0, id='pick-preclean'),
+    pytest.param('swap', 'PreClean', 'preclean', 0, id='swap-preclean'),
+    pytest.param('complete', 'PreDummyClean', 'dummy', 2, id='close-dummy'),
+    pytest.param('complete', 'PreWacClean', 'dummywac', 2, id='close-dummy-wac'),
+])
+def test_omitted_zero_process_keeps_pre_clean_obligation(trigger, task_name, clean_type, required):
+    """省略产品 ProcessMove 不能绕过空腔或带片前清洁；已完成和显式跳过仍有效。"""
+    state = MachineState(
+        stations={'PM1': StationState('PM1', 'ProcessChamber',
+            {1: SlotState(SlotPhase.UNPROCESSED, MaterialState(101, 'P1', 4))}, door=DoorState.OPEN)},
+        robots={'VTR': RobotState('VTR', hands={1: None, 2: MaterialState(102, 'P1', 3)},
+            scope={'PM1'}, can_swap=True)}, robot_aliases={'VTR': 'VTR'},
+    )
+    state.zero_duration_process_steps.add(('101', '4', 'PM1'))
+    key = ('P1', 'PM1', task_name)
+    state.clean_obligations[key] = ('pre', required, ('DummyRecipe', 'WacRecipe') if clean_type == 'dummywac' else ('CleanRecipe',))
+    moves = {
+        'complete': _move(1, 7, 0, 0, ModuleName='PM1'),
+        'prepare': _move(1, 6, 0, 0, ModuleName='PM1', RelatedRobotType=1),
+        'pick': _move(1, 0, 0, 0, ModuleName='VTR', MatIDList=[101],
+            SrcStationList=['PM1'], SrcSlotList=[1], RobotSlotList=[1]),
+        'swap': _move(1, 4, 0, 0, ModuleName='VTR', StationList=['PM1'],
+            StnRecvSlotList=[1], StnSendSlotList=[1], RecvSlotList=[1], SendSlotList=[2],
+            RecvMatList=[101], SendMatList=[102]),
+    }
+    move = moves[trigger]
+    expected_code = 'MVL-CLEAN-DUMMY-MISSING' if required else 'MVL-CLEAN-PRE-MISSING'
+    issues = validate_move_list(None, [move], state)
+    assert any(f'[{expected_code}]' in issue for issue in issues)
+    assert state.stations['PM1'].slots[1].phase is SlotPhase.UNPROCESSED
+    assert validate_move_list(None, [move], state, skipped_clean_validation_types=[clean_type]) == []
+    state.completed_clean_counts[key] = max(1, required)
+    if clean_type == 'dummywac':
+        state.completed_dummy_wac_counts[key] = required - 1
+        assert any(f'[{expected_code}]' in issue for issue in validate_move_list(None, [move], state))
+        state.completed_dummy_wac_counts[key] = required
+    assert validate_move_list(None, [move], state) == []
+
+
+def test_zero_duration_dummy_keeps_explicit_clean_process():
+    """Dummy 的零秒清洁仍需显式 ProcessMove，不能在关门时被产品补齐路径抢先完成。"""
+    key = ('P1', 'PM1', 'PreDummyClean')
+    state = MachineState(
+        stations={'PM1': StationState('PM1', 'ProcessChamber',
+            {1: SlotState(SlotPhase.UNPROCESSED, MaterialState(101, 'P1', 4))}, door=DoorState.OPEN)},
+        dummy_material_counts={'101': 0}, zero_duration_process_steps={('101', '4', 'PM1')},
+        clean_obligations={key: ('pre', 1, ('DummyRecipe',))},
+    )
+    moves = [_move(1, 7, 0, 0, ModuleName='PM1'),
+        _move(2, 9, 0, 0, ModuleName='PM1', MatIDList=[101], SlotList=[1], StepIDList=[4],
+              PJobName=['P1'], CleanTaskName='PreDummyClean', ProcessRecipe='DummyRecipe', IsLastCleanTaskMove=True)]
+    assert validate_move_list(None, moves, state) == []

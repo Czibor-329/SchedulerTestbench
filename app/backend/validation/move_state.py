@@ -288,6 +288,8 @@ class MachineState:
     process_steps_by_material_station: Dict[Tuple[str, str], Set[str]] = field(
         default_factory=dict
     )
+    #: 省略零秒工艺时按真实物料工步恢复配方，不能只按 PM 猜测。
+    product_visit_recipes: Dict[Tuple[str, str, str], str] = field(default_factory=dict)
     material_process_metadata: Dict[str, Tuple[str, str]] = field(default_factory=dict)
 
     @classmethod
@@ -324,6 +326,8 @@ class MachineState:
         robot_configs = _mapping(payload.get("Robots"))
         task_stations = getattr(task, "chambers", {}) or {}
         task_robots = getattr(task, "robots", {}) or {}
+        from .process_accounting import product_visit_recipes
+        state.product_visit_recipes = product_visit_recipes(payload)
         state.process_recipe_weights = _process_recipe_weights(payload)
         state.clean_task_state_variables = _clean_task_state_variables(payload)
         state.clean_wac_trigger_rules = _clean_wac_trigger_rules(payload)
@@ -444,6 +448,7 @@ class MachineState:
                         )
                     except (TypeError, ValueError):
                         continue
+                    state.product_visit_recipes.setdefault((material_id, step_id, candidate), recipe_name)
                     state.process_steps_by_material_station.setdefault(
                         (material_id, candidate),
                         set(),
@@ -722,6 +727,8 @@ class MachineState:
             _station_state_variables,
         )
         payload = _initial_payload(update_params)
+        from .process_accounting import product_visit_recipes
+        self.product_visit_recipes = product_visit_recipes(payload)
         self.process_recipe_weights = _process_recipe_weights(payload)
         self.clean_task_state_variables = _clean_task_state_variables(payload)
         self.seed_runtime_observations(payload)

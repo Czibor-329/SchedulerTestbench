@@ -17,6 +17,7 @@ from .move_state import (
     MULTI_PICK_MOVE,
     PICK_MOVE,
     PLACE_MOVE,
+    PROCESS_MOVE,
     SWAP_MOVE,
     TIME_TOLERANCE,
     VACUUM,
@@ -87,15 +88,19 @@ def _station_access_error(robot: RobotState, station: StationState, start_time: 
 
 
 class _IndexedMoves(list):
-    """保存一代计划及运输站点索引；重算建立新对象，不跨代复用。"""
+    """保存一代计划的运输站点与加工依赖索引；重算不跨代复用。"""
 
     def __init__(self, moves: Iterable[Mapping[str, Any]]) -> None:
-        """按原顺序保存 Move，并仅索引 Pick/Place/Swap 实际访问的站点。"""
+        """按原顺序保存 Move，索引运输站点及运输、加工的直接前驱。"""
         super().__init__(moves)
         self.transports_by_station: Dict[str, list] = {}
         self.transport_dependents: Dict[int, list] = {}
+        self.process_dependents: Dict[int, list] = {}
         for index, move in enumerate(self):
             move_type = move.get("MoveType")
+            if move_type == PROCESS_MOVE:
+                for predecessor in set(_integer_values(move, "PreMoveID")):
+                    self.process_dependents.setdefault(predecessor, []).append(move)
             field = (
                 "SrcStationList" if move_type in {PICK_MOVE, MULTI_PICK_MOVE}
                 else "DestStationList" if move_type == PLACE_MOVE

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from app.backend.validation.move_validation import (
     ATMOSPHERE,
     VACUUM,
@@ -131,6 +133,34 @@ def test_platform_rejects_pretrans_duration_different_from_exact_quadruple() -> 
     issues = validate_move_list(None, moves, update)
 
     assert "动作时长 4.000000s 与配置 2.500000s 不一致" in issues[0]
+
+
+@pytest.mark.parametrize("loaded,time,valid", [
+    (False, 2.5, True),
+    (True, 4.0, True),
+    (True, 2.5, False),
+    (False, 4.0, False),
+])
+def test_pretrans_timing_uses_all_robot_hands(loaded, time, valid) -> None:
+    """空手转位去取片时，另一手持片应采用有载时长，错误四元组时长仍被拒绝。"""
+    update = _dual_chamber_update()
+    state = MachineState.from_sources(None, update)
+    if loaded:
+        state.robots["VACRobot"].hands[2] = state.stations["PM1"].slots[2].material
+        state.stations["PM1"].slots[2].material = None
+    update["Robots"]["VACRobot"]["PrepTransTime"] = [
+        {"SrcStation": "PM1", "DestStation": "LL1", "TransType": 0, "Time": 2.5},
+        {"SrcStation": "PM1", "DestStation": "LL1", "TransType": 1, "Time": 4.0},
+    ]
+    moves = [_move(
+        1, 5, 0, time, ModuleName="VACRobot", Robot="VACRobot",
+        SrcStationList=["PM1"], DestStationList=["LL1"], RobotSlotList=[1], MatIDList=[],
+    )]
+    issues = validate_move_list(None, moves, update, initial_state=state)
+    if valid:
+        assert issues == []
+    else:
+        assert any(issue.startswith("[MVL-TIME-005]") for issue in issues)
 
 def test_platform_rejects_residency_limit_violation() -> None:
     """加工结束到取片开始超过 Visit Residency 时必须失败。"""

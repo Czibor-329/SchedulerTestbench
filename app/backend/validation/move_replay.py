@@ -43,7 +43,6 @@ from .move_validation_helpers import (
     _values,
 )
 from .move_actions import (
-    _pretrans_is_linked_empty_pick,
     _start_move,
     _supplement_state_from_moves,
 )
@@ -440,6 +439,18 @@ def validate_move_plan(
         if end_time + TIME_TOLERANCE < start_time:
             return MovePlanValidation([_issue(move, ValidationErrorCode.TIME_REVERSED, "EndTime 不能早于 StartTime")])
         _finish_until(scheduled, start_time)
+        if move.get("MoveType") == PRE_TRANS_MOVE:
+            # 转位可能使用空手去取片，同时另一手仍持片。载荷取转位开始时
+            # 全部手槽的真实完成状态，不由 Move 的物料标注推断。
+            robot_loads = {
+                name: any(material is not None for material in robot.hands.values())
+                for name, robot in state.robots.items()
+            }
+            duration_error = _validate_configured_durations(
+                None, [move], init_data, robot_loads=robot_loads,
+            )
+            if duration_error:
+                return MovePlanValidation([duration_error])
         error = _start_move(state, move, end_time, ordered_moves, scheduled)
         if error:
             return MovePlanValidation([error])
@@ -544,8 +555,10 @@ def _validate_configured_durations(
     task: Any,
     moves: Sequence[Mapping[str, Any]],
     init_data: "Optional[Mapping[str, Any] | MachineState]",
+    *,
+    robot_loads: Optional[Mapping[str, bool]] = None,
 ) -> Optional[str]:
-    """按设备四元组和 Route Visit 校验算法输出的原子动作时长。"""
+    """核对静态动作时长；转位在回放已知实际载荷时按四元组核对。"""
     if isinstance(init_data, MachineState):
         payload: Mapping[str, Any] = {}
     else:
@@ -586,24 +599,13 @@ def _validate_configured_durations(
                         f"{robot_name} 的 {timing_field}[{station_name}] 必须是非负有限数字",
                     )
         elif move_type == PRE_TRANS_MOVE and isinstance(robot, Mapping):
+            if robot_loads is None:
+                continue
             entries = robot.get("PrepTransTime")
             if isinstance(entries, Sequence) and not isinstance(entries, (str, bytes)) and entries:
                 source = _first_text(move, "SrcStationList")
                 destination = _first_text(move, "DestStationList")
-                material_ids = _values(move, "MatIDList")
-                robot_slots = _integer_values(move, "RobotSlotList")
-                is_linked_empty = bool(material_ids) and all(
-                    index < len(robot_slots)
-                    and _pretrans_is_linked_empty_pick(
-                        move,
-                        moves,
-                        index,
-                        robot_slots[index],
-                        material_id,
-                    )
-                    for index, material_id in enumerate(material_ids)
-                )
-                trans_type = 0 if not material_ids or is_linked_empty else 1
+                trans_type = int(robot_loads.get(robot_name, False))
                 transfer_index: Dict[Tuple[str, str, int], float] = {}
                 for item in entries:
                     if not isinstance(item, Mapping) or "TransType" not in item:
