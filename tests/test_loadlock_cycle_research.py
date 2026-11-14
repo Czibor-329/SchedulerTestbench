@@ -12,6 +12,9 @@ import pytest
 
 from app.backend.theory_capacity.compact_period import calculate_period
 from app.backend.theory_capacity.input_model import DeviceDurations
+import pytest as _pytest
+_pytest.importorskip("prototypes", reason="离线研究目录未提供；恢复 prototypes 后可运行研究测试")
+
 from prototypes.loadlock_research.event_model import EventModel
 from prototypes.loadlock_research.structures import (
     add_atmosphere, atmosphere_orders, build_vacuum, close_atmosphere, episode_options, partitions,
@@ -108,3 +111,49 @@ def test_pse300_refill_first_witness_passes_real_move_validation(tmp_path):
     corrupted = deepcopy(witness)
     corrupted['task_materials'][0]['material_shift'] += 1
     assert replay_witness(corrupted, [1])['passed'] is False
+
+
+@pytest.mark.parametrize('process,attained', [(0.0, True), (120.0, False)])
+def test_dedicated_pair_cycle_matches_inlet_bound_only_when_process_fits(process, attained):
+    """双片锁口动作可达到补片返程下界；长加工不能仍被认证为入口限制。"""
+    from prototypes.loadlock_research.search_dedicated_pair_access import build_model, inlet_upper_bound
+    timing = DeviceDurations(cycle_problem(process_candidates=[['PM1', 'PM2']], wafer_count=1))
+    individual = inlet_upper_bound(timing, grouped_pick=False)
+    grouped = inlet_upper_bound(timing, grouped_pick=True)
+    assert individual['pair_batch_seconds'] == pytest.approx(62.0)
+    assert grouped['pair_batch_seconds'] == pytest.approx(58.0)
+    assert grouped['refill_extra_gap_seconds'] == pytest.approx(6.0)
+    model, *_ = build_model(timing, ('PM1', 'PM2'), process, (0, 1, 2, 3))
+    period = model.solve(10000.0)
+    assert period >= grouped['pair_batch_seconds'] - 1e-5
+    assert (abs(period - grouped['pair_batch_seconds']) < 1e-5) is attained
+
+
+def test_dedicated_pair_bound_rejects_dual_atmosphere_capacity():
+    """返程补片下界属于单手 ATR，不能将双手夹具带入同一公式。"""
+    from prototypes.loadlock_research.search_dedicated_pair_access import inlet_upper_bound
+    timing = DeviceDurations(cycle_problem(process_candidates=[['PM1', 'PM2']], wafer_count=1))
+    timing.robots['ATR'].capacity = 2
+    with pytest.raises(ValueError, match='单持片位 ATR'):
+        inlet_upper_bound(timing, grouped_pick=True)
+
+
+def test_cycle_comparison_includes_crossing_pressure_and_normalizes_home_slots():
+    """出片间隔相同仍需比较跨切点压力；原槽递增不应造成假阴性。"""
+    from prototypes.loadlock_research.analyze_dedicated_cycles import cycle_moves
+    first = [dict(MoveID=1, MoveType=10, ModuleName='LA', StartTime=8.0, EndTime=13.0, MatIDList=[2, 3]),
+             dict(MoveID=2, MoveType=1, ModuleName='ATR', StartTime=14.0, EndTime=15.0,
+                  DestStationList=['LP1'], DestSlotList=[3], SlotList=[3], MatIDList=[2])]
+    second = deepcopy(first)
+    for move in second:
+        move['StartTime'] += 20
+        move['EndTime'] += 20
+        move['MatIDList'] = [mid + 2 for mid in move['MatIDList']]
+        for field in ['DestSlotList', 'SlotList']:
+            if field in move:
+                move[field] = [slot + 2 for slot in move[field]]
+    expected = cycle_moves(first, 10.0, 20.0, 2)
+    assert len(expected) == 2
+    assert expected == cycle_moves(second, 30.0, 20.0, 4)
+    second[0]['EndTime'] += 1
+    assert expected != cycle_moves(second, 30.0, 20.0, 4)
