@@ -33,6 +33,7 @@ reasonix.toml
 /outputs
 
 # 本地调试与实验产物不纳入版本库
+/prototypes/
 /.tmp/
 /result/
 /results/
