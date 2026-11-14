@@ -2133,6 +2133,169 @@ function mountTopologyPhotography(root, createSession, pausePlayback, getTimeRan
   };
 }
 
+// src/group_analysis_view.ts
+function resourceCapacityDetail(item) {
+  const metric = item.resourceCapacity;
+  if (!metric) return "\u5C1A\u672A\u8BA1\u7B97\u8D44\u6E90\u4E0A\u754C";
+  return [
+    metric.detail,
+    metric.upperBoundWph != null ? `\u8D44\u6E90\u4E0A\u754C ${metric.upperBoundWph.toFixed(1)} \u7247/h` : "",
+    metric.limitingResources?.length ? `\u9650\u5236\u8D44\u6E90\uFF1A${metric.limitingResources.join("\u3001")}` : "",
+    metric.relaxations?.length ? `\u653E\u677E\u6761\u4EF6\uFF1A${metric.relaxations.join("\uFF1B")}` : ""
+  ].filter(Boolean).join("\uFF1B");
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function finiteText(value, digits, suffix = "") {
+  return value === null || !Number.isFinite(value) ? "\u2014" : `${value.toFixed(digits)}${suffix}`;
+}
+function percentText(value, fromRatio = false) {
+  const normalized = value === null ? null : value * (fromRatio ? 100 : 1);
+  return finiteText(normalized, 2, "%");
+}
+function durationText(value) {
+  if (value === null || !Number.isFinite(value)) return "\u2014";
+  return value >= 1e3 ? `${(value / 1e3).toFixed(2)} s` : `${value.toFixed(1)} ms`;
+}
+function csvNumber(value, digits) {
+  return value === null || !Number.isFinite(value) ? "\u2014" : value.toFixed(digits);
+}
+function csvPercent(value, fromRatio = false) {
+  const normalized = value === null ? null : value * (fromRatio ? 100 : 1);
+  return csvNumber(normalized, 2);
+}
+function caseLabel(item, index) {
+  return item.name || `t${index + 1}`;
+}
+function csvEscape(value) {
+  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+var DEFAULT_SELECTED_METRIC_IDS = [
+  "throughput",
+  "average_recompute_time",
+  "company_capacity_baseline",
+  "company_capacity_ratio",
+  "bottleneck_candidates",
+  "makespan",
+  "validation",
+  "cpu_time",
+  "departure_interval_cv",
+  "process_chamber_dwell",
+  "robot_wafer_dwell",
+  "system_residence",
+  "system_residence_cv"
+];
+function selectedMetricIds(summary) {
+  return new Set(summary.selectedMetricIds ?? DEFAULT_SELECTED_METRIC_IDS);
+}
+function validationText(item) {
+  if (item.analysisStatus && item.analysisStatus !== "completed") {
+    return item.error || item.analysisStatus || "\u2014";
+  }
+  return item.validationPassed ? "\u901A\u8FC7" : item.validation || item.status || "\u2014";
+}
+var CSV_COLUMNS = [
+  { metricId: "throughput", header: "\u4EA7\u80FD\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.throughputPerHour, 1) },
+  { metricId: "average_recompute_time", header: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4\uFF08ms\uFF09", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
+  { metricId: "company_capacity_baseline", header: "\u4EA7\u80FD\u57FA\u7EBF\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },
+  { metricId: "company_capacity_ratio", header: "\u4EA7\u80FD\u6BD4", value: (item) => csvNumber(item.companyCapacityRatio ?? null, 2) },
+  { metricId: "resource_capacity_upper_bound", header: "\u8D44\u6E90\u4EA7\u80FD\u4E0A\u754C\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.resourceCapacity?.upperBoundWph ?? null, 1) },
+  { metricId: "resource_capacity_attainment", header: "\u8D44\u6E90\u4E0A\u754C\u8FBE\u6210\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.resourceCapacity?.attainmentRatio ?? null, true) },
+  { metricId: "bottleneck_candidates", header: "\u74F6\u9888\u5229\u7528\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.bottleneckUtilization, true) },
+  { metricId: "makespan", header: "Makespan\uFF08s\uFF09", value: (item) => csvNumber(item.makespan, 2) },
+  { metricId: "validation", header: "\u6821\u9A8C\u7ED3\u679C", value: validationText },
+  { metricId: "cpu_time", header: "\u7B97\u6CD5\u603B\u8017\u65F6\uFF08ms\uFF09", value: (item) => csvNumber(item.cpuTimeMs, 1) },
+  { metricId: "departure_interval_cv", header: "\u51FA\u7AD9 CV", value: (item) => csvNumber(item.departureIntervalCv, 2) },
+  { metricId: "process_chamber_dwell", header: "\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.processChamberDwellMeanSeconds, 2) },
+  { metricId: "robot_wafer_dwell", header: "\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.robotWaferDwellMeanSeconds, 2) },
+  { metricId: "system_residence", header: "\u7CFB\u7EDF\u505C\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.waferSystemResidenceMeanSeconds, 2) },
+  { metricId: "system_residence_cv", header: "\u7CFB\u7EDF\u505C\u7559 CV", value: (item) => csvNumber(item.waferSystemResidenceCv, 2) },
+  { metricId: "loadlock_wafers_per_cycle", header: "LoadLock \u6BCF\u5468\u671F\u6676\u5706\uFF08\u7247\uFF09", value: (item) => csvNumber(item.loadLockWafersPerCycle, 2) },
+  { metricId: "loadlock_full_cycle_ratio", header: "LoadLock \u6EE1\u8F7D\u5468\u671F\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.loadLockFullCycleRatio, true) },
+  { metricId: "loadlock_empty_cycle_ratio", header: "LoadLock \u7A7A\u8F7D\u5468\u671F\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.loadLockEmptyCycleRatio, true) }
+];
+function testGroupSummaryCsv(summary) {
+  const selected = selectedMetricIds(summary);
+  const columns = CSV_COLUMNS.filter((column) => selected.has(column.metricId));
+  const headers = ["\u6D4B\u8BD5", ...columns.map((column) => column.header)];
+  const rows = summary.cases.map((item, index) => [
+    caseLabel(item, index),
+    ...columns.map((column) => column.value(item, summary))
+  ].map(csvEscape));
+  return [headers.map(csvEscape).join(","), ...rows.map((row) => row.join(","))].join("\r\n");
+}
+function resultTable(summary, selected) {
+  return summary.cases.map((item, index) => {
+    const cells = [`<th scope="row">${escapeHtml(caseLabel(item, index))}</th>`];
+    if (selected.has("throughput")) cells.push(`<td>${finiteText(item.throughputPerHour, 1, " \u7247/h")}</td>`);
+    if (selected.has("average_recompute_time")) cells.push(`<td>${durationText(item.averageRecomputeTimeMs ?? null)}</td>`);
+    if (selected.has("company_capacity_baseline")) cells.push(`<td>${finiteText(item.companyCapacityBaselineWph ?? null, 1, " \u7247/h")}</td>`);
+    if (selected.has("company_capacity_ratio")) {
+      const ratio = item.companyCapacityRatio ?? null;
+      cells.push(`<td class="${(ratio ?? 1) < 1 ? "loss" : "gain"}">${finiteText(ratio, 2)}</td>`);
+    }
+    if (selected.has("resource_capacity_upper_bound")) cells.push(`<td title="${escapeHtml(resourceCapacityDetail(item))}">${finiteText(item.resourceCapacity?.upperBoundWph ?? null, 1, " \u7247/h")}</td>`);
+    if (selected.has("resource_capacity_attainment")) cells.push(`<td title="${escapeHtml(resourceCapacityDetail(item))}">${percentText(item.resourceCapacity?.attainmentRatio ?? null, true)}${item.resourceCapacity?.status === "window-exceeds-bound" ? " \xB7 \u7A97\u53E3\u8D85\u754C" : ""}</td>`);
+    if (selected.has("bottleneck_candidates")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
+    if (selected.has("makespan")) cells.push(`<td>${finiteText(item.makespan, 2, " s")}</td>`);
+    if (selected.has("validation")) cells.push(`<td>${item.analysisStatus && item.analysisStatus !== "completed" ? `<span class="group-fail">${escapeHtml(item.error || item.analysisStatus)}</span>` : item.validationPassed ? '<span class="group-pass">\u901A\u8FC7</span>' : `<span class="group-fail">${escapeHtml(item.validation || item.status)}</span>`}</td>`);
+    if (selected.has("cpu_time")) cells.push(`<td>${durationText(item.cpuTimeMs)}</td>`);
+    if (selected.has("departure_interval_cv")) cells.push(`<td>${finiteText(item.departureIntervalCv, 2)}</td>`);
+    if (selected.has("process_chamber_dwell")) cells.push(`<td>${finiteText(item.processChamberDwellMeanSeconds, 2, " s")}</td>`);
+    if (selected.has("robot_wafer_dwell")) cells.push(`<td>${finiteText(item.robotWaferDwellMeanSeconds, 2, " s")}</td>`);
+    if (selected.has("system_residence")) cells.push(`<td>${finiteText(item.waferSystemResidenceMeanSeconds, 2, " s")}</td>`);
+    if (selected.has("system_residence_cv")) cells.push(`<td>${finiteText(item.waferSystemResidenceCv, 2)}</td>`);
+    if (selected.has("loadlock_wafers_per_cycle")) cells.push(`<td>${finiteText(item.loadLockWafersPerCycle, 2, " \u7247")}</td>`);
+    if (selected.has("loadlock_full_cycle_ratio")) cells.push(`<td>${percentText(item.loadLockFullCycleRatio, true)}</td>`);
+    if (selected.has("loadlock_empty_cycle_ratio")) cells.push(`<td>${percentText(item.loadLockEmptyCycleRatio, true)}</td>`);
+    const rowClasses = [
+      item.analysisStatus && item.analysisStatus !== "completed" ? "is-incomplete" : ""
+    ].filter(Boolean).join(" ");
+    const columns = CSV_COLUMNS.filter((column) => selected.has(column.metricId));
+    const sortable = cells.map((cell, i) => i ? cell.replace("<td", `<td data-sort-value="${escapeHtml(columns[i - 1].value(item, summary))}"`) : cell);
+    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${sortable.join("")}</tr>`;
+  }).join("");
+}
+function renderTestGroupAnalysis(summary, groupName) {
+  const selected = selectedMetricIds(summary);
+  selected.add("throughput");
+  selected.add("average_recompute_time");
+  const tableHeaders = ["<th>\u6D4B\u8BD5</th>"];
+  if (selected.has("throughput")) tableHeaders.push("<th>\u4EA7\u80FD</th>");
+  if (selected.has("average_recompute_time")) tableHeaders.push("<th>\u5E73\u5747\u91CD\u7B97\u65F6\u95F4</th>");
+  if (selected.has("company_capacity_baseline")) tableHeaders.push("<th>\u4EA7\u80FD\u57FA\u7EBF</th>");
+  if (selected.has("company_capacity_ratio")) tableHeaders.push("<th>\u4EA7\u80FD\u6BD4</th>");
+  if (selected.has("resource_capacity_upper_bound")) tableHeaders.push("<th>\u8D44\u6E90\u4EA7\u80FD\u4E0A\u754C</th>");
+  if (selected.has("resource_capacity_attainment")) tableHeaders.push("<th>\u8D44\u6E90\u4E0A\u754C\u8FBE\u6210\u7387</th>");
+  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>\u74F6\u9888\u5229\u7528\u7387</th>");
+  if (selected.has("makespan")) tableHeaders.push("<th>Makespan</th>");
+  if (selected.has("validation")) tableHeaders.push("<th>\u6821\u9A8C\u7ED3\u679C</th>");
+  if (selected.has("cpu_time")) tableHeaders.push("<th>\u7B97\u6CD5\u603B\u8017\u65F6</th>");
+  if (selected.has("departure_interval_cv")) tableHeaders.push("<th>\u51FA\u7AD9 CV</th>");
+  if (selected.has("process_chamber_dwell")) tableHeaders.push("<th>\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C</th>");
+  if (selected.has("robot_wafer_dwell")) tableHeaders.push("<th>\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C</th>");
+  if (selected.has("system_residence")) tableHeaders.push("<th>\u7CFB\u7EDF\u505C\u7559\u5747\u503C</th>");
+  if (selected.has("system_residence_cv")) tableHeaders.push("<th>\u7CFB\u7EDF\u505C\u7559 CV</th>");
+  if (selected.has("loadlock_wafers_per_cycle")) tableHeaders.push("<th>LoadLock \u6BCF\u5468\u671F\u6676\u5706</th>");
+  if (selected.has("loadlock_full_cycle_ratio")) tableHeaders.push("<th>LoadLock \u6EE1\u8F7D\u5468\u671F\u7387</th>");
+  if (selected.has("loadlock_empty_cycle_ratio")) tableHeaders.push("<th>LoadLock \u7A7A\u8F7D\u5468\u671F\u7387</th>");
+  return `
+    <div class="group-analysis-actions">
+      <button class="btn small" type="button" data-return-run-results>\u2190 \u8FD4\u56DE\u8FD0\u884C\u7ED3\u679C</button>
+      <button class="btn small" type="button" data-reconfigure-analysis>\u91CD\u65B0\u9009\u62E9\u6307\u6807\u4E0E\u6D4B\u8BD5</button>
+      <button type="button" class="btn small" data-group-export-csv>\u5BFC\u51FA CSV</button>
+    </div>
+    ${summary.timedOut ? '<p class="group-analysis-warning">\u5DF2\u8FBE\u5230\u65F6\u95F4\u9884\u7B97\uFF0C\u62A5\u544A\u4FDD\u7559\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u3002</p>' : ""}
+    <div class="table-responsive group-analysis-table-scroll" tabindex="0" role="region" aria-label="\u9010\u6D4B\u8BD5\u5206\u6790\u62A5\u544A\uFF0C\u53EF\u6A2A\u5411\u6EDA\u52A8">
+        <table class="table-custom group-analysis-table">
+          <caption class="sr-only">${escapeHtml(groupName || "\u5F53\u524D\u6D4B\u8BD5\u7EC4")}\u9010\u6D4B\u8BD5\u6307\u6807</caption>
+          <thead><tr>${tableHeaders.map((header, index) => index === 0 ? header.replace("<th>", '<th scope="col">') : header.replace("<th>", `<th scope="col" aria-sort="none"><button type="button" data-analysis-sort="${index}">`).replace("</th>", " \u2195</button></th>")).join("")}</tr></thead>
+          <tbody>${resultTable(summary, selected)}</tbody>
+        </table>
+    </div>`;
+}
+
 // src/workspace_visualizer.ts
 var ALL_ACTION_DIAGNOSTIC_STATUSES = [
   "enabled",
@@ -2384,7 +2547,7 @@ function decisionAtTime(trace, time) {
 function naturalCompare(left, right) {
   return left.localeCompare(right, void 0, { numeric: true, sensitivity: "base" });
 }
-function escapeHtml(value) {
+function escapeHtml2(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 function formatSeconds(value) {
@@ -3429,7 +3592,7 @@ function renderWaferToken(wafer, origin, progress, processed = false) {
   const originLabel = origin || "\u6765\u6E90\u672A\u77E5";
   const surfaceLabel = waferSurfaceLabel(wafer, origin);
   const dummyClass = isDummyWafer(wafer, origin) ? " wafer-dummy" : "";
-  return `<span class="wafer-token wafer-${state}${dummyClass}" data-replay-kind="wafer" data-replay-wafer="${escapeHtml(wafer)}" role="button" tabindex="0" style="--wafer-progress:${normalizedProgress * 360}deg" title="\u6676\u5706 ${escapeHtml(wafer)}\uFF0C\u6765\u6E90 ${escapeHtml(originLabel)}\uFF0C${processed ? "\u5DF2\u52A0\u5DE5" : "\u672A\u52A0\u5DE5"}"><span><b class="wafer-origin-label">${escapeHtml(surfaceLabel)}</b></span></span>`;
+  return `<span class="wafer-token wafer-${state}${dummyClass}" data-replay-kind="wafer" data-replay-wafer="${escapeHtml2(wafer)}" role="button" tabindex="0" style="--wafer-progress:${normalizedProgress * 360}deg" title="\u6676\u5706 ${escapeHtml2(wafer)}\uFF0C\u6765\u6E90 ${escapeHtml2(originLabel)}\uFF0C${processed ? "\u5DF2\u52A0\u5DE5" : "\u672A\u52A0\u5DE5"}"><span><b class="wafer-origin-label">${escapeHtml2(surfaceLabel)}</b></span></span>`;
 }
 function moduleDoorSides(module2, role, layout = "single", roleIndex = 0, attachmentId = "") {
   if (module2.door === "doorless") return [];
@@ -3533,14 +3696,14 @@ function renderFrontSlotOverview(modules, waferOrigins = {}, robots = [], layout
     );
     const identity = `${module2.name}.${slot.slot}`;
     const detail = slot.wafer ? `${identity} \xB7 \u6676\u5706 ${waferSurfaceLabel(slot.wafer, waferOrigins[slot.wafer] ?? "")}\uFF0C${slot.processed ? "\u5DF2\u52A0\u5DE5" : "\u672A\u52A0\u5DE5"}` : `${identity} \xB7 \u7A7A\u69FD`;
-    return `<span class="front-slot is-${state}${dummy ? " is-dummy" : ""}" data-replay-kind="slot" data-replay-name="${escapeHtml(module2.name)}" data-replay-slot="${slot.slot}" data-replay-wafer="${escapeHtml(slot.wafer)}" role="button" tabindex="0" title="${escapeHtml(detail)}" aria-label="${escapeHtml(detail)}"></span>`;
+    return `<span class="front-slot is-${state}${dummy ? " is-dummy" : ""}" data-replay-kind="slot" data-replay-name="${escapeHtml2(module2.name)}" data-replay-slot="${slot.slot}" data-replay-wafer="${escapeHtml2(slot.wafer)}" role="button" tabindex="0" title="${escapeHtml2(detail)}" aria-label="${escapeHtml2(detail)}"></span>`;
   }).join("");
   if (!slotRows.length && !robots.length) return "";
   const renderModule2 = ({ module: module2, kind }) => {
     const slots = visibleModuleSlots(module2, kind);
     return `<div class="front-module">
-      <strong title="${escapeHtml(module2.name)}">${escapeHtml(module2.name)}</strong>
-      <div class="front-slot-board" style="--front-slot-count:${slots.length}" role="group" aria-label="${escapeHtml(`${module2.name} \u6B63\u89C6\u69FD\u4F4D`)}">${renderSlots(slots, module2)}</div>
+      <strong title="${escapeHtml2(module2.name)}">${escapeHtml2(module2.name)}</strong>
+      <div class="front-slot-board" style="--front-slot-count:${slots.length}" role="group" aria-label="${escapeHtml2(`${module2.name} \u6B63\u89C6\u69FD\u4F4D`)}">${renderSlots(slots, module2)}</div>
     </div>`;
   };
   const positionedRows = slotRows.map((row) => {
@@ -3557,7 +3720,7 @@ function renderFrontSlotOverview(modules, waferOrigins = {}, robots = [], layout
     positionedRows.push({
       top: robotTopologyPosition(peers.indexOf(robot), peers.length, robot.environment, layout).topPixels,
       category: 0,
-      markup: renderRobotSlotRow(robot, layout === "dual", (slots) => renderSlots(slots, robot), escapeHtml)
+      markup: renderRobotSlotRow(robot, layout === "dual", (slots) => renderSlots(slots, robot), escapeHtml2)
     });
   }
   const content = positionedRows.sort((a, b) => layout === "dual" ? a.category - b.category || (a.category === 0 ? a.top - b.top : 0) : a.top - b.top).map((row) => row.markup).join("");
@@ -3569,10 +3732,10 @@ function renderLoadPortTopView(module2, wafers, accessibleStatus, candidate) {
   const unprocessed = slots.filter((slot) => slot.wafer && !slot.processed).length;
   const candidateLabel = candidate ? `\uFF0C${candidate.count} \u4E2A\u53EF\u884C\u52A8\u4F5C` : "";
   const isDummy = isDummyPortName(module2.name) || module2.type.trim().toLowerCase() === "dummyport";
-  return `<strong class="equipment-external-name equipment-external-name-port">${escapeHtml(module2.name)}</strong>
-    <article class="equipment-card equipment-port-top-view status-${module2.status} door-${module2.door} ${isDummy ? "is-dummy-port" : ""} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""}" aria-label="${escapeHtml(`${accessibleStatus}\uFF0C\u4FEF\u89C6\u88C5\u8F7D\u53F0\uFF0C\u5171 ${slots.length} \u4E2A\u69FD\u4F4D\uFF0C\u672A\u52A0\u5DE5 ${unprocessed}\uFF0C\u5DF2\u52A0\u5DE5 ${processed}${candidateLabel}`)}">
+  return `<strong class="equipment-external-name equipment-external-name-port">${escapeHtml2(module2.name)}</strong>
+    <article class="equipment-card equipment-port-top-view status-${module2.status} door-${module2.door} ${isDummy ? "is-dummy-port" : ""} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""}" aria-label="${escapeHtml2(`${accessibleStatus}\uFF0C\u4FEF\u89C6\u88C5\u8F7D\u53F0\uFF0C\u5171 ${slots.length} \u4E2A\u69FD\u4F4D\uFF0C\u672A\u52A0\u5DE5 ${unprocessed}\uFF0C\u5DF2\u52A0\u5DE5 ${processed}${candidateLabel}`)}">
       <span class="port-top-cassette ${wafers ? "is-occupied" : "is-empty"}">${wafers || "<i></i>"}</span>
-    </article>${module2.door === "doorless" ? "" : `<div class="external-module-doors door-${module2.door}" title="${escapeHtml(DOOR_LABELS[module2.door])}"><i class="external-module-door external-module-door-top"></i></div>`}`;
+    </article>${module2.door === "doorless" ? "" : `<div class="external-module-doors door-${module2.door}" title="${escapeHtml2(DOOR_LABELS[module2.door])}"><i class="external-module-door external-module-door-top"></i></div>`}`;
 }
 function renderModule(module2, waferOrigins, role, candidate, layout = "single", roleIndex = 0, attachmentId = "") {
   const waferProgress = module2.status === "processing" ? module2.progress : 0;
@@ -3585,7 +3748,7 @@ function renderModule(module2, waferOrigins, role, candidate, layout = "single",
     const state = role === "lock" && (side === "top" || side === "bottom") ? module2.loadLockDoors?.[side] ?? "closed" : module2.door;
     const direction = role === "lock" ? side === "top" ? module2.loadLockDoors?.topLabel ?? "\u771F\u7A7A\u4FA7" : module2.loadLockDoors?.bottomLabel ?? "\u5927\u6C14\u4FA7" : "";
     const label = state === "unknown" ? "\u5F00\u95E8\u65B9\u5411\u672A\u77E5" : DOOR_LABELS[state];
-    return `<i class="external-module-door external-module-door-${side} door-${state}" title="${escapeHtml(`${direction}${label}`)}"></i>`;
+    return `<i class="external-module-door external-module-door-${side} door-${state}" title="${escapeHtml2(`${direction}${label}`)}"></i>`;
   }).join("");
   const accessibleStatus = `${module2.name}\uFF0C${STATUS_LABELS2[module2.status]}\uFF0C${DOOR_LABELS[module2.door]}`;
   const candidateLabel = candidate ? `${candidate.count} \u4E2A\u53EF\u884C\u52A8\u4F5C\uFF0C\u6700\u9AD8\u6A21\u578B\u504F\u597D ${(candidate.preference * 100).toFixed(0)}%` : "";
@@ -3600,8 +3763,8 @@ function renderModule(module2, waferOrigins, role, candidate, layout = "single",
     return renderLoadPortTopView(module2, portWafers, accessibleStatus, candidate);
   }
   if (role === "auxiliary" && isAlignerModule(module2.name, module2.type)) {
-    return `<strong class="equipment-external-name equipment-external-name-aligner">${escapeHtml(module2.name)}</strong>
-      <article class="equipment-utility equipment-aligner status-${module2.status} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""} ${candidate?.selected ? "is-model-selected" : ""}" aria-label="${escapeHtml(`${accessibleStatus}${candidateLabel ? `\uFF0C${candidateLabel}` : ""}`)}">
+    return `<strong class="equipment-external-name equipment-external-name-aligner">${escapeHtml2(module2.name)}</strong>
+      <article class="equipment-utility equipment-aligner status-${module2.status} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""} ${candidate?.selected ? "is-model-selected" : ""}" aria-label="${escapeHtml2(`${accessibleStatus}${candidateLabel ? `\uFF0C${candidateLabel}` : ""}`)}">
         <div class="aligner-cross ${wafers ? "is-occupied" : "is-empty"}" aria-hidden="true"><i></i><i></i>${wafers}</div>
       </article>`;
   }
@@ -3616,9 +3779,9 @@ function renderModule(module2, waferOrigins, role, candidate, layout = "single",
       waferProgress,
       visibleSlot.processed
     ) : "";
-    return `<strong class="equipment-external-name equipment-external-name-cooler">${escapeHtml(module2.name)}</strong>
-      <article class="equipment-utility equipment-cooler-top-view status-${module2.status} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""} ${candidate?.selected ? "is-model-selected" : ""}" aria-label="${escapeHtml(`${accessibleStatus}\uFF0C\u4FEF\u89C6\u51B7\u5374\u76D8${candidateLabel ? `\uFF0C${candidateLabel}` : ""}`)}">
-        <div class="cooler-top-plate" role="group" aria-label="${escapeHtml(`${module2.name} \u4FEF\u89C6\u51B7\u5374\u76D8`)}"><span class="cooler-top-pocket is-${state}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${visibleWafer}</span></div>
+    return `<strong class="equipment-external-name equipment-external-name-cooler">${escapeHtml2(module2.name)}</strong>
+      <article class="equipment-utility equipment-cooler-top-view status-${module2.status} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""} ${candidate?.selected ? "is-model-selected" : ""}" aria-label="${escapeHtml2(`${accessibleStatus}\uFF0C\u4FEF\u89C6\u51B7\u5374\u76D8${candidateLabel ? `\uFF0C${candidateLabel}` : ""}`)}">
+        <div class="cooler-top-plate" role="group" aria-label="${escapeHtml2(`${module2.name} \u4FEF\u89C6\u51B7\u5374\u76D8`)}"><span class="cooler-top-pocket is-${state}" title="${escapeHtml2(label)}" aria-label="${escapeHtml2(label)}">${visibleWafer}</span></div>
       </article>`;
   }
   const atmosphereLevel = role === "lock" ? module2.loadLockPhase === "pumping" ? 100 - module2.progress * 100 : module2.loadLockPhase === "venting" ? module2.progress * 100 : /大气|ATM|ATR/i.test(module2.environment) ? 100 : 0 : 0;
@@ -3633,16 +3796,16 @@ function renderModule(module2, waferOrigins, role, candidate, layout = "single",
       waferProgress,
       visibleSlot.processed
     ) : "";
-    return `<div class="loadlock-top-chamber" role="group" aria-label="${escapeHtml(`${module2.name} \u4FEF\u89C6 LoadLock`)}"><span class="loadlock-top-seat is-${state}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${visibleWafer}</span></div>`;
+    return `<div class="loadlock-top-chamber" role="group" aria-label="${escapeHtml2(`${module2.name} \u4FEF\u89C6 LoadLock`)}"><span class="loadlock-top-seat is-${state}" title="${escapeHtml2(label)}" aria-label="${escapeHtml2(label)}">${visibleWafer}</span></div>`;
   })() : role === "process" ? `<div class="process-wafer-slot ${wafers ? "is-occupied" : "is-empty"}">${wafers}</div>` : role === "auxiliary" ? `<div class="auxiliary-wafer-slot ${wafers ? "is-occupied" : "is-empty"}">${wafers}</div>` : `<div class="wafer-stack">${wafers}${overflow}</div>`;
   const bodyMarkup = role === "process" ? `<div class="equipment-process-shell"><div class="equipment-body">${loadLockLayers}</div></div>` : `<div class="equipment-body">${loadLockLayers}</div>`;
   const article = `
-    <article class="equipment-card equipment-${role} status-${module2.status} door-${module2.door} ${module2.loadLockPhase ? `loadlock-${module2.loadLockPhase}` : ""} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""} ${candidate?.selected ? "is-model-selected" : ""}" style="--module-progress:${Math.round(module2.progress * 100)}%;--loadlock-atmosphere:${Math.max(0, Math.min(100, atmosphereLevel)).toFixed(1)}%;--loadlock-atmosphere-ratio:${Math.max(0, Math.min(1, atmosphereLevel / 100)).toFixed(3)}" aria-label="${escapeHtml(`${accessibleStatus}${candidateLabel ? `\uFF0C${candidateLabel}` : ""}`)}">
+    <article class="equipment-card equipment-${role} status-${module2.status} door-${module2.door} ${module2.loadLockPhase ? `loadlock-${module2.loadLockPhase}` : ""} ${module2.isRobotTarget ? "is-target" : ""} ${candidate ? "is-candidate-destination" : ""} ${candidate?.selected ? "is-model-selected" : ""}" style="--module-progress:${Math.round(module2.progress * 100)}%;--loadlock-atmosphere:${Math.max(0, Math.min(100, atmosphereLevel)).toFixed(1)}%;--loadlock-atmosphere-ratio:${Math.max(0, Math.min(1, atmosphereLevel / 100)).toFixed(3)}" aria-label="${escapeHtml2(`${accessibleStatus}${candidateLabel ? `\uFF0C${candidateLabel}` : ""}`)}">
        ${bodyMarkup}
     </article>
-    <div class="external-module-doors door-${module2.door}" title="${escapeHtml(DOOR_LABELS[module2.door])}">${doors}</div>`;
+    <div class="external-module-doors door-${module2.door}" title="${escapeHtml2(DOOR_LABELS[module2.door])}">${doors}</div>`;
   if (role === "process" || role === "auxiliary" || role === "lock") {
-    return `<strong class="equipment-external-name">${escapeHtml(module2.name)}</strong>${article}`;
+    return `<strong class="equipment-external-name">${escapeHtml2(module2.name)}</strong>${article}`;
   }
   return article;
 }
@@ -3656,7 +3819,7 @@ function renderRobotHub(robot, waferOrigins, environment, angleDegrees, mechanis
     <span class="robot-held-wafer robot-held-wafer-${index}">${renderWaferToken(wafer, waferOrigins[wafer] ?? "", 0, robot.processedWafers.includes(wafer))}</span>`).join("");
   const overflow = robot.wafers.length > ROBOT_DISPLAY_WAFER_LIMIT ? `<span class="robot-held-overflow">+${robot.wafers.length - ROBOT_DISPLAY_WAFER_LIMIT}</span>` : "";
   return `
-    <article class="robot-hub robot-hub-${environment} ${robot.busy ? "is-busy" : ""}" style="--robot-arm-angle:${angleDegrees.toFixed(1)}deg" aria-label="${escapeHtml(robot.name)}\uFF0C${capacityLabel}\uFF0C${robot.busy ? "\u5DE5\u4F5C\u4E2D" : "\u5F85\u547D"}${holdingLabel}">
+    <article class="robot-hub robot-hub-${environment} ${robot.busy ? "is-busy" : ""}" style="--robot-arm-angle:${angleDegrees.toFixed(1)}deg" aria-label="${escapeHtml2(robot.name)}\uFF0C${capacityLabel}\uFF0C${robot.busy ? "\u5DE5\u4F5C\u4E2D" : "\u5F85\u547D"}${holdingLabel}">
       <div class="robot-mechanism" aria-hidden="true">
         <span class="robot-base"><i></i></span>
         ${mechanismMarkup === void 0 ? `<span class="robot-arm">
@@ -4298,14 +4461,14 @@ function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
   atmosphereFrame.centerTopPixels += verticalOffset;
   const machineAreaMarkup = "";
   const machineFrameMarkup = [...machineFrames, atmosphereFrame].map((frame) => {
-    const frameAnchors = ["top", "right", "bottom", "left"].flatMap((edge) => [1, 2].map((index) => `<i class="topology-frame-anchor topology-frame-anchor-${edge} topology-frame-anchor-${index}" data-anchor-id="${escapeHtml(frame.id)}-${edge}-${index}" data-anchor-edge="${edge}" aria-hidden="true"></i>`)).join("");
+    const frameAnchors = ["top", "right", "bottom", "left"].flatMap((edge) => [1, 2].map((index) => `<i class="topology-frame-anchor topology-frame-anchor-${edge} topology-frame-anchor-${index}" data-anchor-id="${escapeHtml2(frame.id)}-${edge}-${index}" data-anchor-edge="${edge}" aria-hidden="true"></i>`)).join("");
     return `
-    <div class="topology-machine-frame topology-machine-frame-${frame.shape}" data-frame-id="${escapeHtml(frame.id)}" style="--frame-left:${frame.centerLeftPercent}%;--frame-top:${frame.centerTopPixels}px;--frame-width:${frame.widthPixels}px;--frame-height:${frame.heightPixels}px" aria-hidden="true">
-      ${frame.label ? `<span>${escapeHtml(frame.label)}</span>` : ""}
+    <div class="topology-machine-frame topology-machine-frame-${frame.shape}" data-frame-id="${escapeHtml2(frame.id)}" style="--frame-left:${frame.centerLeftPercent}%;--frame-top:${frame.centerTopPixels}px;--frame-width:${frame.widthPixels}px;--frame-height:${frame.heightPixels}px" aria-hidden="true">
+      ${frame.label ? `<span>${escapeHtml2(frame.label)}</span>` : ""}
       ${frameAnchors}
     </div>`;
   }).join("");
-  const attachmentPointMarkup = [...modulePositions.values(), ...robotPositions.values()].filter((position) => position.attachmentId).map((position) => `<i class="topology-attachment-point" data-attachment-id="${escapeHtml(position.attachmentId ?? "")}" style="--attachment-left:${position.leftPercent}%;--attachment-top:${position.topPixels}px" aria-hidden="true"></i>`).join("");
+  const attachmentPointMarkup = [...modulePositions.values(), ...robotPositions.values()].filter((position) => position.attachmentId).map((position) => `<i class="topology-attachment-point" data-attachment-id="${escapeHtml2(position.attachmentId ?? "")}" style="--attachment-left:${position.leftPercent}%;--attachment-top:${position.topPixels}px" aria-hidden="true"></i>`).join("");
   const renderModuleGroup = (modules, role) => modules.map((module2, roleIndex) => {
     const position = modulePositions.get(module2.name);
     if (!position) return "";
@@ -4315,7 +4478,7 @@ function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
     const lowerPairedChamber = physicalSlot === 2 && /@(left|right)$/.test(position.attachmentId ?? "");
     const nameSide = role === "auxiliary" && isCoolerModule(module2.name, module2.type) ? "right" : role === "port" || lowerSingleChamber || lowerPairedChamber ? "bottom" : "top";
     const fixedLeft = position.fixedLeftOffsetPixels === void 0 ? "" : `;--fixed-left:calc(50% ${position.fixedLeftOffsetPixels < 0 ? "-" : "+"} ${Math.abs(position.fixedLeftOffsetPixels)}px)`;
-    return `<div class="reference-module-position" data-replay-kind="${physicalSlot ? "slot" : "module"}" data-replay-name="${escapeHtml(candidateSource)}"${physicalSlot ? ` data-replay-slot="${physicalSlot}"` : ""} data-topology-name-side="${nameSide}" role="button" tabindex="0" aria-label="\u67E5\u770B ${escapeHtml(module2.name)} \u4FE1\u606F" style="--module-left:${position.leftPercent}%;--module-top:${position.topPixels}px${fixedLeft}">${renderModule(module2, snapshot.waferOrigins, role, destinations.get(candidateSource), layout, roleIndex, position.attachmentId)}</div>`;
+    return `<div class="reference-module-position" data-replay-kind="${physicalSlot ? "slot" : "module"}" data-replay-name="${escapeHtml2(candidateSource)}"${physicalSlot ? ` data-replay-slot="${physicalSlot}"` : ""} data-topology-name-side="${nameSide}" role="button" tabindex="0" aria-label="\u67E5\u770B ${escapeHtml2(module2.name)} \u4FE1\u606F" style="--module-left:${position.leftPercent}%;--module-top:${position.topPixels}px${fixedLeft}">${renderModule(module2, snapshot.waferOrigins, role, destinations.get(candidateSource), layout, roleIndex, position.attachmentId)}</div>`;
   }).join("");
   const moduleMarkup = [
     renderModuleGroup(processChamberViews.map((item) => item.view), "process"),
@@ -4374,7 +4537,7 @@ function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
         0,
         robot.processedWafers.includes(wafer) || snapshot.modules.some((module2) => module2.processedWafers.includes(wafer))
       )}</span>`,
-      escapeHtml,
+      escapeHtml2,
       (station2) => {
         const target2 = transferPosition(station2);
         if (!target2) return void 0;
@@ -4400,7 +4563,7 @@ function renderEquipmentTopology(snapshot, decision, hiddenFilters, device) {
       layout === "dual" && environment === "vacuum"
     );
     const fixedLeft = position.fixedLeftOffsetPixels === void 0 ? "" : `;--fixed-left:calc(50% ${position.fixedLeftOffsetPixels < 0 ? "-" : "+"} ${Math.abs(position.fixedLeftOffsetPixels)}px)`;
-    return `<div class="reference-robot-position" data-replay-kind="robot" data-replay-name="${escapeHtml(robot.name)}" role="button" tabindex="0" aria-label="\u67E5\u770B ${escapeHtml(robot.name)} \u4FE1\u606F" style="--robot-left:${position.leftPercent}%;--robot-top:${position.topPixels}px${fixedLeft}">${renderRobotHub(robot, snapshot.waferOrigins, environment, angleDegrees, mechanism)}</div>`;
+    return `<div class="reference-robot-position" data-replay-kind="robot" data-replay-name="${escapeHtml2(robot.name)}" role="button" tabindex="0" aria-label="\u67E5\u770B ${escapeHtml2(robot.name)} \u4FE1\u606F" style="--robot-left:${position.leftPercent}%;--robot-top:${position.topPixels}px${fixedLeft}">${renderRobotHub(robot, snapshot.waferOrigins, environment, angleDegrees, mechanism)}</div>`;
   }).join("");
   const robotMarkup = renderRobotGroup(vacuumRobots, "vacuum") + renderRobotGroup(atmosphereRobots, "atmosphere");
   return `
@@ -4466,7 +4629,7 @@ function renderDecisionLens(decision, requestState = "idle", requestError = "", 
       return `
         <div class="decision-empty is-error" role="alert">
           <strong>\u52A8\u4F5C\u63A5\u53E3\u8C03\u7528\u5931\u8D25</strong>
-          <p>${escapeHtml(requestError || "\u65E0\u6CD5\u83B7\u53D6\u5F53\u524D\u52A8\u4F5C\uFF0C\u8BF7\u68C0\u67E5\u670D\u52A1\u72B6\u6001\u3002")}</p>
+          <p>${escapeHtml2(requestError || "\u65E0\u6CD5\u83B7\u53D6\u5F53\u524D\u52A8\u4F5C\uFF0C\u8BF7\u68C0\u67E5\u670D\u52A1\u72B6\u6001\u3002")}</p>
         </div>`;
     }
     return `
@@ -4485,10 +4648,10 @@ function renderDecisionLens(decision, requestState = "idle", requestError = "", 
     const reason = action.reason || statusLabels[action.status];
     const duplicate = action.duplicateCount > 0 ? `<small>\u53E6 ${action.duplicateCount} \u7247\u76F8\u540C</small>` : "";
     return `
-      <li class="decision-candidate action-card action-status-${action.status}" tabindex="0" aria-label="${escapeHtml(`${formatActionPath(action)}\uFF0C${statusLabels[action.status]}`)}">
-        <strong class="action-card-path">${escapeHtml(formatActionPath(action))}</strong>
+      <li class="decision-candidate action-card action-status-${action.status}" tabindex="0" aria-label="${escapeHtml2(`${formatActionPath(action)}\uFF0C${statusLabels[action.status]}`)}">
+        <strong class="action-card-path">${escapeHtml2(formatActionPath(action))}</strong>
         ${duplicate}
-        <span class="action-status-tooltip" role="tooltip">${escapeHtml(reason)}</span>
+        <span class="action-status-tooltip" role="tooltip">${escapeHtml2(reason)}</span>
       </li>`;
   }).join("");
   const counts = decision.actionCounts;
@@ -4560,10 +4723,10 @@ function renderBottleneckAnalysis(performance2) {
         <div class="resource-utilization-summary">
           <div class="resource-utilization-name">
             <span>${index + 1}</span>
-            <div><strong>${escapeHtml(resource.name)}</strong></div>
+            <div><strong>${escapeHtml2(resource.name)}</strong></div>
           </div>
           <strong class="resource-utilization-percent">${formatPercent(resource.utilization)}</strong>
-          <div class="utilization-track" aria-label="${escapeHtml(resource.name)} \u5360\u7528\u7387 ${formatPercent(resource.utilization)}">${renderCategoryBars(resource, window2.duration)}</div>
+          <div class="utilization-track" aria-label="${escapeHtml2(resource.name)} \u5360\u7528\u7387 ${formatPercent(resource.utilization)}">${renderCategoryBars(resource, window2.duration)}</div>
           <div class="resource-evidence-score" aria-label="\u74F6\u9888\u8BC1\u636E\u5F97\u5206 ${evidenceScore ?? "\u65E0\u5019\u9009\u5206\u6570"}"><strong>${evidenceScore ?? "\u2014"}</strong></div>
         </div>
       </li>`;
@@ -4599,7 +4762,7 @@ function renderResidenceMetricChart(samples, kind) {
   const bars = samples.map((sample) => {
     const seconds2 = metric.value(sample);
     const height = Math.max(seconds2 / scaleMaximum * plotHeight, 2);
-    const wafer = escapeHtml(String(sample.wafer));
+    const wafer = escapeHtml2(String(sample.wafer));
     const duration = formatSeconds(seconds2);
     return `
       <li class="residence-metric-bar-item" role="img" aria-label="\u6676\u5706 ${wafer}\uFF0C${metric.label} ${duration} \u79D2">
@@ -4749,11 +4912,11 @@ function renderThroughputSvg(points, title, chartWidth = 760) {
         </svg>`;
 }
 function renderThroughputLine(points, chartKey, title, visible, initialRange = "wafer:30") {
-  const serializedPoints = escapeHtml(JSON.stringify(points));
+  const serializedPoints = escapeHtml2(JSON.stringify(points));
   const visiblePoints = filterThroughputPoints(points, initialRange);
   return `
-    <div class="throughput-chart" data-throughput-chart="${chartKey}" data-throughput-title="${escapeHtml(title)}" data-throughput-points="${serializedPoints}"${visible ? "" : " hidden"}>
-      <div class="throughput-chart-scroll" tabindex="0" aria-label="${escapeHtml(title)}\uFF0C\u9010\u70B9\u5C55\u793A\u4EA7\u80FD\u6570\u503C">
+    <div class="throughput-chart" data-throughput-chart="${chartKey}" data-throughput-title="${escapeHtml2(title)}" data-throughput-points="${serializedPoints}"${visible ? "" : " hidden"}>
+      <div class="throughput-chart-scroll" tabindex="0" aria-label="${escapeHtml2(title)}\uFF0C\u9010\u70B9\u5C55\u793A\u4EA7\u80FD\u6570\u503C">
         <div class="throughput-chart-canvas">${renderThroughputSvg(visiblePoints, title)}</div>
       </div>
     </div>`;
@@ -4837,7 +5000,7 @@ function renderSchedulePerformance(performance2) {
     <article class="performance-kpi-card ${cardClass}">
       <div class="performance-kpi-label">
         <span>${label}</span>
-        <span class="performance-kpi-help" tabindex="0" aria-label="${escapeHtml(detail)}">
+        <span class="performance-kpi-help" tabindex="0" aria-label="${escapeHtml2(detail)}">
           <i aria-hidden="true">i</i><span class="performance-kpi-tooltip" role="tooltip">${detail}</span>
         </span>
       </div>
@@ -4849,10 +5012,11 @@ function renderSchedulePerformance(performance2) {
   return `
     <section class="result-card overview-card">
       <div class="performance-summary">
-        ${kpiCard("\u4EA7\u80FD", performance2.throughputPerHour > 0 ? performance2.throughputPerHour.toFixed(1) : "\u2014", performance2.throughputPerHour > 0 ? "\u7247/h" : "", performance2.throughputSampleCount ? `\u5C45\u4E2D ${performance2.throughputSampleCount} \u7247\u7A33\u6001\u6837\u672C` : escapeHtml(performance2.throughputReason || "\u6837\u672C\u4E0D\u8DB3\uFF0C\u5B8C\u5DE5\u7247\u6570\u5FC5\u987B\u5927\u4E8E 150"), "is-primary")}
+        ${kpiCard("\u4EA7\u80FD", performance2.throughputPerHour > 0 ? performance2.throughputPerHour.toFixed(1) : "\u2014", performance2.throughputPerHour > 0 ? "\u7247/h" : "", performance2.throughputSampleCount ? `\u5C45\u4E2D ${performance2.throughputSampleCount} \u7247\u7A33\u6001\u6837\u672C` : escapeHtml2(performance2.throughputReason || "\u6837\u672C\u4E0D\u8DB3\uFF0C\u5B8C\u5DE5\u7247\u6570\u5FC5\u987B\u5927\u4E8E 150"), "is-primary")}
         ${kpiCard("\u5E73\u5747\u91CD\u7B97\u65F6\u95F4", Number.isFinite(performance2.averageRecomputeTimeMs) ? Number(performance2.averageRecomputeTimeMs).toFixed(1) : "\u2014", Number.isFinite(performance2.averageRecomputeTimeMs) ? "ms" : "", performance2.recomputeCount ? `CPU Time / ${performance2.recomputeCount} \u6B21\u91CD\u7B97` : "\u6CA1\u6709\u91CD\u7B97\u8F6E\u6B21")}
         ${kpiCard("\u74F6\u9888\u5229\u7528\u7387", bottleneckUtilization !== null ? formatPercent(bottleneckUtilization) : "\u2014", "", bottleneckDetail)}
         ${kpiCard("LoadLock \u5229\u7528\u6548\u7387", loadLockEfficiency.cycleCount ? loadLockEfficiency.wafersPerCycle.toFixed(2) : "\u2014", loadLockEfficiency.cycleCount ? "\u7247/\u5468\u671F" : "", loadLockEfficiency.cycleCount ? `${loadLockEfficiency.cycleCount} \u4E2A\u5B8C\u6574\u5468\u671F \xB7 \u6EE1\u8F7D ${formatPercent(loadLockEfficiency.fullLoadCycleRatio)} \xB7 \u7A7A\u8F7D ${formatPercent(loadLockEfficiency.emptyLoadCycleRatio)}` : "\u6CA1\u6709\u5B8C\u6574\u7684\u62BD\u6C14\u2014\u5145\u6C14\u5468\u671F")}
+        ${kpiCard("\u8D44\u6E90\u4E0A\u754C\u8FBE\u6210\u7387", performance2.resourceCapacity?.attainmentRatio != null ? `${formatPercent(performance2.resourceCapacity.attainmentRatio)}${performance2.resourceCapacity.status === "window-exceeds-bound" ? " \xB7 \u7A97\u53E3\u8D85\u754C" : ""}` : "\u2014", "", escapeHtml2(resourceCapacityDetail(performance2)))}
       </div>
     </section>
 
@@ -5592,8 +5756,8 @@ var VisualizationWorkspace = class {
     this.elements.activeMoves.innerHTML = snapshot.activeMoves.length ? snapshot.activeMoves.map((move) => `
         <li>
           <span class="active-move-id">#${finiteNumber3(move.MoveID)}</span>
-          <strong>${escapeHtml(MOVE_NAMES2[finiteNumber3(move.MoveType, -1)] ?? `\u52A8\u4F5C ${move.MoveType}`)}</strong>
-          <span>${escapeHtml(move.ModuleName || activeTarget(move) || "\u2014")}</span>
+          <strong>${escapeHtml2(MOVE_NAMES2[finiteNumber3(move.MoveType, -1)] ?? `\u52A8\u4F5C ${move.MoveType}`)}</strong>
+          <span>${escapeHtml2(move.ModuleName || activeTarget(move) || "\u2014")}</span>
           <time>${formatSeconds(finiteNumber3(move.StartTime))}\u2013${formatSeconds(finiteNumber3(move.EndTime))} s</time>
         </li>`).join("") : '<li class="active-move-empty">\u5F53\u524D\u65F6\u523B\u6CA1\u6709\u6267\u884C\u4E2D\u7684\u52A8\u4F5C</li>';
   }
@@ -5700,7 +5864,8 @@ var VisualizationWorkspace = class {
         routes: this.analysisRoutes,
         rounds: this.analysisRounds,
         cpuTimeMs: this.analysisResultId ? void 0 : this.cpuTimeMs,
-        recomputeCount: this.analysisResultId ? void 0 : this.recomputeCount
+        recomputeCount: this.analysisResultId ? void 0 : this.recomputeCount,
+        replayContext: this.analysisResultId ? void 0 : { plan: this.replayPlan, updates: this.replayUpdates }
       }, this.replayRequests.signal);
       if (requestVersion !== this.analysisRequestVersion) return;
       const analysis = result.analysis;
@@ -5713,7 +5878,7 @@ var VisualizationWorkspace = class {
         if (kpis) {
           kpis.innerHTML = overview.outerHTML;
           const labels = kpis.querySelectorAll(".performance-kpi-label > span:first-child");
-          ["\u4EA7\u80FD \xB7 \u622A\u81F3\u5F53\u524D", "\u5E73\u5747\u91CD\u7B97 \xB7 \u6574\u6B21", "\u74F6\u9888\u5229\u7528\u7387 \xB7 \u7EDF\u8BA1\u7A97", "LoadLock \u6548\u7387 \xB7 \u6574\u6B21"].forEach((label, index) => {
+          ["\u4EA7\u80FD \xB7 \u622A\u81F3\u5F53\u524D", "\u5E73\u5747\u91CD\u7B97 \xB7 \u6574\u6B21", "\u74F6\u9888\u5229\u7528\u7387 \xB7 \u7EDF\u8BA1\u7A97", "LoadLock \u6548\u7387 \xB7 \u6574\u6B21", "\u8D44\u6E90\u8FBE\u6210\u7387 \xB7 \u5C45\u4E2D\u6837\u672C"].forEach((label, index) => {
             if (labels[index]) labels[index].textContent = label;
           });
           const help = kpis.querySelector(".is-primary .performance-kpi-help");
@@ -5750,7 +5915,7 @@ var VisualizationWorkspace = class {
       this.elements.performance.innerHTML = renderAnalysisPlaceholder(`
         <div class="analysis-error-state" role="alert">
           <strong>\u6570\u636E\u83B7\u53D6\u5931\u8D25</strong>
-          <span>${escapeHtml(error instanceof Error ? error.message : String(error))}</span>
+          <span>${escapeHtml2(error instanceof Error ? error.message : String(error))}</span>
           <button class="analysis-secondary-button" type="button" data-performance-retry>\u91CD\u65B0\u52A0\u8F7D</button>
         </div>`);
       mountAnalysisWorkspace(this.elements.performance, updateThroughputChartRange);
@@ -5774,7 +5939,7 @@ var VisualizationWorkspace = class {
     this.elements.playbackEmpty.hidden = false;
     this.elements.playbackEmpty.classList.toggle("is-loading", loading);
     this.elements.playbackEmpty.classList.remove("is-error");
-    const loadingMarkup = loading ? `<span class="visual-loader" aria-hidden="true"></span><strong>${escapeHtml(message)}</strong>` : `<strong>${escapeHtml(message)}</strong>`;
+    const loadingMarkup = loading ? `<span class="visual-loader" aria-hidden="true"></span><strong>${escapeHtml2(message)}</strong>` : `<strong>${escapeHtml2(message)}</strong>`;
     this.elements.playbackEmpty.innerHTML = loadingMarkup;
   }
   /** 在工作台空状态中显示可恢复的错误。 */
@@ -5790,160 +5955,13 @@ var VisualizationWorkspace = class {
     this.elements.playbackEmpty.classList.add("is-error");
     const errorMarkup = `
       <strong>\u65E0\u6CD5\u663E\u793A\u56DE\u653E</strong>
-      <span>${escapeHtml(message)}</span>
+      <span>${escapeHtml2(message)}</span>
       <span>\u53EF\u8FD4\u56DE\u9996\u9875\u91CD\u65B0\u6253\u5F00\uFF0C\u6216\u4F7F\u7528\u201C\u5BFC\u5165\u65E5\u5FD7\u201D\u9009\u62E9\u590D\u73B0\u6587\u4EF6\u3002</span>`;
     this.elements.playbackEmpty.innerHTML = errorMarkup;
   }
 };
 function createVisualizationWorkspace(root = document) {
   return new VisualizationWorkspace(root);
-}
-
-// src/group_analysis_view.ts
-function escapeHtml2(value) {
-  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-function finiteText(value, digits, suffix = "") {
-  return value === null || !Number.isFinite(value) ? "\u2014" : `${value.toFixed(digits)}${suffix}`;
-}
-function percentText(value, fromRatio = false) {
-  const normalized = value === null ? null : value * (fromRatio ? 100 : 1);
-  return finiteText(normalized, 2, "%");
-}
-function durationText(value) {
-  if (value === null || !Number.isFinite(value)) return "\u2014";
-  return value >= 1e3 ? `${(value / 1e3).toFixed(2)} s` : `${value.toFixed(1)} ms`;
-}
-function csvNumber(value, digits) {
-  return value === null || !Number.isFinite(value) ? "\u2014" : value.toFixed(digits);
-}
-function csvPercent(value, fromRatio = false) {
-  const normalized = value === null ? null : value * (fromRatio ? 100 : 1);
-  return csvNumber(normalized, 2);
-}
-function caseLabel(item, index) {
-  return item.name || `t${index + 1}`;
-}
-function csvEscape(value) {
-  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-var DEFAULT_SELECTED_METRIC_IDS = [
-  "throughput",
-  "average_recompute_time",
-  "company_capacity_baseline",
-  "company_capacity_ratio",
-  "bottleneck_candidates",
-  "makespan",
-  "validation",
-  "cpu_time",
-  "departure_interval_cv",
-  "process_chamber_dwell",
-  "robot_wafer_dwell",
-  "system_residence",
-  "system_residence_cv"
-];
-function selectedMetricIds(summary) {
-  return new Set(summary.selectedMetricIds ?? DEFAULT_SELECTED_METRIC_IDS);
-}
-function validationText(item) {
-  if (item.analysisStatus && item.analysisStatus !== "completed") {
-    return item.error || item.analysisStatus || "\u2014";
-  }
-  return item.validationPassed ? "\u901A\u8FC7" : item.validation || item.status || "\u2014";
-}
-var CSV_COLUMNS = [
-  { metricId: "throughput", header: "\u4EA7\u80FD\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.throughputPerHour, 1) },
-  { metricId: "average_recompute_time", header: "\u5E73\u5747\u91CD\u7B97\u65F6\u95F4\uFF08ms\uFF09", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
-  { metricId: "company_capacity_baseline", header: "\u4EA7\u80FD\u57FA\u7EBF\uFF08\u7247/\u5C0F\u65F6\uFF09", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },
-  { metricId: "company_capacity_ratio", header: "\u4EA7\u80FD\u6BD4", value: (item) => csvNumber(item.companyCapacityRatio ?? null, 2) },
-  { metricId: "bottleneck_candidates", header: "\u74F6\u9888\u5229\u7528\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.bottleneckUtilization, true) },
-  { metricId: "makespan", header: "Makespan\uFF08s\uFF09", value: (item) => csvNumber(item.makespan, 2) },
-  { metricId: "validation", header: "\u6821\u9A8C\u7ED3\u679C", value: validationText },
-  { metricId: "cpu_time", header: "\u7B97\u6CD5\u603B\u8017\u65F6\uFF08ms\uFF09", value: (item) => csvNumber(item.cpuTimeMs, 1) },
-  { metricId: "departure_interval_cv", header: "\u51FA\u7AD9 CV", value: (item) => csvNumber(item.departureIntervalCv, 2) },
-  { metricId: "process_chamber_dwell", header: "\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.processChamberDwellMeanSeconds, 2) },
-  { metricId: "robot_wafer_dwell", header: "\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.robotWaferDwellMeanSeconds, 2) },
-  { metricId: "system_residence", header: "\u7CFB\u7EDF\u505C\u7559\u5747\u503C\uFF08s\uFF09", value: (item) => csvNumber(item.waferSystemResidenceMeanSeconds, 2) },
-  { metricId: "system_residence_cv", header: "\u7CFB\u7EDF\u505C\u7559 CV", value: (item) => csvNumber(item.waferSystemResidenceCv, 2) },
-  { metricId: "loadlock_wafers_per_cycle", header: "LoadLock \u6BCF\u5468\u671F\u6676\u5706\uFF08\u7247\uFF09", value: (item) => csvNumber(item.loadLockWafersPerCycle, 2) },
-  { metricId: "loadlock_full_cycle_ratio", header: "LoadLock \u6EE1\u8F7D\u5468\u671F\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.loadLockFullCycleRatio, true) },
-  { metricId: "loadlock_empty_cycle_ratio", header: "LoadLock \u7A7A\u8F7D\u5468\u671F\u7387\uFF08%\uFF09", value: (item) => csvPercent(item.loadLockEmptyCycleRatio, true) }
-];
-function testGroupSummaryCsv(summary) {
-  const selected = selectedMetricIds(summary);
-  const columns = CSV_COLUMNS.filter((column) => selected.has(column.metricId));
-  const headers = ["\u6D4B\u8BD5", ...columns.map((column) => column.header)];
-  const rows = summary.cases.map((item, index) => [
-    caseLabel(item, index),
-    ...columns.map((column) => column.value(item, summary))
-  ].map(csvEscape));
-  return [headers.map(csvEscape).join(","), ...rows.map((row) => row.join(","))].join("\r\n");
-}
-function resultTable(summary, selected) {
-  return summary.cases.map((item, index) => {
-    const cells = [`<th scope="row">${escapeHtml2(caseLabel(item, index))}</th>`];
-    if (selected.has("throughput")) cells.push(`<td>${finiteText(item.throughputPerHour, 1, " \u7247/h")}</td>`);
-    if (selected.has("average_recompute_time")) cells.push(`<td>${durationText(item.averageRecomputeTimeMs ?? null)}</td>`);
-    if (selected.has("company_capacity_baseline")) cells.push(`<td>${finiteText(item.companyCapacityBaselineWph ?? null, 1, " \u7247/h")}</td>`);
-    if (selected.has("company_capacity_ratio")) {
-      const ratio = item.companyCapacityRatio ?? null;
-      cells.push(`<td class="${(ratio ?? 1) < 1 ? "loss" : "gain"}">${finiteText(ratio, 2)}</td>`);
-    }
-    if (selected.has("bottleneck_candidates")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
-    if (selected.has("makespan")) cells.push(`<td>${finiteText(item.makespan, 2, " s")}</td>`);
-    if (selected.has("validation")) cells.push(`<td>${item.analysisStatus && item.analysisStatus !== "completed" ? `<span class="group-fail">${escapeHtml2(item.error || item.analysisStatus)}</span>` : item.validationPassed ? '<span class="group-pass">\u901A\u8FC7</span>' : `<span class="group-fail">${escapeHtml2(item.validation || item.status)}</span>`}</td>`);
-    if (selected.has("cpu_time")) cells.push(`<td>${durationText(item.cpuTimeMs)}</td>`);
-    if (selected.has("departure_interval_cv")) cells.push(`<td>${finiteText(item.departureIntervalCv, 2)}</td>`);
-    if (selected.has("process_chamber_dwell")) cells.push(`<td>${finiteText(item.processChamberDwellMeanSeconds, 2, " s")}</td>`);
-    if (selected.has("robot_wafer_dwell")) cells.push(`<td>${finiteText(item.robotWaferDwellMeanSeconds, 2, " s")}</td>`);
-    if (selected.has("system_residence")) cells.push(`<td>${finiteText(item.waferSystemResidenceMeanSeconds, 2, " s")}</td>`);
-    if (selected.has("system_residence_cv")) cells.push(`<td>${finiteText(item.waferSystemResidenceCv, 2)}</td>`);
-    if (selected.has("loadlock_wafers_per_cycle")) cells.push(`<td>${finiteText(item.loadLockWafersPerCycle, 2, " \u7247")}</td>`);
-    if (selected.has("loadlock_full_cycle_ratio")) cells.push(`<td>${percentText(item.loadLockFullCycleRatio, true)}</td>`);
-    if (selected.has("loadlock_empty_cycle_ratio")) cells.push(`<td>${percentText(item.loadLockEmptyCycleRatio, true)}</td>`);
-    const rowClasses = [
-      item.analysisStatus && item.analysisStatus !== "completed" ? "is-incomplete" : ""
-    ].filter(Boolean).join(" ");
-    const columns = CSV_COLUMNS.filter((column) => selected.has(column.metricId));
-    const sortable = cells.map((cell, i) => i ? cell.replace("<td", `<td data-sort-value="${escapeHtml2(columns[i - 1].value(item, summary))}"`) : cell);
-    return `<tr${rowClasses ? ` class="${rowClasses}"` : ""}>${sortable.join("")}</tr>`;
-  }).join("");
-}
-function renderTestGroupAnalysis(summary, groupName) {
-  const selected = selectedMetricIds(summary);
-  selected.add("throughput");
-  selected.add("average_recompute_time");
-  const tableHeaders = ["<th>\u6D4B\u8BD5</th>"];
-  if (selected.has("throughput")) tableHeaders.push("<th>\u4EA7\u80FD</th>");
-  if (selected.has("average_recompute_time")) tableHeaders.push("<th>\u5E73\u5747\u91CD\u7B97\u65F6\u95F4</th>");
-  if (selected.has("company_capacity_baseline")) tableHeaders.push("<th>\u4EA7\u80FD\u57FA\u7EBF</th>");
-  if (selected.has("company_capacity_ratio")) tableHeaders.push("<th>\u4EA7\u80FD\u6BD4</th>");
-  if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>\u74F6\u9888\u5229\u7528\u7387</th>");
-  if (selected.has("makespan")) tableHeaders.push("<th>Makespan</th>");
-  if (selected.has("validation")) tableHeaders.push("<th>\u6821\u9A8C\u7ED3\u679C</th>");
-  if (selected.has("cpu_time")) tableHeaders.push("<th>\u7B97\u6CD5\u603B\u8017\u65F6</th>");
-  if (selected.has("departure_interval_cv")) tableHeaders.push("<th>\u51FA\u7AD9 CV</th>");
-  if (selected.has("process_chamber_dwell")) tableHeaders.push("<th>\u52A0\u5DE5\u8154\u9A7B\u7559\u5747\u503C</th>");
-  if (selected.has("robot_wafer_dwell")) tableHeaders.push("<th>\u673A\u5668\u624B\u9A7B\u7559\u5747\u503C</th>");
-  if (selected.has("system_residence")) tableHeaders.push("<th>\u7CFB\u7EDF\u505C\u7559\u5747\u503C</th>");
-  if (selected.has("system_residence_cv")) tableHeaders.push("<th>\u7CFB\u7EDF\u505C\u7559 CV</th>");
-  if (selected.has("loadlock_wafers_per_cycle")) tableHeaders.push("<th>LoadLock \u6BCF\u5468\u671F\u6676\u5706</th>");
-  if (selected.has("loadlock_full_cycle_ratio")) tableHeaders.push("<th>LoadLock \u6EE1\u8F7D\u5468\u671F\u7387</th>");
-  if (selected.has("loadlock_empty_cycle_ratio")) tableHeaders.push("<th>LoadLock \u7A7A\u8F7D\u5468\u671F\u7387</th>");
-  return `
-    <div class="group-analysis-actions">
-      <button class="btn small" type="button" data-return-run-results>\u2190 \u8FD4\u56DE\u8FD0\u884C\u7ED3\u679C</button>
-      <button class="btn small" type="button" data-reconfigure-analysis>\u91CD\u65B0\u9009\u62E9\u6307\u6807\u4E0E\u6D4B\u8BD5</button>
-      <button type="button" class="btn small" data-group-export-csv>\u5BFC\u51FA CSV</button>
-    </div>
-    ${summary.timedOut ? '<p class="group-analysis-warning">\u5DF2\u8FBE\u5230\u65F6\u95F4\u9884\u7B97\uFF0C\u62A5\u544A\u4FDD\u7559\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u3002</p>' : ""}
-    <div class="table-responsive group-analysis-table-scroll" tabindex="0" role="region" aria-label="\u9010\u6D4B\u8BD5\u5206\u6790\u62A5\u544A\uFF0C\u53EF\u6A2A\u5411\u6EDA\u52A8">
-        <table class="table-custom group-analysis-table">
-          <caption class="sr-only">${escapeHtml2(groupName || "\u5F53\u524D\u6D4B\u8BD5\u7EC4")}\u9010\u6D4B\u8BD5\u6307\u6807</caption>
-          <thead><tr>${tableHeaders.map((header, index) => index === 0 ? header.replace("<th>", '<th scope="col">') : header.replace("<th>", `<th scope="col" aria-sort="none"><button type="button" data-analysis-sort="${index}">`).replace("</th>", " \u2195</button></th>")).join("")}</tr></thead>
-          <tbody>${resultTable(summary, selected)}</tbody>
-        </table>
-    </div>`;
 }
 
 // src/result_artifact_urls.ts

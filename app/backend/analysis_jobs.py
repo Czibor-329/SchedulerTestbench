@@ -1,7 +1,7 @@
 """测试组结果分析后台任务。
 
 本模块拥有分析任务的生命周期、进度、取消、时间预算和结果缓存。指标定义与计算仍由
-``backend.analysis`` 负责，运行制品仍由 ``backend.artifacts`` 负责；HTTP 层只传递
+``backend.analysis`` 和 ``backend.group_analysis`` 负责，运行制品仍由 ``backend.artifacts`` 负责；HTTP 层只传递
 任务请求和快照，不在请求线程中执行整组 MoveList 分析。
 """
 
@@ -17,9 +17,9 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any, Dict, Mapping, Optional, Sequence
 
+from app.backend.group_analysis import analyze_test_group_performance
 from app.backend.analysis import (
     analyze_schedule_performance,
-    analyze_test_group_performance,
     build_schedule_analysis_context,
     normalize_move_payload,
 )
@@ -30,7 +30,7 @@ ANALYSIS_CACHE_LIMIT = 256
 MINIMUM_TIME_BUDGET_SECONDS = 10
 MAXIMUM_TIME_BUDGET_SECONDS = 600
 SUPPORTED_METRIC_GROUPS = frozenset({
-    "basic", "throughput", "residence", "resources", "bottleneck", "loadlock",
+    "basic", "throughput", "residence", "resources", "bottleneck", "loadlock", "resource_capacity",
 })
 METRIC_ID_ALIASES = {
     "company_capacity_improvement": "company_capacity_ratio",
@@ -46,6 +46,8 @@ METRIC_GROUP_BY_ID = {
     "throughput": "throughput",
     "company_capacity_baseline": "basic",
     "company_capacity_ratio": "throughput",
+    "resource_capacity_upper_bound": "resource_capacity",
+    "resource_capacity_attainment": "resource_capacity",
     "departure_interval_cv": "throughput",
     "process_chamber_dwell": "residence",
     "robot_wafer_dwell": "residence",
@@ -64,6 +66,7 @@ STAGE_LABELS = {
     "throughput": "计算产能指标",
     "residence": "计算驻留指标",
     "loadlock": "计算 LoadLock 指标",
+    "resource_capacity": "计算策略无关资源上界",
     "complete": "整理测试结果",
 }
 
@@ -115,7 +118,7 @@ def _cache_key(
         "rounds": rounds,
         "windowMode": window_mode,
         "metricGroups": sorted(metric_groups),
-        "analysisVersion": 1,
+        "analysisVersion": 6,
     })
 
 
@@ -176,6 +179,8 @@ def create_test_group_analysis_job(payload: Mapping[str, Any]) -> Dict[str, Any]
     if unknown_groups:
         raise ValueError(f"不支持的分析指标组：{', '.join(sorted(unknown_groups))}")
     metric_groups.add("basic")
+    if "resource_capacity" in metric_groups:
+        metric_groups.add("throughput")
     time_budget = int(payload.get("timeBudgetSeconds") or 120)
     if not MINIMUM_TIME_BUDGET_SECONDS <= time_budget <= MAXIMUM_TIME_BUDGET_SECONDS:
         raise ValueError(
@@ -329,13 +334,16 @@ def _run_test_group_analysis_job(job_id: str) -> None:
 
                 performance = analyze_schedule_performance(
                     normalize_move_payload(saved_result),
-                    device,
+                    ((saved_result.get("ReplayContext") or {}).get("plan") or {}).get("device", device)
+                    if "resource_capacity" in metric_groups else device,
                     window_mode,
                     build_schedule_analysis_context(routes, rounds),
                     run_metrics,
                     metric_groups=metric_groups,
                     progress_callback=report,
                     should_stop=lambda: cancel_event.is_set() or time.monotonic() >= deadline,
+                    resource_capacity_context=saved_result.get("ReplayContext"),
+                    validation_status=str(case.get("validation") or "unknown"),
                 )
                 _save_cached(cache_key, performance)
             result_row["performance"] = performance

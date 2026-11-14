@@ -21,7 +21,6 @@ from unittest.mock import patch
 import app.backend.application as config_server
 from app.backend.algorithms.interface import discover_other_algorithms
 from app.backend.execution.plan_builder import _runtime_clean, build_process_recipes
-from src.compiler import compile_problem
 from app.backend.application import (
     BuildState,
     LoggedPlanError,
@@ -757,13 +756,6 @@ class ConfigEditorPlanTests(unittest.TestCase):
             },
         }
         self.assertEqual(expected_template, dummy_materials[0])
-        problem = compile_problem(self.device, update)
-        dummy_wafers = [
-            wafer for wafer in problem.wafers
-            if wafer.pjob_name.startswith("dummy_")
-        ]
-        self.assertEqual(2, len(dummy_wafers))
-        self.assertEqual(8, problem.dummy_wac[0].time)
         result = execute_plan(plan)
         self.assertTrue(result["ok"])
         self.assertGreater(result["makespan"], 0)

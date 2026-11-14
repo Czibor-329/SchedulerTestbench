@@ -111,6 +111,7 @@ export interface SchedulePerformance {
   throughputPerHour: number;
   throughputSampleCount: number;
   throughputReason: string;
+  resourceCapacity?: ResourceCapacityMetric;
   throughputTimeline?: {
     rollingWindowMinimum: number;
     rollingWindowMaximum: number;
@@ -135,6 +136,19 @@ export interface SchedulePerformance {
     fullLoadCycleRatio: number;
     emptyLoadCycleRatio: number;
   };
+}
+
+/** 策略无关资源上界；达成率是有限窗口观测值，不提供稳态最优性证明。 */
+export interface ResourceCapacityMetric {
+  upperBoundWph: number | null;
+  attainmentRatio: number | null;
+  maximumImprovementRatio: number | null;
+  status: "unavailable" | "observed" | "window-exceeds-bound";
+  reason: string;
+  detail: string;
+  optimalityCertified: false;
+  limitingResources?: string[];
+  relaxations?: string[];
 }
 
 export interface BottleneckUtilizationSummary {

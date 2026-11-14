@@ -75,3 +75,11 @@ test("旧报告里的资源利用率指标不再单独出列，瓶颈利用率�
   assert.equal(header, "测试,瓶颈利用率（%）");
   assert.equal(row, "产能样例,85.23");
 });
+
+test("资源上界与达成率分别导出数值，超过 100% 的观测不截断", () => {
+  const csv = testGroupSummaryCsv(sampleSummary({
+    selectedMetricIds: ["resource_capacity_upper_bound", "resource_capacity_attainment"],
+    caseOverrides: { resourceCapacity: { upperBoundWph: 100, attainmentRatio: 1.1 } },
+  }));
+  assert.equal(csv, "测试,资源产能上界（片/小时）,资源上界达成率（%）\r\n产能样例,100.0,110.00");
+});

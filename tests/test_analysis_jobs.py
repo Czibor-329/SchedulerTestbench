@@ -98,6 +98,21 @@ class AnalysisJobTests(unittest.TestCase):
                 self.assertEqual(["bottleneck_candidates"], snapshot["result"]["selectedMetricIds"])
                 self.assertEqual(["basic", "bottleneck"], snapshot["result"]["selectedMetricGroups"])
 
+    def test_resource_metric_recovers_frozen_recipe_and_requests_throughput(self) -> None:
+        """只选达成率也自动计算产能，且不采用请求中缺少加工时间的共享路径。"""
+        from tests.support.resource_capacity_fixtures import resource_capacity_recording, resource_capacity_moves
+        recording = resource_capacity_recording()
+        snapshot = self._run_job({
+            "device": {"Stations": {}, "Robots": {}}, "routes": [],
+            "metricIds": ["resource_capacity_attainment"], "timeBudgetSeconds": 10,
+            "cases": [{"id": "resource", "resultId": "resource-frozen", "rounds": [],
+                       "status": "succeeded", "validation": "passed"}],
+        }, {"resource-frozen": {"MoveList": resource_capacity_moves(), "ReplayContext": recording}})
+        self.assertEqual("completed", snapshot["status"])
+        self.assertEqual(["basic", "resource_capacity", "throughput"], snapshot["result"]["selectedMetricGroups"])
+        metric = snapshot["result"]["cases"][0]["resourceCapacity"]
+        self.assertAlmostEqual(.88, metric["attainmentRatio"])
+
 
 if __name__ == "__main__":
     unittest.main()

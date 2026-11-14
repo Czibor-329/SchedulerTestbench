@@ -46,76 +46,21 @@ if str(ROOT) in sys.path:
     sys.path.remove(str(ROOT))
 sys.path.insert(0, str(ROOT))
 
-# 算法实现位于独立仓库。开发环境默认放在父仓库的 alg/，部署时可通过
+# Cycle 实现位于同级的 cycle 独立仓库，部署时可通过
 # CT_ALGORITHM_ROOT 指向任意独立检出的算法仓库。算法仓库是可选依赖：
 # 交付环境可以只部署 other_alg 下的标准算法包。
 ALGORITHM_ROOT = Path(
-    os.environ.get("CT_ALGORITHM_ROOT", str(ROOT / "alg"))
+    os.environ.get("CT_ALGORITHM_ROOT", str(ROOT.parent / "cycle"))
 ).expanduser().resolve()
 ALGORITHM_REPOSITORY_PRESENT = (
     (ALGORITHM_ROOT / "src" / "api.py").is_file()
     and (ALGORITHM_ROOT / "src").is_dir()
 )
-if ALGORITHM_REPOSITORY_PRESENT:
-    # 保留平台根目录的最高优先级，但算法仓库必须早于当前工作
-    # 目录及第三方路径，避免 other_alg 交付包中的同名 src 被选中。
-    algorithm_root_text = str(ALGORITHM_ROOT)
-    while algorithm_root_text in sys.path:
-        sys.path.remove(algorithm_root_text)
-    sys.path.insert(1, algorithm_root_text)
-
-    # 外部算法可能在服务端之前已导入自己的 src 包。Python 会优先
-    # 复用 sys.modules，仅调整 sys.path 无法纠正这种污染；启动内置算法前
-    # 清理非当前算法仓库的 src 命名空间，使 src.api 始终绑定到配置根。
-    loaded_src = sys.modules.get("src")
-    loaded_src_file = getattr(loaded_src, "__file__", None)
-    loaded_src_is_builtin = False
-    if loaded_src_file:
-        try:
-            Path(str(loaded_src_file)).resolve().relative_to(
-                (ALGORITHM_ROOT / "src").resolve()
-            )
-        except (OSError, ValueError):
-            pass
-        else:
-            loaded_src_is_builtin = True
-    if loaded_src is not None and not loaded_src_is_builtin:
-        for module_name in tuple(sys.modules):
-            if module_name == "src" or module_name.startswith("src."):
-                sys.modules.pop(module_name, None)
-
+# 仅检查公开入口是否存在；算法代码在隔离会话中按需加载。
+BUILTIN_ALGORITHM_AVAILABLE = ALGORITHM_REPOSITORY_PRESENT
 BUILTIN_ALGORITHM_IMPORT_ERROR = ""
-BUILTIN_ALGORITHM_AVAILABLE = False
-if ALGORITHM_REPOSITORY_PRESENT:
-    try:
-        from src import api as builtin_algorithm_api
-        from src.api import (
-            SUPPORTED_ALGORITHMS as builtin_supported_algorithms,
-            get_last_strategy_diagnostics as builtin_strategy_diagnostics,
-            session as builtin_algorithm_session,
-        )
-        from src.compiler import compile_problem
-        from src.paths import MODELS_DIR
-        from src.schedule.realtime import (
-            RealtimeRescheduler,
-            TIME_TOLERANCE,
-        )
-        SearchCancelledError = None
-        if "search-tree" in builtin_supported_algorithms:
-            from src.schedule.strategies.search_tree.telemetry import (
-                SearchCancelledError,
-            )
-    except Exception as error:  # noqa: BLE001
-        BUILTIN_ALGORITHM_IMPORT_ERROR = f"{type(error).__name__}: {error}"
-    else:
-        BUILTIN_ALGORITHM_AVAILABLE = True
-
-if not BUILTIN_ALGORITHM_AVAILABLE:
-    # 标准协议常量属于平台与算法包之间的稳定边界。后备定义只用于打包算法
-    # 的时间线通知，不包含任何调度策略或本地算法实现。
-    TIME_TOLERANCE = 1e-6
-    MODELS_DIR = ALGORITHM_ROOT / "results" / "models"
-    builtin_supported_algorithms = frozenset()
+builtin_supported_algorithms = frozenset({"cycle"}) if ALGORITHM_REPOSITORY_PRESENT else frozenset()
+TIME_TOLERANCE = 1e-6
 from app.backend.algorithms.interface import (
     OTHER_ALGORITHM_STRATEGY_PREFIX,
     discover_other_algorithms,
@@ -123,10 +68,11 @@ from app.backend.algorithms.interface import (
     init as algorithm_init,
     session as algorithm_session,
     update as algorithm_update,
+    update_move_states as algorithm_update_move_states,
 )
+from app.backend.group_analysis import analyze_test_group_performance
 from app.backend.analysis import (
     analyze_schedule_performance,
-    analyze_test_group_performance,
     build_schedule_analysis_context,
     normalize_move_payload,
     summarize_bottleneck_utilization,
@@ -266,7 +212,7 @@ _SINGLE_RUN_CANCEL_EVENTS: Dict[str, threading.Event] = {}
 _RUN_MONITOR = threading.local()
 
 ALGORITHM_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
-FALLBACK_BUILTIN_ALGORITHM_ID = "heuristic"
+FALLBACK_BUILTIN_ALGORITHM_ID = "cycle"
 
 
 def _algorithm_catalog_rows() -> List[Mapping[str, Any]]:
@@ -356,7 +302,7 @@ def discover_builtin_algorithms() -> List[Dict[str, Any]]:
                 else "本地算法仓库未安装"
             )
         elif not runtime_supported:
-            unavailable_reason = "算法未加入 src.api.SUPPORTED_ALGORITHMS"
+            unavailable_reason = "独立算法入口只支持 cycle"
         elif missing_files:
             unavailable_reason = "缺少依赖文件：" + "、".join(missing_files)
         option_groups = row.get("optionGroups") or []

@@ -11,7 +11,16 @@ const {
   renderResultTable,
   resultTableMetricsCsv,
   RESULT_TAG_GROUPS,
+  RESULT_METRICS,
 } = require(process.env.CT_RESULT_TABLE_TEST_BUILD);
+
+test("首页仅提供指定指标，算法总耗时以秒标注和导出", () => {
+  assert.deepEqual(RESULT_METRICS.map(metric => metric.id), ["throughput", "average_recompute_time", "company_capacity_ratio", "resource_capacity_upper_bound", "resource_capacity_attainment", "bottleneck_candidates", "makespan", "cpu_time"]);
+  const page = projectResultTablePage(results(1), createResultTableState(), context());
+  const markup = renderResultTable(page, "", RESULT_METRICS.map(metric => metric.id));
+  assert.match(markup, /title="单位：s">算法总耗时<\/th>/);
+  assert.match(resultTableMetricsCsv(results(1), ["cpu_time"]), /算法总耗时（s）/);
+});
 
 /** 建立确定的轻量结果，只包含表格展示需要的字段。 */
 function results(count) {
@@ -37,6 +46,15 @@ test("未出指标时单元格留白，已有产能和零重算时间正常显�
   assert.doesNotMatch(markup, /-\/87\.0/);
   assert.match(markup, /<td class="result-table-number">97\.3\/88\.0<\/td>/);
   assert.match(markup, /<td class="result-table-number">0\.00<\/td>/);
+});
+
+test("资源指标不可用时留白并保留具体原因", () => {
+  const rows = [{ ...results(1)[0], status: "succeeded", metricValues: { resource_capacity_upper_bound: "160.1" },
+    metricDetails: { resource_capacity_attainment: '产品组合不同，<暂不计算>' } }];
+  const markup = renderResultTable(projectResultTablePage(rows, createResultTableState(), context()), "",
+    ["resource_capacity_upper_bound", "resource_capacity_attainment"]);
+  assert.match(markup, /<td class="result-table-number">160\.1<\/td>/);
+  assert.match(markup, /title="产品组合不同，&lt;暂不计算&gt;"><\/td>/);
 });
 
 test("空表、整页与末页的范围正确，越界页码被夹到有效范围", () => {

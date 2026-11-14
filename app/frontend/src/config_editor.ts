@@ -27,8 +27,9 @@ import {
   requestTheoryCapacityScan,
 } from "./api_client";
 import { createVisualizationWorkspace, detectDeviceTopologyLayout, updateThroughputChartRange } from "./workspace_visualizer";
-import { renderTestGroupAnalysis, testGroupSummaryCsv, bindGroupAnalysisSort, CSV_COLUMNS } from "./group_analysis_view";
+import { renderTestGroupAnalysis, testGroupSummaryCsv, bindGroupAnalysisSort, CSV_COLUMNS, resourceCapacityDetail } from "./group_analysis_view";
 import { createResultCardRunQueue } from "./result_card_run_queue";
+import { createResultMetricCache, resultProductionText } from "./result_metric_cache";
 import { createResultTable, RESULT_METRICS, DEFAULT_RESULT_METRICS } from "./result_table";
 import { createTestCreationCoordinator } from "./test_creation_coordinator";
 import { createBatchAnalysisContext } from "./batch_analysis_context";
@@ -74,7 +75,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(RESULT_METRICS_STORAGE) || "null");
   if (Array.isArray(saved)) selectedResultMetrics = RESULT_METRICS.filter(metric => saved.includes(metric.id)).map(metric => metric.id);
 } catch { /* 无效偏好回退默认值。 */ }
-const resultMetricValues = new Map();
+const resultMetricValues = createResultMetricCache();
 let resultMetricsSignature = "";
 const metricOptions = document.getElementById("resultMetricsOptions");
 metricOptions.innerHTML = RESULT_METRICS.map(metric => `<label><input type="checkbox" value="${metric.id}" ${selectedResultMetrics.includes(metric.id) ? "checked" : ""}> ${metric.label}</label>`).join("");
@@ -86,7 +87,6 @@ metricOptions.addEventListener("change", event => {
   batchResultTable.setMetrics(selectedResultMetrics);
   updateResultLayout();
   resultMetricsSignature = "";
-  resultMetricValues.clear();
   renderBatchItems(state.batchResult?.items || []);
 });
 
@@ -4660,8 +4660,11 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     updateBatchResultFilterButton();
     renderWorkspaceControls();
     startRunStatus(`批量测试 · ${state.activeTestGroup || "未分组"}`, `等待 ${tests.length} 个测试`);
-    batchCardAnalyses.clear();
-    batchCardAnalysisRequests.clear();
+    // 单项排队运行保留其它测试的产能缓存；新制品 URL 自然隔离重跑结果。
+    if (!fromResultCardQueue) {
+      batchCardAnalyses.clear();
+      batchCardAnalysisRequests.clear();
+    }
     lastBatchItemsRenderSignature = "";
     document.getElementById("testGroupAnalysisPanel").hidden = true;
     document.getElementById("testGroupAnalysisPanel").innerHTML = "";
@@ -5155,15 +5158,16 @@ async function refreshWorkspaceTestTags() {
 async function updateResultMetrics(items) {
   const extra = selectedResultMetrics.filter(id => !DEFAULT_RESULT_METRICS.includes(id));
   const available = items.filter(item => hasBatchResultMetrics(item) && String(item.resultUrl || "").startsWith("/api/results/"));
+  const contextKey = JSON.stringify([state.workspaceDeviceId, state.activeTestGroup]);
+  const token = resultMetricValues.synchronize(contextKey, available);
   const signature = JSON.stringify([state.workspaceDeviceId, state.activeTestGroup, selectedResultMetrics, available.map(item => [item.testId, item.resultUrl])]);
   if (signature === resultMetricsSignature) return;
   resultMetricsSignature = signature;
-  resultMetricValues.clear();
   if (!extra.length || !available.length) return;
   const context = activeBatchContext;
   try {
     await context?.ready;
-    if (signature !== resultMetricsSignature) return;
+    if (!resultMetricValues.isCurrent(token)) return;
     const cases = available.map(item => ({
       id: String(item.testId), name: item.testName, status: item.status, validation: item.validation,
       makespan: item.makespan, cpuTimeMs: item.cpuTimeMs ?? item.totalElapsedMs,
@@ -5177,14 +5181,18 @@ async function updateResultMetrics(items) {
       await new Promise(resolve => window.setTimeout(resolve, 500));
       job = await readTestGroupAnalysisJob(jobId);
     }
-    if (signature !== resultMetricsSignature) return;
+    if (!resultMetricValues.isCurrent(token)) return;
     if (!job.result) throw new Error(job.message || "指标计算失败");
-    document.getElementById("resultMetricsMessage").textContent = job.result.timedOut ? "分析超时，部分指标尚未计算" : "";
-    resultMetricValues.clear();
+    if (signature === resultMetricsSignature) document.getElementById("resultMetricsMessage").textContent = job.result.timedOut ? "分析超时，部分指标尚未计算" : "";
     for (const row of job.result.cases) {
       const values = {};
       for (const column of CSV_COLUMNS) values[column.metricId] = column.value(row, job.result);
-      resultMetricValues.set(String(row.id), values);
+      values.cpu_time = row.cpuTimeMs != null && Number.isFinite(row.cpuTimeMs) ? (row.cpuTimeMs / 1000).toFixed(2) : "—";
+      const source = available.find(item => String(item.testId) === String(row.id));
+      if (source) resultMetricValues.publish(token, String(row.id), String(source.resultUrl), values, row.resourceCapacity ? {
+        resource_capacity_upper_bound: resourceCapacityDetail(row),
+        resource_capacity_attainment: resourceCapacityDetail(row),
+      } : {});
     }
     renderBatchItems(state.batchResult?.items || []);
   } catch (error) {
@@ -5209,10 +5217,9 @@ function renderBatchItems(items) {
     const hasMetrics = hasBatchResultMetrics(item);
     const resultUrl = String(item.resultUrl || "");
     const cardAnalysis = batchCardAnalyses.get(resultUrl);
-    const throughput = Number(cardAnalysis?.throughputPerHour);
+    const metricValues = resultMetricValues.get(String(item.testId || ""));
     const rawAverageRecomputeTime = cardAnalysis?.averageRecomputeTimeMs ?? item.averageRecomputeTimeMs;
     const averageRecomputeTime = Number(rawAverageRecomputeTime);
-    const hasThroughput = Number.isFinite(throughput) && throughput > 0;
     const hasAverageRecomputeTime = rawAverageRecomputeTime !== null
       && rawAverageRecomputeTime !== undefined
       && Number.isFinite(averageRecomputeTime);
@@ -5228,10 +5235,9 @@ function renderBatchItems(items) {
       progress: item.progress,
       progressStage: item.progressStage,
       completedRecomputes: item.completedRecomputes,
-      metricValues: resultMetricValues.get(String(item.testId || "")),
-      productionText: companyBaseline === null
-        ? (hasThroughput ? throughput.toFixed(1) : "—")
-        : `${hasThroughput ? throughput.toFixed(1) : "-"}/${companyBaseline.toFixed(1)}`,
+      metricValues,
+      metricDetails: resultMetricValues.getDetails(String(item.testId || "")),
+      productionText: resultProductionText(cardAnalysis?.throughputPerHour, metricValues, companyBaseline),
       recomputeText: hasMetrics && hasAverageRecomputeTime
         ? (averageRecomputeTime / MILLISECONDS_PER_SECOND).toFixed(2) : "—",
       makespanText: hasMetrics && hasMakespan ? makespan.toFixed(2) : "—",

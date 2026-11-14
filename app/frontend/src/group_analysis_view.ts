@@ -7,6 +7,15 @@ import type { TestGroupPerformanceSummary } from "./analysis_contracts";
 
 type TestGroupCasePerformance = TestGroupPerformanceSummary["cases"][number];
 
+/** 汇总上界范围、限制资源与缺失原因，供报告、首页与回放采用同一说明。 */
+export function resourceCapacityDetail(item: { resourceCapacity?: import("./analysis_contracts").ResourceCapacityMetric | null }): string {
+  const metric = item.resourceCapacity;
+  if (!metric) return "尚未计算资源上界";
+  return [metric.detail, metric.upperBoundWph != null ? `资源上界 ${metric.upperBoundWph.toFixed(1)} 片/h` : "",
+    metric.limitingResources?.length ? `限制资源：${metric.limitingResources.join("、")}` : "",
+    metric.relaxations?.length ? `放松条件：${metric.relaxations.join("；")}` : ""].filter(Boolean).join("；");
+}
+
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -87,6 +96,8 @@ export const CSV_COLUMNS: CsvColumn[] = [
   { metricId: "average_recompute_time", header: "平均重算时间（ms）", value: (item) => csvNumber(item.averageRecomputeTimeMs ?? null, 1) },
   { metricId: "company_capacity_baseline", header: "产能基线（片/小时）", value: (item) => csvNumber(item.companyCapacityBaselineWph ?? null, 1) },
   { metricId: "company_capacity_ratio", header: "产能比", value: (item) => csvNumber(item.companyCapacityRatio ?? null, 2) },
+  { metricId: "resource_capacity_upper_bound", header: "资源产能上界（片/小时）", value: (item) => csvNumber(item.resourceCapacity?.upperBoundWph ?? null, 1) },
+  { metricId: "resource_capacity_attainment", header: "资源上界达成率（%）", value: (item) => csvPercent(item.resourceCapacity?.attainmentRatio ?? null, true) },
   { metricId: "bottleneck_candidates", header: "瓶颈利用率（%）", value: (item) => csvPercent(item.bottleneckUtilization, true) },
   { metricId: "makespan", header: "Makespan（s）", value: (item) => csvNumber(item.makespan, 2) },
   { metricId: "validation", header: "校验结果", value: validationText },
@@ -124,6 +135,8 @@ function resultTable(summary: TestGroupPerformanceSummary, selected: Set<string>
       const ratio = item.companyCapacityRatio ?? null;
       cells.push(`<td class="${(ratio ?? 1) < 1 ? "loss" : "gain"}">${finiteText(ratio, 2)}</td>`);
     }
+    if (selected.has("resource_capacity_upper_bound")) cells.push(`<td title="${escapeHtml(resourceCapacityDetail(item))}">${finiteText(item.resourceCapacity?.upperBoundWph ?? null, 1, " 片/h")}</td>`);
+    if (selected.has("resource_capacity_attainment")) cells.push(`<td title="${escapeHtml(resourceCapacityDetail(item))}">${percentText(item.resourceCapacity?.attainmentRatio ?? null, true)}${item.resourceCapacity?.status === "window-exceeds-bound" ? " · 窗口超界" : ""}</td>`);
     if (selected.has("bottleneck_candidates")) cells.push(`<td>${percentText(item.bottleneckUtilization, true)}</td>`);
     if (selected.has("makespan")) cells.push(`<td>${finiteText(item.makespan, 2, " s")}</td>`);
     if (selected.has("validation")) cells.push(`<td>${item.analysisStatus && item.analysisStatus !== "completed"
@@ -160,6 +173,8 @@ export function renderTestGroupAnalysis(
   if (selected.has("average_recompute_time")) tableHeaders.push("<th>平均重算时间</th>");
   if (selected.has("company_capacity_baseline")) tableHeaders.push("<th>产能基线</th>");
   if (selected.has("company_capacity_ratio")) tableHeaders.push("<th>产能比</th>");
+  if (selected.has("resource_capacity_upper_bound")) tableHeaders.push("<th>资源产能上界</th>");
+  if (selected.has("resource_capacity_attainment")) tableHeaders.push("<th>资源上界达成率</th>");
   if (selected.has("bottleneck_candidates")) tableHeaders.push("<th>瓶颈利用率</th>");
   if (selected.has("makespan")) tableHeaders.push("<th>Makespan</th>");
   if (selected.has("validation")) tableHeaders.push("<th>校验结果</th>");

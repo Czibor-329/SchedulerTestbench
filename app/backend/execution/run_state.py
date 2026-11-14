@@ -1216,7 +1216,7 @@ def _transport_tail_ids(
 
 
 def _required_recovery_ids(
-    scheduler: RealtimeRescheduler,
+    scheduler: Any,
     moves: Sequence[Mapping[str, Any]],
     cutoff: float,
     include_loadlock_environment: bool = False,
@@ -1393,7 +1393,7 @@ def advance_to_platform_update(
 
 
 def advance_to_recompute(
-    scheduler: RealtimeRescheduler,
+    scheduler: Any,
     cutoff: float,
     recorded_events: Optional[List[Dict[str, Any]]] = None,
     *,

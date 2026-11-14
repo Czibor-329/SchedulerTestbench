@@ -1,5 +1,6 @@
 """诊断导出关闭动作查询时，仍保留回放上下文且不调用算法。"""
 import json
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 from app.backend.api import http
@@ -25,27 +26,19 @@ def test_diagnostic_context_skips_algorithm_when_actions_disabled(monkeypatch):
     machine.evaluate_actions.assert_not_called()
 
 
-def test_builtin_replay_action_context_includes_plan_strategy(monkeypatch):
-    """内置算法须收到策略名，才能为双腔宏循环重建同一策略视图。"""
+def test_builtin_without_replay_provider_keeps_platform_diagnostics(monkeypatch):
+    """独立 Cycle 无动作查询接口时，仍返回平台回放现场与动作诊断。"""
     machine = Mock()
     machine.replay_update_at.return_value = {"Materials": []}
     machine.evaluate_actions.return_value = {"actionDiagnostics": []}
-    builtin = Mock()
-    builtin.get_replay_actions.return_value = json.dumps({
-        "provider": "builtin-algorithm",
-        "actions": [],
-    })
     monkeypatch.setattr(http, "BUILTIN_ALGORITHM_AVAILABLE", True)
     monkeypatch.setattr(http, "ReplayMachine", Mock(return_value=machine))
     monkeypatch.setattr(http, "normalize_move_payload", lambda _: [])
-    monkeypatch.setattr(http, "builtin_algorithm_api", builtin)
-    monkeypatch.setattr(http, "builtin_supported_algorithms", {"loadlock-macro"})
 
-    http._evaluate_replay_action_context({
-        "plan": {"device": {}, "strategy": "loadlock-macro"},
-        "moves": [],
-        "time": 2,
+    context = http._evaluate_replay_action_context({
+        "plan": {"device": {}, "strategy": "cycle"}, "moves": [], "time": 2,
     })
 
-    context = json.loads(builtin.get_replay_actions.call_args.args[0])
-    assert context["Strategy"] == "loadlock-macro"
+    assert context["updateParams"] == {"Materials": []}
+    assert context["decision"] == {"actionDiagnostics": []}
+    assert machine.algorithm_action_diagnostics is None

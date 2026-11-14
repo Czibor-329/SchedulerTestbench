@@ -98,6 +98,7 @@ def test_released_preference_migrations_keep_values_backups_and_idempotence(tmp_
     old_v2 = _settings()
     old_v2.pop("executionTimingEnabled")
     v3 = json.loads((Path(__file__).parent / "fixtures/run_preferences_v3.json").read_text(encoding="utf-8"))
+    v7 = json.loads((Path(__file__).parent / "fixtures/run_preferences_v7.json").read_text(encoding="utf-8"))
     v6 = {
         "schemaVersion": 6,
         "runSettings": _settings(),
@@ -115,6 +116,8 @@ def test_released_preference_migrations_keep_values_backups_and_idempotence(tmp_
         ({"schemaVersion": 5, "runSettings": _settings(), "analysisSettings": {"metricIds": ["average_recompute_time", "throughput", "company_capacity_baseline", "company_capacity_improvement", "baseline_improvement"], "windowMode": "steady", "timeBudgetSeconds": 300}}, _settings(), _analysis_settings(metricIds=["throughput", "average_recompute_time", "company_capacity_baseline", "company_capacity_ratio"], timeBudgetSeconds=300)),
         # v7 把重复的“资源利用率”并入“瓶颈利用率”，旧 v6 偏好仍应读成同一口径。
         (v6, _settings(), _analysis_settings(metricIds=["throughput", "bottleneck_candidates"])),
+        # v8 只扩展可选指标，升级不能自动勾选资源上界或改变原来的窗口与预算。
+        (v7, _settings(), _analysis_settings(metricIds=["throughput", "bottleneck_candidates"], windowMode="full", timeBudgetSeconds=300)),
     ]
     for original, run, analysis in cases:
         version = original["schemaVersion"]
@@ -130,3 +133,14 @@ def test_released_preference_migrations_keep_values_backups_and_idempotence(tmp_
         current_bytes, backup_bytes = path.read_bytes(), backup.read_bytes()
         assert read_run_preferences(path) == run
         assert path.read_bytes() == current_bytes and backup.read_bytes() == backup_bytes
+
+
+def test_resource_metric_preferences_round_trip_without_enabling_other_metrics(tmp_path):
+    """v8 保存两项资源指标，仍保留同文件中的运行设置和独立选择语义。"""
+    path = tmp_path / "preferences.json"
+    run = update_run_preferences(_settings(), path)
+    analysis = _analysis_settings(metricIds=["resource_capacity_upper_bound", "resource_capacity_attainment"])
+    assert update_analysis_preferences(analysis, path) == analysis
+    assert read_analysis_preferences(path) == analysis
+    assert read_run_preferences(path) == run
+    assert json.loads(path.read_text(encoding="utf-8"))["schemaVersion"] == 8

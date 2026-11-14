@@ -7,17 +7,17 @@
   <title>调度平台</title>
   <link rel="stylesheet" href="/assets/tabler.min.css">
   <link rel="stylesheet" href="/assets/katex.min.css?v=1.4.4">
-  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.39">
-  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.39">
+  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.40">
   <script src="/assets/vendor/apexcharts.min.js"></script>
 </head>
 <body class="theme-light" data-bs-theme="light">
@@ -49,7 +49,7 @@
       </nav>
       <div class="sidebar-footer">
         <button id="applicationUpdateButton" type="button" class="btn btn-sm" hidden>发现更新</button>
-        <span class="frontend-version">V1.6.39</span>
+        <span class="frontend-version">V1.6.40</span>
       </div>
     </aside>
     <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="关闭导航" tabindex="-1" hidden></button>
@@ -447,6 +447,8 @@
           <label><input type="checkbox" checked value="average_recompute_time" data-analysis-metric>平均重算时间</label>
           <label><input type="checkbox" checked value="company_capacity_baseline" data-analysis-metric>产能基线</label>
           <label><input type="checkbox" checked value="company_capacity_ratio" data-analysis-metric title="算法产能除以公司产能基线">产能比</label>
+          <label><input type="checkbox" value="resource_capacity_upper_bound" data-analysis-metric title="仅由冻结设备和工艺输入推导，与调度序列和实际切压批量无关">资源产能上界</label>
+          <label><input type="checkbox" value="resource_capacity_attainment" data-analysis-metric title="居中样本产能除以资源上界；有限窗口观测值，不能单独证明最优">资源上界达成率</label>
           <label><input type="checkbox" checked value="bottleneck_candidates" data-analysis-metric title="主瓶颈资源在统计窗口内的利用率">瓶颈利用率</label>
           <label><input type="checkbox" checked value="makespan" data-analysis-metric>Makespan</label>
           <label><input type="checkbox" checked value="validation" data-analysis-metric>校验结果</label>
@@ -798,7 +800,7 @@
     </aside>
   </dialog>
 
-  <script type="module" src="/assets/config_editor.js?v=1.6.39"></script>
+  <script type="module" src="/assets/config_editor.js?v=1.6.40"></script>
   <dialog id="testDraftDialog" aria-labelledby="testDraftTitle">
     <h2 id="testDraftTitle">测试有未保存的修改</h2><p>保存后再离开，或放弃本次修改。</p>
     <form method="dialog" class="editor-save-actions"><button class="btn" value="cancel" autofocus>继续编辑</button><button class="btn" value="discard">放弃修改</button><button class="btn primary" value="save">保存并继续</button></form>

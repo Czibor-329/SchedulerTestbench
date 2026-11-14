@@ -21,7 +21,6 @@ from unittest.mock import patch
 import app.backend.application as config_server
 import app.backend.algorithms.interface as algorithm_interface
 from app.backend.execution.plan_builder import _runtime_clean, build_process_recipes
-from src.compiler import compile_problem
 from app.backend.application import (
     BuildState,
     LoggedPlanError,

@@ -59,22 +59,6 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
                 "def session():\n    yield\n",
                 encoding="utf-8",
             )
-            (source_root / "compiler.py").write_text(
-                "def compile_problem(payload):\n    return payload\n",
-                encoding="utf-8",
-            )
-            (source_root / "paths.py").write_text(
-                "from pathlib import Path\nMODELS_DIR = Path('.')\n",
-                encoding="utf-8",
-            )
-            (source_root / "schedule" / "__init__.py").write_text(
-                "", encoding="utf-8"
-            )
-            (source_root / "schedule" / "realtime.py").write_text(
-                "TIME_TOLERANCE = 1e-6\nclass RealtimeRescheduler:\n    pass\n",
-                encoding="utf-8",
-            )
-
             # 真实冲突包位于 alg/other_alg 内；仅判断模块是否在
             # ALGORITHM_ROOT 下会把它误认为内置 alg/src。
             external_root = algorithm_root / "other_alg" / "framework"
@@ -104,9 +88,11 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
                         import app.backend.application as server
                         assert server.BUILTIN_ALGORITHM_AVAILABLE is True
                         assert server.BUILTIN_ALGORITHM_IMPORT_ERROR == ""
-                        assert Path(server.builtin_algorithm_api.__file__).resolve() == (
-                            Path({str(source_root)!r}) / "api.py"
-                        ).resolve()
+                        from app.backend.algorithms import interface
+                        with interface.session("__cycle__"):
+                            module = interface._load_entry_module()
+                            assert Path(module.__file__).resolve() == (Path({str(source_root)!r}) / "api.py").resolve()
+                        assert sys.modules["src"] is src
                         """
                     ),
                 ],
@@ -157,7 +143,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
                         health = json.load(response)
                     assert health["ok"] is True
                     assert health["algorithmRepositoryAvailable"] is False
-                    assert health["strategies"]["heuristic"] is False
+                    assert health["strategies"]["cycle"] is False
                 finally:
                     http_server.shutdown()
                     http_server.server_close()
@@ -620,3 +606,22 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_move_state_batch_preserves_order_and_sequence(monkeypatch):
+    """多次重算发送连续编号的动作批次，接口拒绝时不中途更新编号。"""
+    import json
+    from types import SimpleNamespace
+    from app.backend.algorithms import interface
+
+    batches = []
+    def accept(payload):
+        batches.append(json.loads(payload))
+        return json.dumps({"Success": True})
+    monkeypatch.setattr(interface, "_load_entry_module", lambda: SimpleNamespace(updateMovestate=accept))
+    monkeypatch.setattr(interface._ACTIVE_ALGORITHM, "batch_sequence", 0, raising=False)
+    monkeypatch.setattr(interface._ACTIVE_ALGORITHM, "notification_sequence", 0, raising=False)
+    assert interface.update_move_states([{"MoveID": 1}, {"MoveID": 2}])
+    assert interface.update_move_states([{"MoveID": 3}])
+    assert [(row["BatchSeq"], row["FromSeq"], row["ToSeq"]) for row in batches] == [(1, 1, 2), (2, 3, 3)]
+    assert [item["MoveID"] for row in batches for item in row["Items"]] == [1, 2, 3]

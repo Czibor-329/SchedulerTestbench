@@ -40,6 +40,7 @@ export async function requestScheduleAnalysis(input: {
   cpuTimeMs?: number | null;
   recomputeCount?: number;
   metricGroups?: string[];
+  replayContext?: { plan: Record<string, any> | null; updates: Record<string, any>[] };
 }, signal?: AbortSignal): Promise<{
   analysis: SchedulePerformance;
   bottleneck: BottleneckUtilizationSummary | null;

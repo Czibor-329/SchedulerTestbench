@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import unittest
 
+from app.backend.group_analysis import analyze_test_group_performance
 from app.backend.analysis import (
     analyze_schedule_performance,
-    analyze_test_group_performance,
     build_schedule_analysis_context,
 )
 

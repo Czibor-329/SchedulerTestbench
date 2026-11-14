@@ -32,6 +32,7 @@ import {
   type TopologyPhotographyController,
   type TopologyPhotographySession,
 } from "./topology_photography_export";
+import { resourceCapacityDetail } from "./group_analysis_view";
 import type {
   ActivityCategory,
   BottleneckUtilizationSummary,
@@ -4019,6 +4020,7 @@ export function renderSchedulePerformance(performance: SchedulePerformance): str
         ${kpiCard("平均重算时间", Number.isFinite(performance.averageRecomputeTimeMs) ? Number(performance.averageRecomputeTimeMs).toFixed(1) : "—", Number.isFinite(performance.averageRecomputeTimeMs) ? "ms" : "", performance.recomputeCount ? `CPU Time / ${performance.recomputeCount} 次重算` : "没有重算轮次")}
         ${kpiCard("瓶颈利用率", bottleneckUtilization !== null ? formatPercent(bottleneckUtilization) : "—", "", bottleneckDetail)}
         ${kpiCard("LoadLock 利用效率", loadLockEfficiency.cycleCount ? loadLockEfficiency.wafersPerCycle.toFixed(2) : "—", loadLockEfficiency.cycleCount ? "片/周期" : "", loadLockEfficiency.cycleCount ? `${loadLockEfficiency.cycleCount} 个完整周期 · 满载 ${formatPercent(loadLockEfficiency.fullLoadCycleRatio)} · 空载 ${formatPercent(loadLockEfficiency.emptyLoadCycleRatio)}` : "没有完整的抽气—充气周期")}
+        ${kpiCard("资源上界达成率", performance.resourceCapacity?.attainmentRatio != null ? `${formatPercent(performance.resourceCapacity.attainmentRatio)}${performance.resourceCapacity.status === "window-exceeds-bound" ? " · 窗口超界" : ""}` : "—", "", escapeHtml(resourceCapacityDetail(performance)))}
       </div>
     </section>
 
@@ -4952,6 +4954,7 @@ export class VisualizationWorkspace {
         rounds: this.analysisRounds,
         cpuTimeMs: this.analysisResultId ? undefined : this.cpuTimeMs,
         recomputeCount: this.analysisResultId ? undefined : this.recomputeCount,
+        replayContext: this.analysisResultId ? undefined : { plan: this.replayPlan, updates: this.replayUpdates },
       }, this.replayRequests.signal);
       if (requestVersion !== this.analysisRequestVersion) return;
       const analysis = result.analysis;
@@ -4964,7 +4967,7 @@ export class VisualizationWorkspace {
         if (kpis) {
           kpis.innerHTML = overview.outerHTML;
           const labels = kpis.querySelectorAll<HTMLElement>(".performance-kpi-label > span:first-child");
-          ["产能 · 截至当前", "平均重算 · 整次", "瓶颈利用率 · 统计窗", "LoadLock 效率 · 整次"].forEach((label, index) => {
+          ["产能 · 截至当前", "平均重算 · 整次", "瓶颈利用率 · 统计窗", "LoadLock 效率 · 整次", "资源达成率 · 居中样本"].forEach((label, index) => {
             if (labels[index]) labels[index].textContent = label;
           });
           const help = kpis.querySelector<HTMLElement>(".is-primary .performance-kpi-help");

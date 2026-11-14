@@ -32,8 +32,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ALGORITHM_ROOT = Path(
     os.environ.get("CT_ALGORITHM_ROOT", str(PROJECT_ROOT / "alg"))
 ).expanduser().resolve()
-# 外部策略入口固定在算法仓库的 other_alg 子目录；如需整体迁移算法仓库，
-# 只允许通过 CT_ALGORITHM_ROOT 调整仓库根目录，避免形成第二套导入位置。
+# 外部交付包默认保留在平台 alg/other_alg，与同级 Cycle 源码仓库独立。
+# 显式设置 CT_ALGORITHM_ROOT 时，仍沿用其 other_alg 子目录的部署约定。
 OTHER_ALGORITHM_ROOT = ALGORITHM_ROOT / "other_alg"
 OTHER_ALGORITHM_STRATEGY_PREFIX = "other_alg:"
 ALGORITHM_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -49,7 +49,7 @@ ALGORITHM_SOURCE_SUFFIXES = frozenset({
     ".pth", ".pkl", ".joblib", ".onnx", ".onnx_data", ".data",
 })
 IGNORED_ALGORITHM_DIRECTORIES = frozenset({
-    "__pycache__", ".git", ".pytest_cache", ".mypy_cache", ".venv", "venv",
+    "__pycache__", ".git", ".tmp", ".pytest_cache", ".mypy_cache", ".venv", "venv",
     "results", "exports", "logs",
 })
 
@@ -165,8 +165,7 @@ def _unload_previous_algorithm(entry_path: Path) -> None:
     for namespace in ("CT", "CT.infer"):
         sys.modules.pop(namespace, None)
     # ``src`` 布局（``src/infer/scheduler.py``）：算法创建的顶层 ``src``
-    # 包已按文件路径在开头卸载；平台内置 src 包（alg/src）必须保留，
-    # 只需移除加载时追加的算法目录，避免误删平台对 src.compiler 等的引用。
+    # 包已按文件路径卸载，只需移除加载时追加的算法目录。
     # 无 __file__ 的算法 namespace 包在这里整包清理，防止残留。
     if (entry_path / SRC_ENTRY_RELATIVE_PATH).is_file():
         src_module = sys.modules.get("src")
@@ -214,10 +213,7 @@ def _prepare_ct_namespace(root: Path) -> None:
 def _prepare_src_namespace(entry_path: Path) -> None:
     """让公司端 ``src.infer.scheduler`` 布局在平台已加载顶层 ``src`` 包时可解析。
 
-    平台内置算法启动即占用顶层 ``src`` 包名（``alg/src``）。此时把算法目录
-    的 ``src/`` 追加到 ``src.__path__``，``src.infer`` 即可解析到算法自身，
-    同时 ``src.compiler`` 等平台模块仍按原路径解析，互不干扰；无平台 ``src``
-    时按常规导入由 importlib 自动创建包，无需额外处理。
+    已存在顶层包时追加当前算法路径；无包时由 importlib 自动创建。
     """
     src_module = sys.modules.get("src")
     if src_module is None or not getattr(src_module, "__path__", None):
@@ -286,7 +282,9 @@ def _restore_namespace_modules(snapshot: Mapping[str, ModuleType]) -> None:
 def _load_entry_module() -> ModuleType:
     """加载当前标准算法入口；目录内代码变化后自动卸载并重新导入。"""
     global _ENTRY_MODULE, _ENTRY_ROOT, _ENTRY_REVISION
-    entry_path = _selected_entry()
+    entry_path = (Path(os.environ.get("CT_ALGORITHM_ROOT", str(PROJECT_ROOT.parent / "cycle"))).expanduser().resolve()
+                  if getattr(_ACTIVE_ALGORITHM, "algorithm_id", None) == "__cycle__" else _selected_entry())
+    cycle_entry = getattr(_ACTIVE_ALGORITHM, "algorithm_id", None) == "__cycle__"
     revision = algorithm_revision(entry_path)
     if (
         _ENTRY_MODULE is not None
@@ -321,11 +319,11 @@ def _load_entry_module() -> ModuleType:
     if use_src_layout:
         _prepare_src_namespace(entry_path)
         _unload_conflicting_src_infer_modules(entry_path)
-    else:
+    elif not cycle_entry:
         _prepare_ct_namespace(entry_path)
     importlib.invalidate_caches()
     module = importlib.import_module(
-        "src.infer.scheduler" if use_src_layout else "CT.infer.scheduler"
+        "src.api" if cycle_entry else "src.infer.scheduler" if use_src_layout else "CT.infer.scheduler"
     )
     module_path = Path(str(getattr(module, "__file__", ""))).resolve()
     if entry_path not in module_path.parents:
@@ -358,6 +356,8 @@ def session(algorithm_id: str) -> Iterator[None]:
     with _SESSION_LOCK:
         previous = getattr(_ACTIVE_ALGORITHM, "algorithm_id", None)
         _ACTIVE_ALGORITHM.algorithm_id = algorithm_id
+        _ACTIVE_ALGORITHM.batch_sequence = 0
+        _ACTIVE_ALGORITHM.notification_sequence = 0
         namespace_snapshot = _capture_namespace_modules()
         _restore_namespace_modules({})
         try:
@@ -393,6 +393,27 @@ def update(update_data: Union[str, Mapping[str, Any]]) -> JsonObject:
     if isinstance(output.get("Info"), dict):
         output = dict(output["Info"])
     return dict(output)
+
+
+def update_move_states(notifications: list[Mapping[str, Any]]) -> bool:
+    """向支持批量通知的算法提交实际动作；旧接口缺失时返回 False。"""
+    callback = getattr(_load_entry_module(), "updateMovestate", None)
+    if not callable(callback):
+        return False
+    if notifications:
+        batch_sequence = getattr(_ACTIVE_ALGORITHM, "batch_sequence", 0) + 1
+        first_sequence = getattr(_ACTIVE_ALGORITHM, "notification_sequence", 0) + 1
+        last_sequence = first_sequence + len(notifications) - 1
+        result = callback(_json_text({
+            "Items": notifications, "BatchSeq": batch_sequence, "RequestID": 0,
+            "FromSeq": first_sequence, "ToSeq": last_sequence, "FlushReason": "recompute",
+        }))
+        response = json.loads(result) if isinstance(result, str) else result
+        if isinstance(response, Mapping) and response.get("Success") is False:
+            raise RuntimeError(str(response.get("Message") or "动作通知失败"))
+        _ACTIVE_ALGORITHM.batch_sequence = batch_sequence
+        _ACTIVE_ALGORITHM.notification_sequence = last_sequence
+    return True
 
 
 def get_replay_actions(

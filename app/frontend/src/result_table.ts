@@ -5,7 +5,7 @@
 
 import { CSV_COLUMNS } from "./group_analysis_view";
 /** 可选指标采用报告的统一口径。 */
-export const RESULT_METRICS = CSV_COLUMNS.map(column => ({ id: column.metricId, label: column.metricId === "average_recompute_time" ? "平均重算" : column.header.replace(/（.*）$/, ""), title: column.metricId === "average_recompute_time" ? "单位：s" : (column.header.match(/（(.*)）$/)?.[1] ? `单位：${column.header.match(/（(.*)）$/)![1].replace("片/小时", "片/h")}` : "") }));
+export const RESULT_METRICS = CSV_COLUMNS.filter(column => ["throughput", "average_recompute_time", "company_capacity_ratio", "resource_capacity_upper_bound", "resource_capacity_attainment", "bottleneck_candidates", "makespan", "cpu_time"].includes(column.metricId)).map(column => ({ id: column.metricId, label: column.metricId === "average_recompute_time" ? "平均重算" : column.header.replace(/（.*）$/, ""), title: ["average_recompute_time", "cpu_time"].includes(column.metricId) ? "单位：s" : (column.header.match(/（(.*)）$/)?.[1] ? `单位：${column.header.match(/（(.*)）$/)![1].replace("片/小时", "片/h")}` : "") }));
 export const DEFAULT_RESULT_METRICS = ["throughput", "average_recompute_time"];
 export const RESULT_TABLE_PAGE_SIZES = [10, 20, 30, 40, 50] as const;
 const DEFAULT_PAGE_SIZE = RESULT_TABLE_PAGE_SIZES[0];
@@ -56,6 +56,7 @@ export interface ResultTableRow {
   progressStage?: string;
   completedRecomputes?: number;
   metricValues?: Record<string, string>;
+  metricDetails?: Record<string, string>;
   productionText: string;
   recomputeText: string;
   makespanText: string;
@@ -203,7 +204,7 @@ function csvField(value: string): string {
 
 /** 把结果行的指标序列化为 CSV 文本；只导出三项指标，不改变选择或分页。 */
 export function resultTableMetricsCsv(rows: readonly ResultTableRow[], metrics?: readonly string[]): string {
-  const columns = metrics ? [...METRICS_CSV_COLUMNS.slice(0, 2), ...metrics.map(id => ({ header: id === "average_recompute_time" ? "平均重算（s）" : CSV_COLUMNS.find(column => column.metricId === id)?.header || id, value: (row: ResultTableRow) => id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "—" }))] : METRICS_CSV_COLUMNS;
+  const columns = metrics ? [...METRICS_CSV_COLUMNS.slice(0, 2), ...metrics.map(id => ({ header: id === "average_recompute_time" ? "平均重算（s）" : id === "cpu_time" ? "算法总耗时（s）" : CSV_COLUMNS.find(column => column.metricId === id)?.header || id, value: (row: ResultTableRow) => id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "—" }))] : METRICS_CSV_COLUMNS;
   const headers = columns.map(column => csvField(column.header));
   const body = rows.map(row => columns.map(column => csvField(column.value(row))).join(","));
   return [headers.join(","), ...body].join("\r\n");
@@ -214,10 +215,10 @@ function actionIcon(name: string): string {
   return `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">${RESULT_TABLE_ACTION_ICONS[name]}</svg>`;
 }
 
-/** 生成指标单元格：缺失指标及仅有基线的产能留白，真实数值（包括零）正常展示。 */
-function metricCell(text: string): string {
+/** 生成指标单元格；缺失值留白并保留悬浮原因，零值正常展示。 */
+function metricCell(text: string, detail = ""): string {
   const empty = !text.trim() || /^(?:—|-)(?:\/.*)?$/.test(text.trim());
-  return `<td class="result-table-number${empty ? " is-empty" : ""}">${empty ? "" : escapeResultText(text)}</td>`;
+  return `<td class="result-table-number${empty ? " is-empty" : ""}"${detail ? ` title="${escapeResultText(detail)}"` : ""}>${empty ? "" : escapeResultText(text)}</td>`;
 }
 
 /** 将后端阶段进度呈现为状态圆环；状态文字固定为运行中，不展示内部重算计数。 */
@@ -240,7 +241,7 @@ function renderResultRow(row: ResultTableRow, expandedTestId: string, metrics: r
   return `<tr class="result-table-row ${status}${expanded ? " details-open" : ""}" data-batch-test-card="${testId}">
     <th scope="row"><span class="table-user-name result-table-name" title="${name}">${name}</span></th>
     <td><span class="badge-table ${badgeClass}">${status === "running" ? renderRunningProgress(row) : RESULT_STATUS_LABELS[status]}</span></td>
-    ${metrics.map(id => metricCell(id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "—")).join("")}
+    ${metrics.map(id => metricCell(id === "throughput" ? row.productionText : id === "average_recompute_time" ? row.recomputeText : row.metricValues?.[id] || "—", row.metricDetails?.[id])).join("")}
     <td><div class="result-table-actions">
       <button class="table-btn-action" type="button" title="${expanded ? "收起" : "查看"}详情" data-result-table-details="${testId}" aria-expanded="${expanded}" aria-controls="batchTestDetails" aria-label="${expanded ? "收起" : "查看"} ${name} 的详情">${actionIcon(expanded ? "collapse" : "details")}</button>
       <button class="table-btn-action" type="button" title="运行" data-result-table-run="${testId}" aria-label="运行 ${name}"${["queued", "running"].includes(status) ? " disabled" : ""}>${actionIcon("run")}</button>

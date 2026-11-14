@@ -42,14 +42,28 @@ def analyze_schedule_request(payload: Mapping[str, Any]) -> dict[str, Any]:
         "windowMode": str(payload.get("windowMode") or "steady"),
         "metricGroups": payload.get("metricGroups"),
     }
+    needs_resource_capacity = (not parameters["metricGroups"]
+                               or "resource_capacity" in parameters["metricGroups"])
+    frozen_input = payload.get("replayContext")
+    validation_status = payload.get("validation")
+    if frozen_input is not None and not isinstance(frozen_input, Mapping):
+        raise ValueError("replayContext 必须是 JSON 对象或 null")
+    if not result_id and frozen_input is not None:
+        parameters["replayContext"] = frozen_input
     if result_id:
         cached = read_cached_analysis(result_id, parameters)
         if cached is not None:
             return cached
-        saved_result = read_result(result_id, include_replay_context=False)
+        saved_result = read_result(result_id, include_replay_context=needs_resource_capacity)
         if saved_result is None:
             raise ValueError("结果不存在或已过期")
         moves = normalize_move_payload(saved_result)
+        frozen_input = saved_result.get("ReplayContext")
+        validation_status = (saved_result.get("Validation") or {}).get("Status")
+        if needs_resource_capacity and isinstance(frozen_input, Mapping):
+            frozen_device = (frozen_input.get("plan") or {}).get("device")
+            if isinstance(frozen_device, Mapping):
+                device = frozen_device
         run_metrics = saved_result.get("RunMetricsMetadata")
         if not isinstance(run_metrics, Mapping):
             legacy_metadata = saved_result.get("ProductionMetricsMetadata")
@@ -73,6 +87,8 @@ def analyze_schedule_request(payload: Mapping[str, Any]) -> dict[str, Any]:
     analysis = analyze_schedule_performance(
         moves, device, parameters["windowMode"], context, run_metrics,
         metric_groups=parameters["metricGroups"],
+        resource_capacity_context=frozen_input,
+        validation_status=validation_status,
     )
     response = {
         "ok": True, "analysis": analysis,

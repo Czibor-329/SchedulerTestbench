@@ -10,6 +10,13 @@
 | `run_performance_suite.py` | 在隔离服务中测量 HTTP 性能；默认报告写入 `.tmp/performance-report.json`。 |
 | `replay_config_log.py` | 通过正式执行链路复现前端导出的输入日志。 |
 
+Solo25 在同级 `D:/project/solo25` 独立维护，通过标准 `--strategy other_alg:Solo25`
+验收。`--group 单盒25片` 验收单盒；`--group ''` 选择原未分组测试，按三个 LP
+各四盒的原补片流程验收 300 片。先 `--list` 获取测试 ID，再用 `--test` 精确筛选；
+当前 101～130 范围先排除 119、120。独立合成回归使用
+`./venv/Scripts/python.exe scripts/run_test_suite.py --suite solo25`，该套件独立启动进程，
+不会混合收集平台和外部算法的顶层测试包。
+
 离线 LoadLock 研究位于 `prototypes/loadlock_research/`。已完成的一次性数据修补、
 临时 PDF 抽取、已退役的 Heuristic 打包入口和专用验收工作区 builder 已删除，
 可通过 Git 历史追溯。

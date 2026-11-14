@@ -46,3 +46,16 @@ test('多指标报告保留缺失值、失败状态与测试名称的安全转�
   assert.match(html, /scope="row"/);
   assert.match(html, /aria-label="逐测试分析报告，可横向滚动"/);
 });
+
+test('资源达成率说明观测范围、超界和缺失原因并安全转义', () => {
+  for (const [ratio, status, detail] of [[1.1, 'window-exceeds-bound', '<有限窗口>'], [null, 'unavailable', '<样本不足>']]) {
+    const html = renderTestGroupAnalysis(report(['resource_capacity_upper_bound', 'resource_capacity_attainment'], {
+      resourceCapacity: { upperBoundWph: 100, attainmentRatio: ratio, status, detail, limitingResources: ['PM1'] },
+    }), '测试组');
+    assert.match(html, /资源产能上界/);
+    assert.match(html, /100\.0 片\/h/);
+    assert.ok(html.includes(detail.replace('<', '&lt;').replace('>', '&gt;')));
+    if (ratio !== null) assert.match(html, /110\.00% · 窗口超界/);
+    else assert.match(html, />—<\/td>/);
+  }
+});

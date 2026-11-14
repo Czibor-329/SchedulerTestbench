@@ -4,9 +4,9 @@
 导入或复制其中的分析、持久化与调度规则。
 """
 
+from app.backend.group_analysis import analyze_test_group_performance
 from .analysis import (
     analyze_schedule_performance,
-    analyze_test_group_performance,
     build_schedule_analysis_context,
     summarize_bottleneck_utilization,
 )

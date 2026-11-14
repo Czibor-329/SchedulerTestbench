@@ -19,7 +19,8 @@ from typing import Sequence
 ROOT = Path(__file__).resolve().parents[1]
 ALGORITHM_ROOT = ROOT / "alg"
 FRONTEND_ROOT = ROOT / "app" / "frontend"
-AVAILABLE_SUITES = ("platform", "algorithm", "frontend")
+DEFAULT_SUITES = ("platform", "algorithm", "frontend")
+AVAILABLE_SUITES = (*DEFAULT_SUITES, "solo25")
 
 
 def _run(command: Sequence[str], *, cwd: Path, environment: dict[str, str] | None = None) -> int:
@@ -163,7 +164,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="传给 pytest 的附加参数，放在 -- 之后",
     )
     arguments = parser.parse_args(argv)
-    suites = tuple(arguments.suite or AVAILABLE_SUITES)
+    suites = tuple(arguments.suite or DEFAULT_SUITES)
     extra_arguments = list(arguments.pytest_arguments)
     if extra_arguments[:1] == ["--"]:
         extra_arguments = extra_arguments[1:]
@@ -184,6 +185,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 fail_fast=arguments.fail_fast,
                 extra_arguments=extra_arguments,
             )
+        elif suite == "solo25":
+            # 独立算法复用 Cycle 内核；单独进程避免平台和算法的 src/tests 命名冲突。
+            solo_root = ROOT.parent / "solo25"
+            cycle_root = ROOT.parent / "cycle"
+            command = [sys.executable, "-m", "pytest", "tests", "-q", *extra_arguments]
+            if arguments.collect_only:
+                command.append("--collect-only")
+            if arguments.fail_fast:
+                command.append("-x")
+            code = _run(command, cwd=solo_root,
+                environment=_python_environment(solo_root, cycle_root, ROOT))
         elif arguments.collect_only:
             print("前端 Node 测试不支持 --collect-only，已跳过。")
             code = 0

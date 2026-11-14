@@ -21,6 +21,10 @@ ANALYSIS_CACHE_SCHEMA_VERSION = 1
 MAXIMUM_CACHED_ANALYSES_PER_RESULT = 16
 ANALYSIS_IMPLEMENTATION_DIGEST = hashlib.sha256(
     (Path(__file__).resolve().parents[1] / "analysis.py").read_bytes()
+    + b"".join((Path(__file__).resolve().parents[1] / "theory_capacity" / name).read_bytes()
+               for name in ("resource_capacity.py", "resource_capacity_input.py", "resource_linear_program.py",
+                            "dedicated_loadlock_capacity.py", "dummy_capacity_input.py", "chamber_resource_load.py",
+                            "robot_resource_load.py"))
 ).hexdigest()
 
 

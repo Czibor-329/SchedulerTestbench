@@ -13,6 +13,7 @@ from app.backend.execution.move_timing import normalize_execution_timing
 
 
 _CYCLE_CLEANING_DECISION_EVENT = "CycleCleaningDecisions"
+_CYCLE_DEDICATED_SEQUENCE_EVENT = "CycleDedicatedSequenceDecisions"
 
 
 def _execute_standard_algorithm(
@@ -68,26 +69,9 @@ def _execute_standard_algorithm(
         backend = "src.api"
         display_name = builtin_strategy
         entry_name = "src.api.init/update"
-        session_context = builtin_algorithm_session()
-
-        def initialize(payload: Mapping[str, Any]) -> None:
-            """通过公开 JSON 入口初始化内置算法。"""
-            builtin_algorithm_api.init(
-                json.dumps(dict(payload), ensure_ascii=False)
-            )
-
-        def run_update(payload: Mapping[str, Any]) -> Dict[str, Any]:
-            """通过公开 JSON 入口执行内置算法并解析标准输出。"""
-            raw_output = builtin_algorithm_api.update(
-                json.dumps(dict(payload), ensure_ascii=False),
-                builtin_strategy,
-            )
-            parsed = json.loads(raw_output)
-            if not isinstance(parsed, dict):
-                raise RuntimeError("内置算法 update 返回值不是 JSON 对象")
-            if isinstance(parsed.get("Info"), dict):
-                parsed = dict(parsed["Info"])
-            return dict(parsed)
+        session_context = algorithm_session("__cycle__")
+        initialize = algorithm_init
+        run_update = algorithm_update
 
         # first_update 属于当前执行计划；算法只收到 JSON，不能修改嵌套输入。
         prepared_first_update = dict(first_update)
@@ -200,11 +184,6 @@ def _execute_standard_algorithm(
                 "feedbackCount": len(output["Feedback"]),
                 "removedMoveCount": 0,
                 "stateSource": state_source,
-                **(
-                    builtin_strategy_diagnostics()
-                    if builtin_strategy is not None
-                    else {}
-                ),
             },
         })
         logs.append(
@@ -312,25 +291,23 @@ def _execute_standard_algorithm(
             # 正式标准包接收当前物理现场，在途效果由 MoveStates 恢复；
             # 完成投影用于新计划校验；仅 Running Swap 的参与片按企业协议
             # 单独导出交换后位置，不能连带提前提交其他动作、压力或计数。
-            snapshot_state = projected_state
-            if builtin_strategy is None:
-                snapshot_state = runtime.state
-                snapshot_state.remove_materials(released_ids)
+            snapshot_state = runtime.state
+            snapshot_state.remove_materials(released_ids)
             update = _build_platform_recompute_update(
                 runtime,
                 new_round_update,
                 requested_time,
                 (
-                    notifications
-                    if builtin_strategy is not None
-                    else runtime.running_move_states
+                    runtime.running_move_states
                 ),
                 projected_state=snapshot_state,
-                robot_pointer_state=projected_state if builtin_strategy is None else None,
+                robot_pointer_state=projected_state,
                 previous_output=output,
-                completed_process_state=runtime.state if builtin_strategy is None else None,
-                running_swap_state=projected_state if builtin_strategy is None else None,
+                completed_process_state=runtime.state,
+                running_swap_state=projected_state,
             )
+            if algorithm_update_move_states(notifications):
+                update["MoveStates"] = []
             update_snapshots.append(copy_payload(update))
             reproduction.add_schedule(
                 plan["device"], update,
@@ -451,11 +428,6 @@ def _execute_standard_algorithm(
                     "removedMoveCount": len(update["RemoveList"]),
                     "moveStateCount": len(update["MoveStates"]),
                     "stateSource": state_source,
-                    **(
-                        builtin_strategy_diagnostics()
-                        if builtin_strategy is not None
-                        else {}
-                    ),
                 },
             })
             logs.append(
@@ -569,30 +541,7 @@ def _execute_standard_algorithm(
     combined_output = runtime.combined_output()
     makespan = _segment_end(combined_output["MoveList"])
 
-    if builtin_strategy == "cycle":
-        # 复现日志保留各次首排、补片的卸补判定及候选工期，便于对照最终动作。
-        cleaning_decisions = [
-            {
-                "roundIndex": summary["index"],
-                "scheduleStartTime": summary["scheduleStartTime"],
-                "routeKind": diagnostics.get("routeKind"),
-                **{key: value for key, value in diagnostics.items()
-                   if key.startswith("cleaningService")},
-            }
-            for summary in summaries
-            if (diagnostics := summary["strategyDiagnostics"]).get("cleaningServiceDecision")
-        ]
-        if cleaning_decisions:
-            reproduction.add(_CYCLE_CLEANING_DECISION_EVENT, cleaning_decisions, makespan)
-
-    search_telemetry: Optional[Dict[str, Any]] = None
-    if builtin_strategy == "schedule-alphago":
-        search_telemetry = dict(
-            builtin_algorithm_api.get_search_telemetry()
-        )
-        search_telemetry.pop("committedMoves", None)
-        combined_output["SearchTelemetry"] = copy_payload(search_telemetry)
-
+    search_telemetry = None
     # 决策轨迹只进入可回放结果文件；运行摘要保留计数，避免 API 响应重复携带大数组。
     decision_trace: List[Dict[str, Any]] = []
     decision_trace_truncated = False

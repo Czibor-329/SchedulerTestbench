@@ -49,8 +49,6 @@ def _download_content_disposition(download_name: str) -> str:
 
 def _evaluate_replay_action_context(payload: Mapping[str, Any]) -> Dict[str, Any]:
     """解析回放请求并调用对应算法，返回诊断导出与页面共用的完整上下文。"""
-    if not BUILTIN_ALGORITHM_AVAILABLE:
-        raise RuntimeError("当前部署未提供 Machine，无法评估回放动作")
     result_id = str(payload.get("resultId") or "").strip()
     saved_result = read_result(result_id) if result_id else None
     if result_id and saved_result is None:
@@ -109,12 +107,6 @@ def _evaluate_replay_action_context(payload: Mapping[str, Any]) -> Dict[str, Any
             with algorithm_session(algorithm_id):
                 algorithm_init(raw_plan["device"])
                 algorithm_action_diagnostics = algorithm_get_replay_actions(action_context)
-        elif plan_strategy in builtin_supported_algorithms:
-            algorithm_action_diagnostics = json.loads(
-                builtin_algorithm_api.get_replay_actions(
-                    json.dumps(action_context, ensure_ascii=False)
-                )
-            )
     replay_machine.algorithm_action_diagnostics = (
         algorithm_action_diagnostics
         if isinstance(algorithm_action_diagnostics, Mapping)
@@ -284,9 +276,7 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
                 )
                 self._send_json({
                     "ok": True,
-                    "telemetry": builtin_algorithm_api.get_search_telemetry(
-                        since_revision
-                    ),
+                    "telemetry": {},
                 })
             except (TypeError, ValueError) as error:
                 self._send_json(
@@ -642,10 +632,7 @@ class ConfigEditorHandler(BaseHTTPRequestHandler):
                 if not BUILTIN_ALGORITHM_AVAILABLE:
                     raise RuntimeError("本地算法仓库未加载，无法控制搜索")
                 payload = self._read_json_object()
-                result = builtin_algorithm_api.control_search(
-                    str(payload.get("command") or ""),
-                    payload.get("actionKey"),
-                )
+                raise RuntimeError("当前算法不支持搜索控制")
                 self._send_json({"ok": True, **result})
             except (RuntimeError, TypeError, ValueError) as error:
                 self._send_json(

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 7,
+  "runSettings": {
+    "hongYeCheck": true,
+    "skipBaseline": true,
+    "executionTimingEnabled": false,
+    "maximumWorkers": 4,
+    "validationWorkers": 2,
+    "cleanValidationTypes": ["preclean", "postclean", "wacclean", "dummy", "dummywac"]
+  },
+  "analysisSettings": {
+    "metricIds": ["throughput", "bottleneck_candidates"],
+    "windowMode": "full",
+    "timeBudgetSeconds": 300
+  }
+}

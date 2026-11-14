@@ -24,7 +24,7 @@ from app.backend.execution.validation_limiter import (
 from app.backend.workspace.repository import _write_json_atomic
 
 
-RUN_PREFERENCES_SCHEMA_VERSION = 7
+RUN_PREFERENCES_SCHEMA_VERSION = 8
 RUN_PREFERENCES_PATH = DATA_DIR / "run_preferences.json"
 _RUN_PREFERENCES_LOCK = threading.RLock()
 _BOOLEAN_FIELDS = (
@@ -45,7 +45,8 @@ _DEFAULT_RUN_SETTINGS = {
 }
 _ANALYSIS_METRIC_IDS = (
     "throughput", "average_recompute_time", "company_capacity_baseline",
-    "company_capacity_ratio", "bottleneck_candidates", "makespan",
+    "company_capacity_ratio", "resource_capacity_upper_bound", "resource_capacity_attainment",
+    "bottleneck_candidates", "makespan",
     "validation", "cpu_time", "departure_interval_cv",
     "process_chamber_dwell", "robot_wafer_dwell", "system_residence",
     "system_residence_cv", "loadlock_wafers_per_cycle",
@@ -58,7 +59,8 @@ _ANALYSIS_METRIC_ID_ALIASES = {
 }
 _REMOVED_ANALYSIS_METRIC_IDS = frozenset({"baseline_improvement"})
 _DEFAULT_ANALYSIS_SETTINGS = {
-    "metricIds": list(_ANALYSIS_METRIC_IDS),
+    "metricIds": [metric_id for metric_id in _ANALYSIS_METRIC_IDS
+                  if metric_id not in {"resource_capacity_upper_bound", "resource_capacity_attainment"}],
     "windowMode": "steady",
     "timeBudgetSeconds": 120,
 }
@@ -167,7 +169,7 @@ def read_run_preferences(path: Optional[Path] = None) -> Dict[str, Any]:
         if not isinstance(payload, Mapping):
             raise ValueError("本地运行偏好必须是 JSON 对象")
         schema_version = payload.get("schemaVersion")
-        if schema_version in {1, 2, 3, 4, 5, 6}:
+        if schema_version in {1, 2, 3, 4, 5, 6, 7}:
             return _migrate_run_preferences(payload, path, int(schema_version))["runSettings"]
         if schema_version != RUN_PREFERENCES_SCHEMA_VERSION:
             if isinstance(schema_version, int) and schema_version > RUN_PREFERENCES_SCHEMA_VERSION:
@@ -192,7 +194,7 @@ def read_analysis_preferences(path: Optional[Path] = None) -> Dict[str, Any]:
         if not isinstance(payload, Mapping):
             raise ValueError("本地运行偏好必须是 JSON 对象")
         schema_version = payload.get("schemaVersion")
-        if schema_version in {1, 2, 3, 4, 5, 6}:
+        if schema_version in {1, 2, 3, 4, 5, 6, 7}:
             return _migrate_run_preferences(payload, path, int(schema_version))["analysisSettings"]
         if schema_version != RUN_PREFERENCES_SCHEMA_VERSION:
             if isinstance(schema_version, int) and schema_version > RUN_PREFERENCES_SCHEMA_VERSION:
