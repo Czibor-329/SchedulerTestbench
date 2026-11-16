@@ -609,19 +609,29 @@ if __name__ == "__main__":
 
 
 def test_move_state_batch_preserves_order_and_sequence(monkeypatch):
-    """多次重算发送连续编号的动作批次，接口拒绝时不中途更新编号。"""
+    """批次计数与序号连续；仅接收不暂存时不能接管快照中的 MoveStates。"""
     import json
     from types import SimpleNamespace
     from app.backend.algorithms import interface
 
     batches = []
     def accept(payload):
-        batches.append(json.loads(payload))
-        return json.dumps({"Success": True})
+        """模拟旧接口、仅接收通知和暂存通知三种响应。"""
+        batch = json.loads(payload)
+        assert batch["Count"] == len(batch["Items"])
+        batches.append(batch)
+        # 保留旧接口未声明 Stored 的兼容性，并覆盖显式不暂存的交付包。
+        responses = [
+            {"Success": True},
+            {"Success": True, "Info": {"Stored": False}},
+            {"Success": True, "Info": {"Stored": True}},
+        ]
+        return json.dumps(responses[len(batches) - 1])
     monkeypatch.setattr(interface, "_load_entry_module", lambda: SimpleNamespace(updateMovestate=accept))
     monkeypatch.setattr(interface._ACTIVE_ALGORITHM, "batch_sequence", 0, raising=False)
     monkeypatch.setattr(interface._ACTIVE_ALGORITHM, "notification_sequence", 0, raising=False)
     assert interface.update_move_states([{"MoveID": 1}, {"MoveID": 2}])
-    assert interface.update_move_states([{"MoveID": 3}])
-    assert [(row["BatchSeq"], row["FromSeq"], row["ToSeq"]) for row in batches] == [(1, 1, 2), (2, 3, 3)]
-    assert [item["MoveID"] for row in batches for item in row["Items"]] == [1, 2, 3]
+    assert interface.update_move_states([{"MoveID": 3}]) is False
+    assert interface.update_move_states([{"MoveID": 4}])
+    assert [(row["BatchSeq"], row["FromSeq"], row["ToSeq"]) for row in batches] == [(1, 1, 2), (2, 3, 3), (3, 4, 4)]
+    assert [item["MoveID"] for row in batches for item in row["Items"]] == [1, 2, 3, 4]

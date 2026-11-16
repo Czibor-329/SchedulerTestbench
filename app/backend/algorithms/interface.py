@@ -396,7 +396,12 @@ def update(update_data: Union[str, Mapping[str, Any]]) -> JsonObject:
 
 
 def update_move_states(notifications: list[Mapping[str, Any]]) -> bool:
-    """向支持批量通知的算法提交实际动作；旧接口缺失时返回 False。"""
+    """提交实际动作批次，返回算法是否接管重算状态。
+
+    参数 notifications 为按实际发生顺序排列的动作通知。接口缺失或算法明确
+    返回 ``Info.Stored=false`` 时返回 False，调用方必须保留重算快照中的
+    MoveStates；接纳批次后推进会话序号，即使算法仅接收通知而不暂存。
+    """
     callback = getattr(_load_entry_module(), "updateMovestate", None)
     if not callable(callback):
         return False
@@ -406,6 +411,7 @@ def update_move_states(notifications: list[Mapping[str, Any]]) -> bool:
         last_sequence = first_sequence + len(notifications) - 1
         result = callback(_json_text({
             "Items": notifications, "BatchSeq": batch_sequence, "RequestID": 0,
+            "Count": len(notifications),
             "FromSeq": first_sequence, "ToSeq": last_sequence, "FlushReason": "recompute",
         }))
         response = json.loads(result) if isinstance(result, str) else result
@@ -413,6 +419,10 @@ def update_move_states(notifications: list[Mapping[str, Any]]) -> bool:
             raise RuntimeError(str(response.get("Message") or "动作通知失败"))
         _ACTIVE_ALGORITHM.batch_sequence = batch_sequence
         _ACTIVE_ALGORITHM.notification_sequence = last_sequence
+        if isinstance(response, Mapping):
+            info = response.get("Info")
+            if isinstance(info, Mapping) and info.get("Stored") is False:
+                return False
     return True
 
 
