@@ -1,0 +1,6 @@
+/.tmp/
+__pycache__/
+*.py[cod]
+*.log
+*.zip
+.venv/

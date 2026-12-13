@@ -1,12 +1,15 @@
 # 测试工作台
 
-本仓库不实现、训练或发布调度算法。
-
 ## 快速开始
 
 ```powershell
 python -m app.backend.main --open
 ```
+
+## 内置算法
+
+- [Cycle](alg/cycle/) 采用循环调度思路，构造可重复执行的单片调度周期。
+- [Exact](alg/Exact/) 采用混合整数线性规划（MILP）建模，使用 Gurobi 求解排程。运行时需要安装 `gurobipy` 并具备可用的 Gurobi 许可。仓库随附 Windows 版状态图生成程序 `labels.exe` 及其 C++ 源码。
 
 ## 部署算法
 
