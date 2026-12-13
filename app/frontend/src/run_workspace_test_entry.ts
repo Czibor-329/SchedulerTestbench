@@ -3,3 +3,4 @@ export { resolveTestDraft } from "./test_draft_navigation";
 export { createTestCreationCoordinator } from "./test_creation_coordinator";
 export { createBatchAnalysisContext } from "./batch_analysis_context";
 export { createResultMetricCache, resultProductionText } from "./result_metric_cache";
+export { runStrategyDisplayName, visibleRunStrategies } from "./run_strategy_catalog";

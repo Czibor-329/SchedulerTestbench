@@ -7,17 +7,17 @@
   <title>调度平台</title>
   <link rel="stylesheet" href="/assets/tabler.min.css">
   <link rel="stylesheet" href="/assets/katex.min.css?v=1.4.4">
-  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.40">
-  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.40">
+  <link rel="stylesheet" href="/assets/fonts.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/config_editor.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/run_workspace.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/console_shell.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/console_components.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/spark_table.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/result_table.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/analysis_report.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/console_replay_toolbar.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/console_gantt_toolbar.css?v=1.6.41">
+  <link rel="stylesheet" href="/assets/shadcn_theme.css?v=1.6.41">
   <script src="/assets/vendor/apexcharts.min.js"></script>
 </head>
 <body class="theme-light" data-bs-theme="light">
@@ -49,7 +49,7 @@
       </nav>
       <div class="sidebar-footer">
         <button id="applicationUpdateButton" type="button" class="btn btn-sm" hidden>发现更新</button>
-        <span class="frontend-version">V1.6.40</span>
+        <span class="frontend-version">V1.6.41</span>
       </div>
     </aside>
     <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="关闭导航" tabindex="-1" hidden></button>
@@ -567,7 +567,6 @@
         <section class="run-settings-section" aria-labelledby="runSettingsBehaviorTitle">
           <div class="run-settings-section-head"><span id="runSettingsBehaviorTitle">执行行为</span><small>控制调度推进、结果校验与基线计算</small></div>
           <div class="run-settings-toggle-grid">
-            <label class="run-setting-option" for="hongYeCheckInput"><span class="run-setting-option-main"><input id="hongYeCheckInput" type="checkbox" checked><span>HongYe Check <em>推荐</em></span></span><small>使用 HongYe 原始日志二次校验；关闭后仍保留平台内置校验。</small></label>
             <label class="run-setting-option" for="skipBaselineInput"><span class="run-setting-option-main"><input id="skipBaselineInput" type="checkbox" checked><span>跳过 Baseline</span></span><small>跳过性能基线比较，可更快得到本次批量结果。</small></label>
             <label class="run-setting-option" for="executionTimingEnabledInput"><span class="run-setting-option-main"><input id="executionTimingEnabledInput" type="checkbox"><span>时间波动模式</span></span><small>按设备“执行时间”配置修正实际 Move 时刻；关闭时使用算法原始时间，路径加工时长不变。</small></label>
           </div>
@@ -576,7 +575,6 @@
           <div class="run-settings-section-head"><span id="runSettingsParallelTitle">并发配额</span><small>按机器性能分配算法和校验进程</small></div>
           <div class="run-settings-parallel-grid">
             <label class="run-setting-option run-setting-number-option" for="batchParallelismInput"><span class="run-setting-option-main"><span>算法并行数</span><span class="run-setting-number-control"><input id="batchParallelismInput" class="run-setting-number" type="number" min="1" max="30" step="1" value="4" inputmode="numeric"><span>路</span></span></span><small>同时执行的批量算法任务数，范围 1~30。</small></label>
-            <label class="run-setting-option run-setting-number-option" for="validationParallelismInput"><span class="run-setting-option-main"><span>校验并行数</span><span class="run-setting-number-control"><input id="validationParallelismInput" class="run-setting-number" type="number" min="1" max="15" step="1" value="2" inputmode="numeric"><span>路</span></span></span><small>HongYe 校验共享配额，范围 1~15；每路约占 1~2GB 内存。</small></label>
           </div>
         </section>
         <section class="run-settings-section" aria-labelledby="runSettingsCleanValidationTitle">
@@ -800,7 +798,7 @@
     </aside>
   </dialog>
 
-  <script type="module" src="/assets/config_editor.js?v=1.6.40"></script>
+  <script type="module" src="/assets/config_editor.js?v=1.6.41"></script>
   <dialog id="testDraftDialog" aria-labelledby="testDraftTitle">
     <h2 id="testDraftTitle">测试有未保存的修改</h2><p>保存后再离开，或放弃本次修改。</p>
     <form method="dialog" class="editor-save-actions"><button class="btn" value="cancel" autofocus>继续编辑</button><button class="btn" value="discard">放弃修改</button><button class="btn primary" value="save">保存并继续</button></form>

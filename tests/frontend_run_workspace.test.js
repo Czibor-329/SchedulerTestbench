@@ -1,8 +1,23 @@
-/** 运行首页测试草稿决策契约；输入为最小领域数据，不访问主数据。 */
+/** 运行首页的策略展示与草稿决策；输入为最小领域数据，不访问主数据。 */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createTestCreationCoordinator, resolveTestDraft } = require(process.env.CT_RUN_WORKSPACE_TEST_BUILD);
+const { createTestCreationCoordinator, resolveTestDraft, runStrategyDisplayName, visibleRunStrategies } = require(process.env.CT_RUN_WORKSPACE_TEST_BUILD);
+
+test("运行首页展示全部发现的算法，保留原策略标识和可用状态", () => {
+  const cycle = { strategy: "cycle", name: "Cycle", available: true, defaultOptions: { loadLockCapacity: 2 } };
+  const gurobi = { strategy: "other_alg:GurobiMILP", name: "GurobiMILP", available: true };
+  const external = { strategy: "other_alg:Solo25", name: "Solo25", available: true };
+  const unavailable = { ...cycle, available: false, unavailableReason: "未安装" };
+  assert.deepEqual(visibleRunStrategies([external, cycle, gurobi]), [
+    external, cycle, { ...gurobi, name: "Gurobi MILP" },
+  ]);
+  assert.deepEqual(visibleRunStrategies([external, unavailable]), [external, unavailable]);
+  assert.deepEqual(visibleRunStrategies([external]), [external]);
+  assert.equal(runStrategyDisplayName("cycle", "GNN"), "Cycle");
+  assert.equal(runStrategyDisplayName(gurobi.strategy), "Gurobi MILP");
+  assert.equal(runStrategyDisplayName(external.strategy, external.name), "Solo25");
+});
 
 test("无草稿直接导航且不保存", async () => {
   assert.equal(await resolveTestDraft(false, () => assert.fail(), () => assert.fail(), () => assert.fail()), true);

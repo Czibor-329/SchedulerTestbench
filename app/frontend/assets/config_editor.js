@@ -7118,6 +7118,19 @@ function createBatchAnalysisContext(options) {
   return context;
 }
 
+// src/run_strategy_catalog.ts
+var strategyDisplayNames = /* @__PURE__ */ new Map([
+  ["cycle", "Cycle"],
+  ["other_alg:GurobiMILP", "Gurobi MILP"]
+]);
+function visibleRunStrategies(algorithms) {
+  if (!Array.isArray(algorithms)) return [];
+  return algorithms.map((algorithm) => ({ ...algorithm, name: runStrategyDisplayName(algorithm.strategy, algorithm.name) }));
+}
+function runStrategyDisplayName(strategy, originalName) {
+  return strategyDisplayNames.get(strategy) ?? (originalName || strategy);
+}
+
 // src/editor_models.ts
 var CJOB_TYPES = ["NormalLot", "HighestLot", "HigherLot"];
 var TASK_MODES = ["Smart", "Pipeline", "Sequential", "Concurrent"];
@@ -10762,7 +10775,7 @@ function buildPayload() {
   if (state.strategy === "search-tree") {
     options.searchTreeExecutionMode = "continuous";
   }
-  return { schemaVersion: EXPECTED_API_SCHEMA, workspaceDeviceId: state.workspaceDeviceId, workspaceTestId: state.testCaseId, deviceName: state.deviceName, device: state.device, strategy: state.strategy, roundCount: state.roundCount, options, hongYeCheck: hongYeCheckEnabled(), executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), cleanValidationTypes: cleanValidationTypes(), recipes: collectRecipes(routes), cleans, routes, rounds: instances.rounds };
+  return { schemaVersion: EXPECTED_API_SCHEMA, workspaceDeviceId: state.workspaceDeviceId, workspaceTestId: state.testCaseId, deviceName: state.deviceName, device: state.device, strategy: state.strategy, roundCount: state.roundCount, options, hongYeCheck: false, executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), cleanValidationTypes: cleanValidationTypes(), recipes: collectRecipes(routes), cleans, routes, rounds: instances.rounds };
 }
 function clampParallelismInput(elementId, min, max, fallback) {
   const input = document.getElementById(elementId);
@@ -10776,9 +10789,7 @@ function clampParallelismInput(elementId, min, max, fallback) {
 function batchParallelism() {
   return clampParallelismInput("batchParallelismInput", 1, 30, 4);
 }
-function validationParallelism() {
-  return clampParallelismInput("validationParallelismInput", 1, 15, 2);
-}
+var savedValidationWorkers = 2;
 var CLEAN_VALIDATION_TYPES = ["preclean", "postclean", "wacclean", "dummy", "dummywac"];
 function cleanValidationTypes() {
   return CLEAN_VALIDATION_TYPES.filter((type) => document.getElementById(`cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`)?.checked === true);
@@ -10786,18 +10797,17 @@ function cleanValidationTypes() {
 var runSettingsPreferencesDirty = false;
 function currentRunSettingsPreferences() {
   return {
-    hongYeCheck: hongYeCheckEnabled(),
+    hongYeCheck: false,
     skipBaseline: skipBaselineEnabled(),
     executionTimingEnabled: executionTimingEnabled(),
     maximumWorkers: batchParallelism(),
-    validationWorkers: validationParallelism(),
+    validationWorkers: savedValidationWorkers,
     cleanValidationTypes: cleanValidationTypes()
   };
 }
 function applyRunSettingsPreferences(settings) {
   if (!settings || typeof settings !== "object") return;
   const checkboxFields = {
-    hongYeCheck: "hongYeCheckInput",
     skipBaseline: "skipBaselineInput",
     executionTimingEnabled: "executionTimingEnabledInput"
   };
@@ -10806,16 +10816,14 @@ function applyRunSettingsPreferences(settings) {
     if (input && typeof settings[field] === "boolean") input.checked = settings[field];
   });
   const maximumWorkersInput = document.getElementById("batchParallelismInput");
-  const validationWorkersInput = document.getElementById("validationParallelismInput");
   if (maximumWorkersInput) maximumWorkersInput.value = String(settings.maximumWorkers ?? 4);
-  if (validationWorkersInput) validationWorkersInput.value = String(settings.validationWorkers ?? 2);
+  savedValidationWorkers = settings.validationWorkers ?? savedValidationWorkers;
   const enabledCleanTypes = new Set(Array.isArray(settings.cleanValidationTypes) ? settings.cleanValidationTypes : CLEAN_VALIDATION_TYPES);
   CLEAN_VALIDATION_TYPES.forEach((type) => {
     const input = document.getElementById(`cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`);
     if (input) input.checked = enabledCleanTypes.has(type);
   });
   batchParallelism();
-  validationParallelism();
   runSettingsPreferencesDirty = false;
   updateRunSettingsButtonLabel();
 }
@@ -10866,9 +10874,6 @@ async function saveAnalysisSettingsPreferences() {
   });
   applyAnalysisSettingsPreferences(result.analysisSettings);
 }
-function hongYeCheckEnabled() {
-  return document.getElementById("hongYeCheckInput")?.checked === true;
-}
 function executionTimingEnabled() {
   return document.getElementById("executionTimingEnabledInput")?.checked === true;
 }
@@ -10876,22 +10881,18 @@ var runSettingsTrigger = null;
 function updateRunSettingsButtonLabel() {
   const button = document.getElementById("openRunSettingsButton");
   if (!button) return;
-  const hongYe = document.getElementById("hongYeCheckInput")?.checked === true;
   const skipBaseline = document.getElementById("skipBaselineInput")?.checked === true;
   const executionTiming = document.getElementById("executionTimingEnabledInput")?.checked === true;
   const algorithmWorkers = batchParallelism();
-  const validationWorkers = validationParallelism();
   const enabledCleanTypes = cleanValidationTypes();
-  const validationInput = document.getElementById("validationParallelismInput");
-  if (validationInput) validationInput.disabled = !hongYe;
-  const labels = [executionTiming && "\u65F6\u95F4\u6CE2\u52A8\u6A21\u5F0F", hongYe && "HongYe Check", skipBaseline && "\u8DF3\u8FC7 Baseline", enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length && `Clean \u6821\u9A8C ${enabledCleanTypes.length}/${CLEAN_VALIDATION_TYPES.length}`].filter(Boolean);
-  const parallelism = `\u7B97\u6CD5\xD7${algorithmWorkers}${hongYe ? ` \u6821\u9A8C\xD7${validationWorkers}` : ""}`;
+  const labels = [executionTiming && "\u65F6\u95F4\u6CE2\u52A8\u6A21\u5F0F", skipBaseline && "\u8DF3\u8FC7 Baseline", enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length && `Clean \u6821\u9A8C ${enabledCleanTypes.length}/${CLEAN_VALIDATION_TYPES.length}`].filter(Boolean);
+  const parallelism = `\u7B97\u6CD5\xD7${algorithmWorkers}`;
   const summary = labels.length ? `\u8FD0\u884C\u8BBE\u7F6E\uFF1A${labels.join("\u3001")}\uFF08${parallelism}\uFF09` : `\u8FD0\u884C\u8BBE\u7F6E\uFF1A${parallelism}`;
   button.setAttribute("aria-label", summary);
   button.setAttribute("title", summary);
   button.classList.toggle(
     "is-customized",
-    executionTiming || !hongYe || !skipBaseline || algorithmWorkers !== 4 || validationWorkers !== 2 || enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length
+    executionTiming || !skipBaseline || algorithmWorkers !== 4 || enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length
   );
 }
 function openRunSettingsDialog() {
@@ -10937,22 +10938,20 @@ function synchronizeStrategyControls() {
     }
   }
   const select = document.getElementById("runStrategySelect");
-  select.querySelectorAll("[data-strategy-placeholder]").forEach((option) => option.remove());
-  if (![...select.options].some((option) => option.value === state.strategy)) {
-    const placeholder = new Option(state.strategy ? `\u4E0D\u53EF\u7528\uFF1A${state.strategy}` : "\u8BF7\u9009\u62E9\u8FD0\u884C\u7B56\u7565", state.strategy);
+  if (!select.options.length) {
+    const placeholder = new Option("\u6682\u65E0\u53EF\u7528\u7B56\u7565", "");
     placeholder.disabled = true;
-    placeholder.dataset.strategyPlaceholder = "true";
-    select.prepend(placeholder);
+    select.add(placeholder);
   }
-  select.value = state.strategy;
+  select.value = state.availableAlgorithms.some((algorithm) => algorithm.strategy === state.strategy) ? state.strategy : select.options[0].value;
   document.querySelectorAll('input[name="strategy"]').forEach((input) => {
     input.checked = input.value === state.strategy;
   });
   refreshCompactSelect(select);
   updateStrategyOptionVisibility();
 }
-function renderOtherAlgorithmOptions(algorithms) {
-  state.availableAlgorithms = Array.isArray(algorithms) ? algorithms : [];
+function renderRunStrategyOptions(algorithms) {
+  state.availableAlgorithms = visibleRunStrategies(algorithms);
   const select = document.getElementById("runStrategySelect");
   select.innerHTML = state.availableAlgorithms.map((algorithm) => `<option value="${escapeHtml3(algorithm.strategy)}" ${algorithm.available === false ? "disabled" : ""} ${algorithm.unavailableReason ? `title="${escapeHtml3(algorithm.unavailableReason)}"` : ""}>${escapeHtml3(algorithm.name)}</option>`).join("");
   document.getElementById("otherAlgorithmOptions").innerHTML = state.availableAlgorithms.map((algorithm) => `<label class="strategy-card" data-strategy-card="${escapeHtml3(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml3(algorithm.unavailableReason)}"` : ""}><input type="radio" name="strategy" value="${escapeHtml3(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}><b>${escapeHtml3(algorithm.name)}</b></label>`).join("");
@@ -10967,7 +10966,7 @@ function updateStrategyOptionVisibility() {
 function displayStrategyName(strategy) {
   const normalized = String(strategy || "\u672A\u9009\u62E9\u7B97\u6CD5");
   const algorithmName = state.availableAlgorithms.find((item) => item.strategy === normalized)?.name;
-  return state.algorithmMetadata[normalized]?.name || algorithmName || normalized;
+  return runStrategyDisplayName(normalized, state.algorithmMetadata[normalized]?.name || algorithmName);
 }
 function readableLogFileName(testName) {
   const readableTestName = String(testName || "\u5F53\u524D\u6D4B\u8BD5").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/^[ ._]+|[ ._]+$/g, "") || "\u5F53\u524D\u6D4B\u8BD5";
@@ -11179,7 +11178,7 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     const runResponse = fetch("/api/run-batch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deviceId, group: state.activeTestGroup, testIds: tests.map((test) => test.id), strategy: state.strategy, options: { ...state.options }, hongYeCheck: hongYeCheckEnabled(), executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), maximumWorkers: fromResultCardQueue ? 1 : batchParallelism(), validationWorkers: validationParallelism(), cleanValidationTypes: cleanValidationTypes() })
+      body: JSON.stringify({ deviceId, group: state.activeTestGroup, testIds: tests.map((test) => test.id), strategy: state.strategy, options: { ...state.options }, hongYeCheck: false, executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), maximumWorkers: fromResultCardQueue ? 1 : batchParallelism(), cleanValidationTypes: cleanValidationTypes() })
     });
     if (!fromResultCardQueue) resetRunResult();
     activeRunContext = null;
@@ -11207,12 +11206,11 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     }));
     renderBatchItems(queuedItems);
     lastBatchItemsRenderSignature = batchItemsRenderSignature(queuedItems);
-    const validationSummary = hongYeCheckEnabled() ? ` \xB7 HongYe \u6821\u9A8C\u5E76\u884C ${validationParallelism()} \u8DEF` : "";
     writeTerminal(`$ \u8FD0\u884C\u6240\u9009\u6D4B\u8BD5
   \u7EC4\u522B: ${state.activeTestGroup || "\u672A\u5206\u7EC4"}
   \u7B56\u7565: ${displayStrategyName(state.strategy)}
   \u6D4B\u8BD5\u6570: ${tests.length}
-  \u7B97\u6CD5\u5E76\u884C ${batchParallelism()} \u9879${validationSummary}\u2026`);
+  \u7B97\u6CD5\u5E76\u884C ${batchParallelism()} \u9879\u2026`);
     const response = await runResponse;
     let result = await response.json();
     if (!response.ok || !result.batchId || !Array.isArray(result.items)) throw new Error(result.error || `\u670D\u52A1\u8FD4\u56DE ${response.status}`);
@@ -11538,7 +11536,7 @@ function showBatchProgress(result) {
   writeTerminal([
     "$ \u8FD0\u884C\u6240\u9009\u6D4B\u8BD5",
     `  \u7EC4\u522B: ${result.group || "\u672A\u5206\u7EC4"} \xB7 \u7B56\u7565: ${displayStrategyName(result.strategy)}`,
-    `  \u8FDB\u5EA6: ${completed}/${total} (${percent}%) \xB7 \u7B97\u6CD5\u5E76\u884C: ${result.workerCount}${result.validationWorkers > 0 ? ` \xB7 HongYe \u6821\u9A8C\u5E76\u884C: ${result.validationWorkers}` : ""}`,
+    `  \u8FDB\u5EA6: ${completed}/${total} (${percent}%) \xB7 \u7B97\u6CD5\u5E76\u884C: ${result.workerCount}`,
     `  \u7B49\u5F85: ${(result.items || []).filter((item) => item.status === "queued").length} \xB7 \u8FD0\u884C\u4E2D: ${(result.items || []).filter((item) => item.status === "running").length} \xB7 \u6210\u529F: ${result.succeeded || 0} \xB7 \u5931\u8D25: ${result.failed || 0} \xB7 \u7EC8\u6B62: ${result.cancelled || 0}`
   ].join("\n"));
 }
@@ -11916,7 +11914,7 @@ async function checkService() {
     const status = await response.json(), compatible = status.schemaVersion === EXPECTED_API_SCHEMA;
     state.serviceCompatible = compatible;
     state.algorithmMetadata = status.algorithmMetadata || {};
-    renderOtherAlgorithmOptions(status.algorithms || status.otherAlgorithms || []);
+    renderRunStrategyOptions(status.algorithms || status.otherAlgorithms || []);
     batchRunButton.disabled = !compatible || state.batchRunning && state.batchCancelRequested;
     renderWorkspaceControls();
     if (!compatible) {
@@ -12216,7 +12214,7 @@ document.getElementById("batchRunButton").addEventListener("click", runCurrentTe
 document.getElementById("openRunSettingsButton").addEventListener("click", openRunSettingsDialog);
 document.getElementById("runSettingsDialogClose").addEventListener("click", closeRunSettingsDialog);
 document.getElementById("runSettingsDialog").addEventListener("close", finishRunSettingsDialog);
-["hongYeCheckInput", "executionTimingEnabledInput", "skipBaselineInput", "batchParallelismInput", "validationParallelismInput", ...CLEAN_VALIDATION_TYPES.map((type) => `cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`)].forEach((id) => {
+["executionTimingEnabledInput", "skipBaselineInput", "batchParallelismInput", ...CLEAN_VALIDATION_TYPES.map((type) => `cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`)].forEach((id) => {
   document.getElementById(id).addEventListener("change", () => {
     runSettingsPreferencesDirty = true;
     updateRunSettingsButtonLabel();

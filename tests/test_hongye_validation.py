@@ -146,26 +146,24 @@ def test_batch_plan_defaults_to_hongye_without_time_fluctuation() -> None:
 def test_frontend_merges_run_actions_with_strategy_and_restores_settings_dialog() -> None:
     """开始运行应与策略合并，运行设置恢复为齿轮触发的弹窗。"""
     template = (ROOT / "app" / "frontend" / "config_editor.html").read_text(encoding="utf-8")
-    sidebar = template.split('<aside class="side" id="scheduleSide">', 1)[1].split("</aside>", 1)[0]
+    # 布局切换时策略与运行按钮会一起移动，两个容器都必须存在。
+    for control in ("runDeviceControls", "runStrategySidebarControls", "sidebarRunBox",
+                    "runStrategySelect", "otherAlgorithmOptions", "batchRunButton"):
+        assert f'id="{control}"' in template
     assert 'id="runSettingsFields"' not in template
-    assert 'class="panel run-launch-panel"' not in template
-    assert sidebar.index("运行策略") < sidebar.index("开始运行")
-    assert 'id="algorithmHoverInfo"' not in sidebar
+    assert 'id="algorithmHoverInfo"' not in template
     assert 'id="openRunSettingsButton"' in template
     assert 'id="runSettingsDialog"' in template
     assert 'id="compatibilityModeInput"' not in template
     assert 'id="executionTimingEnabledInput" type="checkbox"' in template
-    assert "HongYe Check <em>推荐</em>" in template
-    assert "不计算 Heuristic 性能基线" in template
+    assert 'id="hongYeCheckInput"' not in template
+    assert 'id="skipBaselineInput"' in template
     assert 'id="skipValidationInput"' not in template
     assert 'id="batchParallelismInput"' in template
     assert 'id="batchParallelismInput" class="run-setting-number" type="number" min="1" max="30"' in template
-    assert 'id="validationParallelismInput"' in template
-    assert 'id="validationParallelismInput" class="run-setting-number" type="number" min="1" max="15"' in template
-    assert "每路约占" in template
+    assert 'id="validationParallelismInput"' not in template
     assert 'id="cleanValidationWaccleanInput" type="checkbox" checked' in template
     assert "取消勾选后仅忽略该类型的触发时机和次数" in template
-    assert "HongYe 校验共享配额" in template
     assert 'requestJson("/api/preferences/run-settings"' in (
         ROOT / "app" / "frontend" / "src" / "config_editor.ts"
     ).read_text(encoding="utf-8")

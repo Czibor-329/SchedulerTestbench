@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND = Path(__file__).resolve().parents[1] / "app/frontend"
-EXPECTED_FRONTEND_VERSION = "1.6.40"
+EXPECTED_FRONTEND_VERSION = "1.6.41"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
@@ -114,7 +114,7 @@ def test_settings_dialogs_have_accessible_names():
     for element_id in ("runSettingsDialog", "batchTestSelectionDialog", "searchTreeOptionsDialog"):
         assert page.element(element_id).tag == "dialog"
         page.named(element_id)
-    for element_id in ("searchTreeCheckpointFile", "skipBaselineInput", "hongYeCheckInput"):
+    for element_id in ("searchTreeCheckpointFile", "skipBaselineInput", "executionTimingEnabledInput"):
         page.element(element_id)
 
 

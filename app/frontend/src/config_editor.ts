@@ -33,6 +33,7 @@ import { createResultMetricCache, resultProductionText } from "./result_metric_c
 import { createResultTable, RESULT_METRICS, DEFAULT_RESULT_METRICS } from "./result_table";
 import { createTestCreationCoordinator } from "./test_creation_coordinator";
 import { createBatchAnalysisContext } from "./batch_analysis_context";
+import { runStrategyDisplayName, visibleRunStrategies } from "./run_strategy_catalog";
 import {
   CJOB_TYPES,
   TASK_MODES,
@@ -4138,7 +4139,7 @@ function buildPayload() {
     // 拓扑回放固定为连续求解，不再提供步进求解分支。
     options.searchTreeExecutionMode = "continuous";
   }
-  return { schemaVersion: EXPECTED_API_SCHEMA, workspaceDeviceId: state.workspaceDeviceId, workspaceTestId: state.testCaseId, deviceName: state.deviceName, device: state.device, strategy: state.strategy, roundCount: state.roundCount, options, hongYeCheck: hongYeCheckEnabled(), executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), cleanValidationTypes: cleanValidationTypes(), recipes: collectRecipes(routes), cleans, routes, rounds: instances.rounds };
+  return { schemaVersion: EXPECTED_API_SCHEMA, workspaceDeviceId: state.workspaceDeviceId, workspaceTestId: state.testCaseId, deviceName: state.deviceName, device: state.device, strategy: state.strategy, roundCount: state.roundCount, options, hongYeCheck: false, executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), cleanValidationTypes: cleanValidationTypes(), recipes: collectRecipes(routes), cleans, routes, rounds: instances.rounds };
 }
 
 /** 把数字输入限制在 [min, max] 并回填 DOM，防止手输越界值。 */
@@ -4157,10 +4158,8 @@ function batchParallelism() {
   return clampParallelismInput("batchParallelismInput", 1, 30, 4);
 }
 
-/** 返回“校验并行数”配置（1~15，默认 2）。 */
-function validationParallelism() {
-  return clampParallelismInput("validationParallelismInput", 1, 15, 2);
-}
+// 偏好接口要求保留校验并行数，页面关闭外部校验后沿用已保存的数值。
+let savedValidationWorkers = 2;
 
 const CLEAN_VALIDATION_TYPES = ["preclean", "postclean", "wacclean", "dummy", "dummywac"] as const;
 
@@ -4174,11 +4173,11 @@ let runSettingsPreferencesDirty = false;
 /** 收集运行设置弹窗的完整状态，作为本地偏好 API 的稳定载荷。 */
 function currentRunSettingsPreferences() {
   return {
-    hongYeCheck: hongYeCheckEnabled(),
+    hongYeCheck: false,
     skipBaseline: skipBaselineEnabled(),
     executionTimingEnabled: executionTimingEnabled(),
     maximumWorkers: batchParallelism(),
-    validationWorkers: validationParallelism(),
+    validationWorkers: savedValidationWorkers,
     cleanValidationTypes: cleanValidationTypes(),
   };
 }
@@ -4187,7 +4186,6 @@ function currentRunSettingsPreferences() {
 function applyRunSettingsPreferences(settings) {
   if (!settings || typeof settings !== "object") return;
   const checkboxFields = {
-    hongYeCheck: "hongYeCheckInput",
     skipBaseline: "skipBaselineInput",
     executionTimingEnabled: "executionTimingEnabledInput",
   };
@@ -4196,16 +4194,14 @@ function applyRunSettingsPreferences(settings) {
     if (input && typeof settings[field] === "boolean") input.checked = settings[field];
   });
   const maximumWorkersInput = document.getElementById("batchParallelismInput");
-  const validationWorkersInput = document.getElementById("validationParallelismInput");
   if (maximumWorkersInput) maximumWorkersInput.value = String(settings.maximumWorkers ?? 4);
-  if (validationWorkersInput) validationWorkersInput.value = String(settings.validationWorkers ?? 2);
+  savedValidationWorkers = settings.validationWorkers ?? savedValidationWorkers;
   const enabledCleanTypes = new Set(Array.isArray(settings.cleanValidationTypes) ? settings.cleanValidationTypes : CLEAN_VALIDATION_TYPES);
   CLEAN_VALIDATION_TYPES.forEach(type => {
     const input = document.getElementById(`cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`);
     if (input) input.checked = enabledCleanTypes.has(type);
   });
   batchParallelism();
-  validationParallelism();
   runSettingsPreferencesDirty = false;
   updateRunSettingsButtonLabel();
 }
@@ -4269,11 +4265,6 @@ async function saveAnalysisSettingsPreferences() {
   applyAnalysisSettingsPreferences(result.analysisSettings);
 }
 
-/** 返回是否选择 HongYe SchStateLib 输出校验器。 */
-function hongYeCheckEnabled() {
-  return document.getElementById("hongYeCheckInput")?.checked === true;
-}
-
 /** 返回是否启用时间波动，直接控制设备实际时间推进。 */
 function executionTimingEnabled() {
   return document.getElementById("executionTimingEnabledInput")?.checked === true;
@@ -4285,23 +4276,19 @@ let runSettingsTrigger = null;
 function updateRunSettingsButtonLabel() {
   const button = document.getElementById("openRunSettingsButton");
   if (!button) return;
-  const hongYe = document.getElementById("hongYeCheckInput")?.checked === true;
   const skipBaseline = document.getElementById("skipBaselineInput")?.checked === true;
   const executionTiming = document.getElementById("executionTimingEnabledInput")?.checked === true;
   const algorithmWorkers = batchParallelism();
-  const validationWorkers = validationParallelism();
   const enabledCleanTypes = cleanValidationTypes();
-  const validationInput = document.getElementById("validationParallelismInput");
-  if (validationInput) validationInput.disabled = !hongYe;
-  const labels = [executionTiming && "时间波动模式", hongYe && "HongYe Check", skipBaseline && "跳过 Baseline", enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length && `Clean 校验 ${enabledCleanTypes.length}/${CLEAN_VALIDATION_TYPES.length}`].filter(Boolean);
-  const parallelism = `算法×${algorithmWorkers}${hongYe ? ` 校验×${validationWorkers}` : ""}`;
+  const labels = [executionTiming && "时间波动模式", skipBaseline && "跳过 Baseline", enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length && `Clean 校验 ${enabledCleanTypes.length}/${CLEAN_VALIDATION_TYPES.length}`].filter(Boolean);
+  const parallelism = `算法×${algorithmWorkers}`;
   const summary = labels.length ? `运行设置：${labels.join("、")}（${parallelism}）` : `运行设置：${parallelism}`;
   button.setAttribute("aria-label", summary);
   button.setAttribute("title", summary);
   button.classList.toggle(
     "is-customized",
-    executionTiming || !hongYe || !skipBaseline
-      || algorithmWorkers !== 4 || validationWorkers !== 2 || enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length,
+    executionTiming || !skipBaseline
+      || algorithmWorkers !== 4 || enabledCleanTypes.length !== CLEAN_VALIDATION_TYPES.length,
   );
 }
 
@@ -4346,7 +4333,7 @@ function validationDisplay(value) {
   return value ? String(value) : "";
 }
 
-/** 缺省或已失效的策略采用可用 cycle 或首个可用算法，同步选中值及默认参数。 */
+/** 原策略失效时优先选可用的 cycle，再选首个可用算法。 */
 function synchronizeStrategyControls() {
   if (state.availableAlgorithms.length && !state.availableAlgorithms.some(algorithm => algorithm.strategy === state.strategy && algorithm.available !== false)) {
     const available = state.availableAlgorithms.filter(algorithm => algorithm.available !== false);
@@ -4358,29 +4345,28 @@ function synchronizeStrategyControls() {
     }
   }
   const select = document.getElementById("runStrategySelect");
-  select.querySelectorAll("[data-strategy-placeholder]").forEach(option => option.remove());
-  if (![...select.options].some(option => option.value === state.strategy)) {
-    const placeholder = new Option(state.strategy ? `不可用：${state.strategy}` : "请选择运行策略", state.strategy);
+  if (!select.options.length) {
+    const placeholder = new Option("暂无可用策略", "");
     placeholder.disabled = true;
-    placeholder.dataset.strategyPlaceholder = "true";
-    select.prepend(placeholder);
+    select.add(placeholder);
   }
-  select.value = state.strategy;
+  select.value = state.availableAlgorithms.some(algorithm => algorithm.strategy === state.strategy)
+    ? state.strategy : select.options[0].value;
   document.querySelectorAll('input[name="strategy"]').forEach(input => { input.checked = input.value === state.strategy; });
   refreshCompactSelect(select);
   updateStrategyOptionVisibility();
 }
 
-/** 根据健康检查返回值绘制全部本地和标准算法。 */
-function renderOtherAlgorithmOptions(algorithms) {
-  state.availableAlgorithms = Array.isArray(algorithms) ? algorithms : [];
+/** 根据健康检查绘制全部策略，两种布局共用同一份清单。 */
+function renderRunStrategyOptions(algorithms) {
+  state.availableAlgorithms = visibleRunStrategies(algorithms);
   const select = document.getElementById("runStrategySelect");
   select.innerHTML = state.availableAlgorithms.map(algorithm => `<option value="${escapeHtml(algorithm.strategy)}" ${algorithm.available === false ? "disabled" : ""} ${algorithm.unavailableReason ? `title="${escapeHtml(algorithm.unavailableReason)}"` : ""}>${escapeHtml(algorithm.name)}</option>`).join("");
   document.getElementById("otherAlgorithmOptions").innerHTML = state.availableAlgorithms.map(algorithm => `<label class="strategy-card" data-strategy-card="${escapeHtml(algorithm.strategy)}" ${algorithm.unavailableReason ? `title="${escapeHtml(algorithm.unavailableReason)}"` : ""}><input type="radio" name="strategy" value="${escapeHtml(algorithm.strategy)}" ${algorithm.strategy === state.strategy ? "checked" : ""} ${algorithm.available === false ? "disabled" : ""}><b>${escapeHtml(algorithm.name)}</b></label>`).join("");
   synchronizeStrategyControls();
 }
 
-/** 按算法清单声明的能力控制通用参数区，不在前端维护算法名称白名单。 */
+/** 按已选策略声明的能力控制通用参数区。 */
 function updateStrategyOptionVisibility() {
   const algorithm = state.availableAlgorithms.find(item => item.strategy === state.strategy);
   const optionGroups = new Set(algorithm?.optionGroups || []);
@@ -4392,7 +4378,7 @@ function updateStrategyOptionVisibility() {
 function displayStrategyName(strategy) {
   const normalized = String(strategy || "未选择算法");
   const algorithmName = state.availableAlgorithms.find(item => item.strategy === normalized)?.name;
-  return state.algorithmMetadata[normalized]?.name || algorithmName || normalized;
+  return runStrategyDisplayName(normalized, state.algorithmMetadata[normalized]?.name || algorithmName);
 }
 
 /** 用测试名称生成便于用户识别且适合本地文件系统的复现日志名称。 */
@@ -4651,7 +4637,7 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     const runResponse = fetch("/api/run-batch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deviceId, group: state.activeTestGroup, testIds: tests.map(test => test.id), strategy: state.strategy, options: { ...state.options }, hongYeCheck: hongYeCheckEnabled(), executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), maximumWorkers: fromResultCardQueue ? 1 : batchParallelism(), validationWorkers: validationParallelism(), cleanValidationTypes: cleanValidationTypes() }),
+      body: JSON.stringify({ deviceId, group: state.activeTestGroup, testIds: tests.map(test => test.id), strategy: state.strategy, options: { ...state.options }, hongYeCheck: false, executionTimingEnabled: executionTimingEnabled(), skipBaseline: skipBaselineEnabled(), maximumWorkers: fromResultCardQueue ? 1 : batchParallelism(), cleanValidationTypes: cleanValidationTypes() }),
     });
     if (!fromResultCardQueue) resetRunResult();
     activeRunContext = null;
@@ -4678,10 +4664,7 @@ async function runCurrentTestGroup(selectedTestIds = null, runOptions = {}) {
     }));
     renderBatchItems(queuedItems);
     lastBatchItemsRenderSignature = batchItemsRenderSignature(queuedItems);
-    const validationSummary = hongYeCheckEnabled()
-      ? ` · HongYe 校验并行 ${validationParallelism()} 路`
-      : "";
-    writeTerminal(`$ 运行所选测试\n  组别: ${state.activeTestGroup || "未分组"}\n  策略: ${displayStrategyName(state.strategy)}\n  测试数: ${tests.length}\n  算法并行 ${batchParallelism()} 项${validationSummary}…`);
+    writeTerminal(`$ 运行所选测试\n  组别: ${state.activeTestGroup || "未分组"}\n  策略: ${displayStrategyName(state.strategy)}\n  测试数: ${tests.length}\n  算法并行 ${batchParallelism()} 项…`);
     const response = await runResponse;
     let result = await response.json();
     if (!response.ok || !result.batchId || !Array.isArray(result.items)) throw new Error(result.error || `服务返回 ${response.status}`);
@@ -5050,7 +5033,7 @@ function showBatchProgress(result) {
   writeTerminal([
     "$ 运行所选测试",
     `  组别: ${result.group || "未分组"} · 策略: ${displayStrategyName(result.strategy)}`,
-    `  进度: ${completed}/${total} (${percent}%) · 算法并行: ${result.workerCount}${result.validationWorkers > 0 ? ` · HongYe 校验并行: ${result.validationWorkers}` : ""}`,
+    `  进度: ${completed}/${total} (${percent}%) · 算法并行: ${result.workerCount}`,
     `  等待: ${(result.items || []).filter(item => item.status === "queued").length} · 运行中: ${(result.items || []).filter(item => item.status === "running").length} · 成功: ${result.succeeded || 0} · 失败: ${result.failed || 0} · 终止: ${result.cancelled || 0}`,
   ].join("\n"));
 }
@@ -5530,7 +5513,7 @@ async function checkService() {
     const status = await response.json(), compatible = status.schemaVersion === EXPECTED_API_SCHEMA;
     state.serviceCompatible = compatible;
     state.algorithmMetadata = status.algorithmMetadata || {};
-    renderOtherAlgorithmOptions(status.algorithms || status.otherAlgorithms || []);
+    renderRunStrategyOptions(status.algorithms || status.otherAlgorithms || []);
     batchRunButton.disabled = !compatible || (state.batchRunning && state.batchCancelRequested);
     renderWorkspaceControls();
     if (!compatible) {
@@ -5785,7 +5768,7 @@ document.getElementById("batchRunButton").addEventListener("click", runCurrentTe
 document.getElementById("openRunSettingsButton").addEventListener("click", openRunSettingsDialog);
 document.getElementById("runSettingsDialogClose").addEventListener("click", closeRunSettingsDialog);
 document.getElementById("runSettingsDialog").addEventListener("close", finishRunSettingsDialog);
-["hongYeCheckInput", "executionTimingEnabledInput", "skipBaselineInput", "batchParallelismInput", "validationParallelismInput", ...CLEAN_VALIDATION_TYPES.map(type => `cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`)].forEach(id => {
+["executionTimingEnabledInput", "skipBaselineInput", "batchParallelismInput", ...CLEAN_VALIDATION_TYPES.map(type => `cleanValidation${type[0].toUpperCase()}${type.slice(1)}Input`)].forEach(id => {
   document.getElementById(id).addEventListener("change", () => {
     runSettingsPreferencesDirty = true;
     updateRunSettingsButtonLabel();
