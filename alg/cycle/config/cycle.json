@@ -1,0 +1,6 @@
+{
+  "cleanHandoffLoadLockOverlap": true,
+  "cleaningServiceUnloadRefill": true,
+  "moveTemplateTable": true,
+  "dedicatedSequenceSearch": true
+}

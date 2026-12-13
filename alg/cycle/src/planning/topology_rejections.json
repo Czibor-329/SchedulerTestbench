@@ -1,0 +1,94 @@
+{
+  "atmosphere-hand-missing": {
+    "reason": "atmosphere-hand-missing",
+    "detail": "ATM 机器人 {} 没有可用持片位，无法搬运晶圆。"
+  },
+  "dedicated-route-not-yet-supported": {
+    "reason": "dedicated-route-not-yet-supported",
+    "detail": "固定单进单出模板已开放单节点、串行和并行；混合尚未开放。"
+  },
+  "dummy-cleaning-not-supported": {
+    "reason": "dummy-cleaning-not-supported",
+    "detail": "输入声明了 Dummy 清洁，但没有编译器合成的 Dummy 物料路线。"
+  },
+  "empty-input": {
+    "reason": "empty-input",
+    "detail": "输入不含晶圆，不需要进入循环模板。"
+  },
+  "invalid-loadlock-order": {
+    "reason": "invalid-loadlock-order",
+    "detail": "路线的出口 LoadLock 不在入口之后，无法解释为单片循环。"
+  },
+  "invalid-pressure-domain": {
+    "reason": "invalid-pressure-domain",
+    "detail": "站点 {} 不是 LoadLock，无法作为独立压力资源。"
+  },
+  "lock-stage-position": {
+    "reason": "inconsistent-route-length",
+    "detail": "晶圆 {} 的 LoadLock 工序位置与参考路线不一致。"
+  },
+  "missing-loadlock-stage": {
+    "reason": "missing-loadlock-stage",
+    "detail": "路线缺少出口 LoadLock 工序，无法形成进出循环。"
+  },
+  "missing-robot": {
+    "reason": "unknown-robot",
+    "detail": "路线引用了未知机器人 {}。"
+  },
+  "missing-roles": {
+    "reason": "unknown-robot",
+    "detail": "无法从路线搬运链识别 ATM 与 VAC 机器人。"
+  },
+  "mixed-shapes": {
+    "reason": "mixed-routes-not-supported",
+    "detail": "输入包含 {} 种不同的真空/校准路线形态，本策略只支持同一兼容路线。"
+  },
+  "qtime-not-supported": {
+    "reason": "qtime-not-supported",
+    "detail": "晶圆 {} 的工序存在 Q-time 上限，本策略尚未接入精确定时复核链路。"
+  },
+  "residency-not-supported": {
+    "reason": "residency-not-supported",
+    "detail": "晶圆 {} 的工序存在驻留上限，本策略尚未接入精确定时复核链路。"
+  },
+  "residual-route": {
+    "reason": "mixed-routes-not-supported",
+    "detail": "晶圆 {} 的剩余加工链不是参考路线的后缀。"
+  },
+  "separate-entry-exit-locks": {
+    "reason": "separate-entry-exit-locks",
+    "detail": "路线不属于双共享锁、固定分向锁或唯一同锁进出（入口 {}，出口 {}），本模板不适用。"
+  },
+  "single-lock-route-not-yet-supported": {
+    "reason": "single-lock-route-not-yet-supported",
+    "detail": "单组进出锁仅开放单节点、串行、并行和重入路线。"
+  },
+  "single-robot-not-supported": {
+    "reason": "single-robot-not-supported",
+    "detail": "入口 LoadLock 两侧由同一台机器人搬运，本模板需要 ATM/VAC 分工。"
+  },
+  "stage-count": {
+    "reason": "inconsistent-route-length",
+    "detail": "晶圆 {} 的工序数与参考路线不一致。"
+  },
+  "unsupported-intermediate-stage": {
+    "reason": "unsupported-intermediate-stage",
+    "detail": "入口与出口 LoadLock 之间存在非加工工序 {}，本模板只支持纯加工链。"
+  },
+  "unsupported-route-shape": {
+    "reason": "unsupported-route-shape",
+    "detail": "真空段包含 {} 道加工工序及候选形态，不属于本轮四种受支持路线。"
+  },
+  "vacuum-hand-count": {
+    "reason": "vacuum-swap-capability-missing",
+    "detail": "VAC 机器人 {} 只有 {} 个持片位，无法执行真空段要求的换片。"
+  },
+  "vacuum-swap": {
+    "reason": "vacuum-swap-capability-missing",
+    "detail": "VAC 机器人 {} 不支持交换动作，本模板不可行。"
+  },
+  "vacuum-transport-inconsistent": {
+    "reason": "vacuum-transport-inconsistent",
+    "detail": "真空段第 {} 跳由 {} 搬运，与 VAC 机器人 {} 不一致。"
+  }
+}
