@@ -10,7 +10,9 @@
 | `run_performance_suite.py` | 在隔离服务中测量 HTTP 性能；默认报告写入 `.tmp/performance-report.json`。 |
 | `replay_config_log.py` | 通过正式执行链路复现前端导出的输入日志。 |
 
-Solo25 在同级 `D:/project/solo25` 独立维护，通过标准 `--strategy other_alg:Solo25`
+算法套件默认运行 `alg/search-tree/tests`。执行 `./venv/Scripts/python.exe scripts/run_test_suite.py --algorithm cycle` 可按一级目录名选择其他带 `tests/` 的算法。
+
+Solo25 位于 `alg/Solo25/`，通过标准 `--strategy other_alg:Solo25`
 验收。`--group 单盒25片` 验收单盒；`--group ''` 选择原未分组测试，按三个 LP
 各四盒的原补片流程验收 300 片。先 `--list` 获取测试 ID，再用 `--test` 精确筛选；
 当前 101～130 范围先排除 119、120。独立合成回归使用

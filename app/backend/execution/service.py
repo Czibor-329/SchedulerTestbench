@@ -80,7 +80,7 @@ def _execute_standard_algorithm(
             prepared_first_update["AlgorithmOptions"] = copy_payload(dict(options))
     else:
         strategy = f"other_alg:{algorithm_id}"
-        backend = f"other_alg/{algorithm_id}"
+        backend = f"alg/{algorithm_id}"
         display_name = str(algorithm_id)
         discovered_entry = next(
             (
@@ -649,7 +649,7 @@ def _execute_plan(raw_plan: Mapping[str, Any], reproduction: ReproductionLog) ->
             supported = "、".join(sorted(builtin_strategies)) or "无"
             raise ValueError(
                 f"本地策略只支持 {supported}，"
-                "或 other_alg 下已发现的标准算法"
+                "或 算法根目录下已发现的标准算法"
             )
         discovered_ids = {
             str(item["id"]).casefold()
@@ -659,7 +659,7 @@ def _execute_plan(raw_plan: Mapping[str, Any], reproduction: ReproductionLog) ->
             supported = "、".join(sorted(builtin_strategies)) or "无"
             raise ValueError(
                 f"本地策略只支持 {supported}，"
-                "或 other_alg 下已发现的标准算法"
+                "或 算法根目录下已发现的标准算法"
             )
     elif not builtin_strategies[normalized_strategy]["available"]:
         reason = str(

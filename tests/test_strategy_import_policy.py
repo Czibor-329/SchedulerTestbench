@@ -1,4 +1,4 @@
-"""外部策略仅允许通过 ``alg/other_alg`` 目录自动发现的边界测试。"""
+"""外部策略仅允许通过 ``alg`` 目录自动发现的边界测试。"""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ class StrategyImportPolicyTests(unittest.TestCase):
     def test_discovery_only_reads_algorithm_directories(self) -> None:
         """根目录中的单文件不应被当作策略，合法子目录应正常发现。"""
         with tempfile.TemporaryDirectory() as temporary_directory:
-            other_algorithm_root = Path(temporary_directory) / "other_alg"
+            other_algorithm_root = Path(temporary_directory) / "alg"
             entry_directory = other_algorithm_root / "directory-alg" / "infer"
             entry_directory.mkdir(parents=True)
             (entry_directory / "scheduler.py").write_text(
@@ -36,11 +36,34 @@ class StrategyImportPolicyTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with patch.object(
-                algorithm_interface, "OTHER_ALGORITHM_ROOT", other_algorithm_root
+                algorithm_interface, "ALGORITHM_ROOT", other_algorithm_root
             ):
                 discovered = algorithm_interface.discover_other_algorithms()
 
         self.assertEqual([item["id"] for item in discovered], ["directory-alg"])
+
+    def test_discovers_standard_algorithms_below_algorithm_root(self) -> None:
+        """后端应按当前目录契约发现算法，不依赖开发机上的可选交付物。"""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            algorithm_root = Path(temporary_directory) / "alg"
+            entry = algorithm_root / "sample" / "src" / "infer" / "scheduler.py"
+            entry.parent.mkdir(parents=True)
+            entry.write_text(
+                "def init(data):\n    return None\n"
+                "def update(data):\n    return {'MoveList': []}\n",
+                encoding="utf-8",
+            )
+            with patch.object(
+                algorithm_interface,
+                "ALGORITHM_ROOT",
+                algorithm_root,
+            ):
+                algorithms = algorithm_interface.discover_other_algorithms()
+
+        self.assertEqual(1, len(algorithms))
+        self.assertEqual("sample", algorithms[0]["id"])
+        self.assertEqual("other_alg:sample", algorithms[0]["strategy"])
+        self.assertEqual("src/infer/scheduler.py", algorithms[0]["entry"])
 
     def test_register_endpoint_is_not_available(self) -> None:
         """旧的前端直传接口必须返回 404，且不能重新登记算法。"""

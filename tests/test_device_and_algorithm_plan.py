@@ -19,7 +19,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app.backend.application as config_server
-import app.backend.algorithms.interface as algorithm_interface
 from app.backend.execution.plan_builder import _runtime_clean, build_process_recipes
 from app.backend.application import (
     BuildState,
@@ -88,29 +87,6 @@ class ConfigEditorDeviceTests(unittest.TestCase):
         recording = _device_recording()
         recording[0]["Info"]["Routes"] = {"Legacy": {}}
         self.assertNotIn("Routes", extract_init_data(recording))
-
-    def test_discovers_standard_algorithms_below_other_alg(self) -> None:
-        """后端应按当前目录契约发现算法，不依赖开发机上的可选交付物。"""
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            algorithm_root = Path(temporary_directory) / "other_alg"
-            entry = algorithm_root / "sample" / "src" / "infer" / "scheduler.py"
-            entry.parent.mkdir(parents=True)
-            entry.write_text(
-                "def init(data):\n    return None\n"
-                "def update(data):\n    return {'MoveList': []}\n",
-                encoding="utf-8",
-            )
-            with patch.object(
-                algorithm_interface,
-                "OTHER_ALGORITHM_ROOT",
-                algorithm_root,
-            ):
-                algorithms = algorithm_interface.discover_other_algorithms()
-
-        self.assertEqual(1, len(algorithms))
-        self.assertEqual("sample", algorithms[0]["id"])
-        self.assertEqual("other_alg:sample", algorithms[0]["strategy"])
-        self.assertEqual("src/infer/scheduler.py", algorithms[0]["entry"])
         self.assertIn("Robots", self.device)
         self.assertIn("PM1", self.device["Stations"])
         self.assertIn("LP1", self.device["Stations"])

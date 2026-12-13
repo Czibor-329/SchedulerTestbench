@@ -1,6 +1,6 @@
 """在隔离进程中运行平台、算法和前端测试套件。
 
-父仓库与 ``alg`` 子仓库都包含顶层 ``tests`` 包，不能交给同一个 pytest
+父仓库与 ``alg/`` 下各算法包都包含顶层 ``tests`` 包，不能交给同一个 pytest
 进程收集。本入口保持各自工作目录和导入路径，并在临时目录编译前端测试入口，
 避免测试依赖仓库中可能过期的构建产物。
 """
@@ -18,6 +18,7 @@ from typing import Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 ALGORITHM_ROOT = ROOT / "alg"
+DEFAULT_ALGORITHM = "search-tree"
 FRONTEND_ROOT = ROOT / "app" / "frontend"
 DEFAULT_SUITES = ("platform", "algorithm", "frontend")
 AVAILABLE_SUITES = (*DEFAULT_SUITES, "solo25")
@@ -61,7 +62,12 @@ def _run_pytest(
     if fail_fast:
         command.append("-x")
     command.extend(extra_arguments)
-    import_paths = (suite_root, ROOT) if suite_root == ALGORITHM_ROOT else (ROOT,)
+    import_paths = [suite_root]
+    if suite_root == ALGORITHM_ROOT / "Solo25":
+        # Solo25 复用独立的 Cycle 引擎，保持与搜索子进程相同的导入顺序。
+        import_paths.append(Path(os.environ.get("CT_SOLO25_ENGINE_ROOT", ALGORITHM_ROOT / "cycle")).resolve())
+    if suite_root != ROOT:
+        import_paths.append(ROOT)
     return _run(command, cwd=suite_root, environment=_python_environment(*import_paths))
 
 
@@ -156,6 +162,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=AVAILABLE_SUITES,
         help="只运行指定套件；可重复传入，默认运行全部",
     )
+    parser.add_argument("--algorithm", help="指定 alg 下带 tests 的一级目录，默认 search-tree")
     parser.add_argument("--collect-only", action="store_true", help="仅收集 Python 测试")
     parser.add_argument("--fail-fast", action="store_true", help="每个套件首个失败后停止")
     parser.add_argument(
@@ -164,38 +171,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="传给 pytest 的附加参数，放在 -- 之后",
     )
     arguments = parser.parse_args(argv)
-    suites = tuple(arguments.suite or DEFAULT_SUITES)
+    suites = tuple(arguments.suite or (("algorithm",) if arguments.algorithm else DEFAULT_SUITES))
+    if arguments.algorithm and "algorithm" not in suites:
+        parser.error("--algorithm 只能用于 algorithm 套件")
     extra_arguments = list(arguments.pytest_arguments)
     if extra_arguments[:1] == ["--"]:
         extra_arguments = extra_arguments[1:]
 
     results: list[tuple[str, int]] = []
     for suite in suites:
-        if suite == "platform":
+        if suite != "frontend":
+            suite_root = ROOT
+            if suite in ("algorithm", "solo25"):
+                name = "Solo25" if suite == "solo25" else arguments.algorithm or DEFAULT_ALGORITHM
+                # 仅接收真实一级目录名，避免把其它路径传给 pytest。
+                if not ALGORITHM_ROOT.is_dir() or not any(
+                    path.name == name and (path / "tests").is_dir()
+                    for path in ALGORITHM_ROOT.iterdir()
+                ):
+                    parser.error(f"alg 下找不到带 tests 的算法目录：{name}")
+                suite_root = ALGORITHM_ROOT / name
             code = _run_pytest(
-                ROOT,
+                suite_root,
                 collect_only=arguments.collect_only,
                 fail_fast=arguments.fail_fast,
                 extra_arguments=extra_arguments,
             )
-        elif suite == "algorithm":
-            code = _run_pytest(
-                ALGORITHM_ROOT,
-                collect_only=arguments.collect_only,
-                fail_fast=arguments.fail_fast,
-                extra_arguments=extra_arguments,
-            )
-        elif suite == "solo25":
-            # 独立算法复用 Cycle 内核；单独进程避免平台和算法的 src/tests 命名冲突。
-            solo_root = ROOT.parent / "solo25"
-            cycle_root = ROOT.parent / "cycle"
-            command = [sys.executable, "-m", "pytest", "tests", "-q", *extra_arguments]
-            if arguments.collect_only:
-                command.append("--collect-only")
-            if arguments.fail_fast:
-                command.append("-x")
-            code = _run(command, cwd=solo_root,
-                environment=_python_environment(solo_root, cycle_root, ROOT))
         elif arguments.collect_only:
             print("前端 Node 测试不支持 --collect-only，已跳过。")
             code = 0

@@ -46,16 +46,10 @@ if str(ROOT) in sys.path:
     sys.path.remove(str(ROOT))
 sys.path.insert(0, str(ROOT))
 
-# Cycle 实现位于同级的 cycle 独立仓库，部署时可通过
-# CT_ALGORITHM_ROOT 指向任意独立检出的算法仓库。算法仓库是可选依赖：
-# 交付环境可以只部署 other_alg 下的标准算法包。
-ALGORITHM_ROOT = Path(
-    os.environ.get("CT_ALGORITHM_ROOT", str(ROOT.parent / "cycle"))
-).expanduser().resolve()
-ALGORITHM_REPOSITORY_PRESENT = (
-    (ALGORITHM_ROOT / "src" / "api.py").is_file()
-    and (ALGORITHM_ROOT / "src").is_dir()
-)
+# 内置 Cycle 与其它算法共享部署根目录，缺少 Cycle 时仍可启动平台。
+from app.backend.algorithms.interface import CYCLE_ROOT
+
+ALGORITHM_REPOSITORY_PRESENT = (CYCLE_ROOT / "src" / "api.py").is_file()
 # 仅检查公开入口是否存在；算法代码在隔离会话中按需加载。
 BUILTIN_ALGORITHM_AVAILABLE = ALGORITHM_REPOSITORY_PRESENT
 BUILTIN_ALGORITHM_IMPORT_ERROR = ""
@@ -185,10 +179,10 @@ VIEWER_PATH = FRONTEND_DIR / "movelist_gantt_viewer.html"
 DOCUMENTATION_PAGE_PATH = FRONTEND_DIR / "documentation.html"
 ROUTE_EDITOR_LOGIC_PATH = FRONTEND_DIR / "route_editor_logic.js"
 FRONTEND_ASSET_DIR = FRONTEND_DIR / "assets"
-BUILTIN_ALGORITHM_CATALOG_PATH = ALGORITHM_ROOT / "algorithms.json"
+BUILTIN_ALGORITHM_CATALOG_PATH = CYCLE_ROOT / "algorithms.json"
 ALGORITHM_CATALOG_SCHEMA_VERSION = 1
 WORKSPACE_STORE_PATH = DATA_DIR / "datasets"
-LEGACY_WORKSPACE_STORE_PATH = ALGORITHM_ROOT / "results" / "config_editor_workspaces.json"
+LEGACY_WORKSPACE_STORE_PATH = CYCLE_ROOT / "results" / "config_editor_workspaces.json"
 RESULT_EXPORT_DIR = EXPORT_DIR / "results"
 LOG_EXPORT_DIR = EXPORT_DIR / "logs"
 RUN_EXPORT_DIR = EXPORT_DIR / "runs"
@@ -281,9 +275,9 @@ def discover_builtin_algorithms() -> List[Dict[str, Any]]:
             raise ValueError(f"{algorithm_id}.requiredFiles 必须是非空路径字符串数组")
         missing_files: List[str] = []
         for path in required_files:
-            resolved_path = (ALGORITHM_ROOT / path).resolve()
+            resolved_path = (CYCLE_ROOT / path).resolve()
             try:
-                resolved_path.relative_to(ALGORITHM_ROOT)
+                resolved_path.relative_to(CYCLE_ROOT)
             except ValueError as error:
                 raise ValueError(
                     f"{algorithm_id}.requiredFiles 只能引用算法仓库内文件：{path}"

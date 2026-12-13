@@ -1,10 +1,7 @@
-"""``other_alg`` 标准算法包的发现及调度、回放动作接口调用边界。
+"""从 alg 的一级目录发现算法，每个目录只选择一个标准 Python 入口。
 
-外部策略只能由服务扫描 ``alg/other_alg`` 下的目录包获得。算法包既可以
-保留交付目录中的 ``CT/infer`` 层，也可以把 ``infer``、``ropn_sa`` 和
-``config`` 直接放在算法目录下。所有调用都在独占会话中执行，切换算法时
-会清理上一算法的同名 Python 模块。``get_replay_actions`` 是可选接口，缺失
-时明确返回 ``None``。
+cycle 使用内置策略 ID，其余目录沿用 other_alg: 前缀。独占会话隔离同名
+Python 模块和导入路径，未实现 get_replay_actions 的算法返回 None。
 """
 
 from __future__ import annotations
@@ -27,14 +24,20 @@ EXTERNAL_ENTRY_RELATIVE_PATH = Path("CT") / "infer" / "scheduler.py"
 PACKAGED_ENTRY_RELATIVE_PATH = Path("infer") / "scheduler.py"
 # 公司端按 ``src.infer.scheduler`` 约定的交付布局（如 HeteroGraph）。
 SRC_ENTRY_RELATIVE_PATH = Path("src") / "infer" / "scheduler.py"
+API_ENTRY_RELATIVE_PATH = Path("src") / "api.py"
+# 发现和实际导入共享优先级，保留已有交付包的入口选择。
+ENTRY_MODULES = {
+    EXTERNAL_ENTRY_RELATIVE_PATH: "CT.infer.scheduler",
+    PACKAGED_ENTRY_RELATIVE_PATH: "CT.infer.scheduler",
+    SRC_ENTRY_RELATIVE_PATH: "src.infer.scheduler",
+    API_ENTRY_RELATIVE_PATH: "src.api",
+}
 # 文件位于 ``app/backend/algorithms``，向上三级才是仓库根目录。
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ALGORITHM_ROOT = Path(
     os.environ.get("CT_ALGORITHM_ROOT", str(PROJECT_ROOT / "alg"))
 ).expanduser().resolve()
-# 外部交付包默认保留在平台 alg/other_alg，与同级 Cycle 源码仓库独立。
-# 显式设置 CT_ALGORITHM_ROOT 时，仍沿用其 other_alg 子目录的部署约定。
-OTHER_ALGORITHM_ROOT = ALGORITHM_ROOT / "other_alg"
+CYCLE_ROOT = ALGORITHM_ROOT / "cycle"
 OTHER_ALGORITHM_STRATEGY_PREFIX = "other_alg:"
 ALGORITHM_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -82,66 +85,52 @@ def algorithm_revision(root: Path) -> str:
     return digest.hexdigest()
 
 
-def discover_other_algorithms() -> list[JsonObject]:
-    """扫描 ``other_alg`` 一级子目录并返回可供前端选择的标准算法。
+def _package_entries() -> Iterator[tuple[Path, Path]]:
+    """按目录名列出每个包的首选入口，避免调度时读取其他包的模型。"""
+    if not ALGORITHM_ROOT.is_dir():
+        return
+    for root in sorted(ALGORITHM_ROOT.iterdir(), key=lambda path: path.name.casefold()):
+        if root.name.casefold() == "cycle":
+            continue
+        if not ALGORITHM_ID_PATTERN.fullmatch(root.name) or not root.is_dir():
+            continue
+        for entry in ENTRY_MODULES:
+            if (root / entry).is_file():
+                yield root, entry
+                break
 
-    每个算法目录必须包含 ``CT/infer/scheduler.py``、``infer/scheduler.py``
-    或 ``src/infer/scheduler.py`` 之一，目录名同时作为稳定算法 ID。
+
+def discover_other_algorithms() -> list[JsonObject]:
+    """扫描 ``alg`` 一级子目录并返回可供前端选择的标准算法。
+
+    每个算法目录必须包含 ``CT/infer/scheduler.py``、``infer/scheduler.py``、
+    ``src/infer/scheduler.py`` 或 ``src/api.py`` 之一，目录名同时作为稳定算法 ID。
 
     每次调用都重新扫描目录；新增或删除算法包后刷新前端即可看到最新列表。
     """
-    if not OTHER_ALGORITHM_ROOT.is_dir():
-        algorithms: list[JsonObject] = []
-    else:
-        algorithms = []
-        for root in sorted(
-            (path for path in OTHER_ALGORITHM_ROOT.iterdir() if path.is_dir()),
-            key=lambda path: path.name.casefold(),
-        ):
-            if not ALGORITHM_ID_PATTERN.fullmatch(root.name):
-                continue
-            entry_path = next(
-                (
-                    root / relative_path
-                    for relative_path in (
-                        EXTERNAL_ENTRY_RELATIVE_PATH,
-                        PACKAGED_ENTRY_RELATIVE_PATH,
-                        SRC_ENTRY_RELATIVE_PATH,
-                    )
-                    if (root / relative_path).is_file()
-                ),
-                None,
-            )
-            if entry_path is None:
-                continue
-            algorithms.append({
-                "id": root.name,
-                "name": root.name,
-                "strategy": f"{OTHER_ALGORITHM_STRATEGY_PREFIX}{root.name}",
-                "path": str(root.resolve()),
-                "entry": str(entry_path.relative_to(root).as_posix()),
-                "available": True,
-                "revision": algorithm_revision(root),
-            })
-    return algorithms
+    return [
+        {
+            "id": root.name,
+            "name": root.name,
+            "strategy": f"{OTHER_ALGORITHM_STRATEGY_PREFIX}{root.name}",
+            "path": str(root.resolve()),
+            "entry": entry.as_posix(),
+            "available": True,
+            "revision": algorithm_revision(root),
+        }
+        for root, entry in _package_entries()
+    ]
 
 
-def _selected_entry() -> Path:
-    """返回当前会话选定的 ``other_alg`` 算法根目录。"""
+def _selected_entry() -> tuple[Path, str]:
+    """返回当前会话选定的 ``alg`` 算法根目录和入口模块名。"""
     algorithm_id = getattr(_ACTIVE_ALGORITHM, "algorithm_id", None)
     if not algorithm_id:
         raise RuntimeError("调用标准算法前必须指定 other_alg 算法 ID")
-    item = next(
-        (
-            discovered
-            for discovered in discover_other_algorithms()
-            if str(discovered["id"]).casefold() == str(algorithm_id).casefold()
-        ),
-        None,
-    )
-    if item is None:
-        raise RuntimeError(f"other_alg 中找不到标准算法包：{algorithm_id}")
-    return Path(str(item["path"])).resolve()
+    for root, entry in _package_entries():
+        if root.name.casefold() == algorithm_id.casefold():
+            return root.resolve(), ENTRY_MODULES[entry]
+    raise RuntimeError(f"算法根目录中找不到标准算法包：{algorithm_id}")
 
 
 def _module_belongs_to_root(module: ModuleType, root: Path) -> bool:
@@ -167,7 +156,7 @@ def _unload_previous_algorithm(entry_path: Path) -> None:
     # ``src`` 布局（``src/infer/scheduler.py``）：算法创建的顶层 ``src``
     # 包已按文件路径卸载，只需移除加载时追加的算法目录。
     # 无 __file__ 的算法 namespace 包在这里整包清理，防止残留。
-    if (entry_path / SRC_ENTRY_RELATIVE_PATH).is_file():
+    if any((entry_path / path).is_file() for path in (SRC_ENTRY_RELATIVE_PATH, API_ENTRY_RELATIVE_PATH)):
         src_module = sys.modules.get("src")
         if src_module is not None and getattr(src_module, "__path__", None):
             algorithm_src_text = str(entry_path / "src")
@@ -232,7 +221,7 @@ def _unload_conflicting_src_infer_modules(entry_path: Path) -> None:
     ``src`` 顶层包可能被内置算法占用，且 Python 会直接复用已缓存的
     ``src.infer.scheduler``，不会因 ``src.__path__`` 更新而重新查找入口。
     保留顶层 ``src`` 以免影响内置模块，只清理其 infer 子树，让公司端入口
-    始终从当前 ``other_alg/<算法名>/src`` 加载。
+    始终从当前 ``alg/<算法名>/src`` 加载。
     """
     algorithm_src_root = entry_path / "src"
     for module_name, module in list(sys.modules.items()):
@@ -282,9 +271,11 @@ def _restore_namespace_modules(snapshot: Mapping[str, ModuleType]) -> None:
 def _load_entry_module() -> ModuleType:
     """加载当前标准算法入口；目录内代码变化后自动卸载并重新导入。"""
     global _ENTRY_MODULE, _ENTRY_ROOT, _ENTRY_REVISION
-    entry_path = (Path(os.environ.get("CT_ALGORITHM_ROOT", str(PROJECT_ROOT.parent / "cycle"))).expanduser().resolve()
-                  if getattr(_ACTIVE_ALGORITHM, "algorithm_id", None) == "__cycle__" else _selected_entry())
-    cycle_entry = getattr(_ACTIVE_ALGORITHM, "algorithm_id", None) == "__cycle__"
+    if getattr(_ACTIVE_ALGORITHM, "algorithm_id", None) == "__cycle__":
+        entry_path = CYCLE_ROOT
+        module_name = "src.api"
+    else:
+        entry_path, module_name = _selected_entry()
     revision = algorithm_revision(entry_path)
     if (
         _ENTRY_MODULE is not None
@@ -300,31 +291,21 @@ def _load_entry_module() -> ModuleType:
     _ENTRY_REVISION = None
     _purge_algorithm_bytecode(entry_path)
 
-    # 入口布局优先级与 discover_other_algorithms 保持一致：
-    # CT/infer/scheduler.py 与 infer/scheduler.py 都通过 CT.infer.scheduler
-    # 导入（后者由 _prepare_ct_namespace 合成 CT 命名空间）；src/infer/
-    # scheduler.py 布局直接按公司端约定的 src.infer.scheduler 导入。
-    use_src_layout = (
-        not (entry_path / EXTERNAL_ENTRY_RELATIVE_PATH).is_file()
-        and not (entry_path / PACKAGED_ENTRY_RELATIVE_PATH).is_file()
-        and (entry_path / SRC_ENTRY_RELATIVE_PATH).is_file()
-    )
     search_roots = [entry_path]
     if (entry_path / "CT").is_dir():
         search_roots.insert(0, entry_path / "CT")
     for search_root in reversed(search_roots):
         search_root_text = str(search_root)
-        if search_root_text not in sys.path:
-            sys.path.insert(0, search_root_text)
-    if use_src_layout:
+        if search_root_text in sys.path:
+            sys.path.remove(search_root_text)
+        sys.path.insert(0, search_root_text)
+    if module_name.startswith("src."):
         _prepare_src_namespace(entry_path)
         _unload_conflicting_src_infer_modules(entry_path)
-    elif not cycle_entry:
+    else:
         _prepare_ct_namespace(entry_path)
     importlib.invalidate_caches()
-    module = importlib.import_module(
-        "src.api" if cycle_entry else "src.infer.scheduler" if use_src_layout else "CT.infer.scheduler"
-    )
+    module = importlib.import_module(module_name)
     module_path = Path(str(getattr(module, "__file__", ""))).resolve()
     if entry_path not in module_path.parents:
         raise RuntimeError(f"标准算法入口加载路径异常：{module_path}")
@@ -358,6 +339,7 @@ def session(algorithm_id: str) -> Iterator[None]:
         _ACTIVE_ALGORITHM.algorithm_id = algorithm_id
         _ACTIVE_ALGORITHM.batch_sequence = 0
         _ACTIVE_ALGORITHM.notification_sequence = 0
+        original_path = sys.path.copy()
         namespace_snapshot = _capture_namespace_modules()
         _restore_namespace_modules({})
         try:
@@ -368,12 +350,13 @@ def session(algorithm_id: str) -> Iterator[None]:
             _ENTRY_MODULE = None
             _ENTRY_ROOT = None
             _ENTRY_REVISION = None
+            sys.path[:] = original_path
             _restore_namespace_modules(namespace_snapshot)
             _ACTIVE_ALGORITHM.algorithm_id = previous
 
 
 def init(init_data: Union[str, Mapping[str, Any]]) -> None:
-    """调用当前算法的 ``CT.infer.scheduler.init`` 初始化设备拓扑。"""
+    """调用当前算法的 ``init`` 初始化设备拓扑。"""
     _load_entry_module().init(_json_text(init_data))
 
 

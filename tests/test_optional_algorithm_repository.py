@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class OptionalAlgorithmRepositoryTests(unittest.TestCase):
-    """覆盖无 alg、独立 other_alg 和轻量多轮协议三种交付场景。"""
+    """覆盖无 alg、独立算法和轻量多轮协议三种交付场景。"""
 
     def _run_isolated_server_script(
         self,
@@ -25,10 +25,10 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
     ) -> subprocess.CompletedProcess[str]:
         """在新进程中屏蔽本地 alg，并执行一段服务端断言脚本。
 
-        ``other_alg`` 根目录由参数指向临时目录，测试不会读取真实算法包。
+        算法根目录由参数指向临时目录，测试不会读取真实算法包。
         """
         environment = os.environ.copy()
-        environment["CT_ALGORITHM_ROOT"] = str(packaged_root.parent)
+        environment["CT_ALGORITHM_ROOT"] = str(packaged_root)
         # 屏蔽本机代理：测试直连 127.0.0.1，避免 HTTP_PROXY 等环境变量
         # 把 /api/health 请求转发到代理端口导致 502。
         environment["NO_PROXY"] = "*"
@@ -48,7 +48,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary_root = Path(temporary_directory)
             algorithm_root = temporary_root / "alg"
-            source_root = algorithm_root / "src"
+            source_root = algorithm_root / "cycle" / "src"
             (source_root / "schedule").mkdir(parents=True)
             (source_root / "__init__.py").write_text("", encoding="utf-8")
             (source_root / "api.py").write_text(
@@ -59,9 +59,9 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
                 "def session():\n    yield\n",
                 encoding="utf-8",
             )
-            # 真实冲突包位于 alg/other_alg 内；仅判断模块是否在
-            # ALGORITHM_ROOT 下会把它误认为内置 alg/src。
-            external_root = algorithm_root / "other_alg" / "framework"
+            # 真实冲突包位于 alg 内；仅判断模块是否在
+            # ALGORITHM_ROOT 下会把它误认为内置 alg/cycle/src。
+            external_root = algorithm_root / "framework"
             external_src = external_root / "src"
             external_src.mkdir(parents=True)
             (external_src / "__init__.py").write_text(
@@ -87,6 +87,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
 
                         import app.backend.application as server
                         assert server.BUILTIN_ALGORITHM_AVAILABLE is True
+                        assert server.discover_other_algorithms() == []
                         assert server.BUILTIN_ALGORITHM_IMPORT_ERROR == ""
                         from app.backend.algorithms import interface
                         with interface.session("__cycle__"):
@@ -112,7 +113,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
     def test_server_imports_without_any_algorithm(self) -> None:
         """算法目录为空时服务端模块应正常导入，并把内置策略标为不可用。"""
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             packaged_root.mkdir()
             completed = self._run_isolated_server_script(
                 """
@@ -158,9 +159,9 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
         )
 
     def test_discovers_standalone_packaged_algorithm(self) -> None:
-        """独立 other_alg 目录不依赖完整算法仓库即可参与动态发现。"""
+        """独立算法目录不依赖完整算法仓库即可参与动态发现。"""
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             entry = packaged_root / "Delivered" / "infer" / "scheduler.py"
             entry.parent.mkdir(parents=True)
             entry.write_text(
@@ -203,7 +204,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
         再回退到相对导入 ``.function``；两种写法都必须在平台下可用。
         """
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             algorithm_root = packaged_root / "SrcAlgo"
             src_infer = algorithm_root / "src" / "infer"
             src_infer.mkdir(parents=True)
@@ -257,11 +258,11 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
         """平台已加载内置 src 包时，src 布局算法仍可加载且互不干扰。
 
         真实平台启动即 ``from src.compiler import …`` 占用顶层 ``src`` 包名
-        （alg/src）；算法目录的 src/ 通过调整 ``src.__path__`` 参与解析，
+        （alg/cycle/src）；算法目录的 src/ 通过调整 ``src.__path__`` 参与解析，
         不能替换或删除平台 src 包对象。
         """
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             src_infer = packaged_root / "SrcAlgo" / "src" / "infer"
             src_infer.mkdir(parents=True)
             (packaged_root / "SrcAlgo" / "src" / "__init__.py").write_text(
@@ -298,7 +299,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
                 import types
                 from pathlib import Path
 
-                # 模拟平台内置算法：启动即占用顶层 src 包（alg/src）。
+                # 模拟平台内置算法：启动即占用顶层 src 包（alg/cycle/src）。
                 with tempfile.TemporaryDirectory() as fake_alg_text:
                     fake_src = Path(fake_alg_text) / "src"
                     fake_infer = fake_src / "infer"
@@ -332,14 +333,14 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
                         assert loaded_scheduler is not stale_scheduler
                         assert Path(loaded_scheduler.__file__).resolve().is_relative_to(
                             Path(os.environ["CT_ALGORITHM_ROOT"])
-                            / "other_alg" / "SrcAlgo"
+                            / "SrcAlgo"
                         )
                     # 平台 src 包对象与原始路径条目必须保留。
                     assert sys.modules["src"] is platform_src
                     assert sys.modules["src.infer.scheduler"] is stale_scheduler
                     algorithm_src_text = str(
                         Path(os.environ["CT_ALGORITHM_ROOT"])
-                        / "other_alg" / "SrcAlgo" / "src"
+                        / "SrcAlgo" / "src"
                     )
                     assert algorithm_src_text not in sys.modules["src"].__path__
                     assert str(fake_src) in sys.modules["src"].__path__
@@ -362,7 +363,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
     def test_switching_away_from_src_layout_unloads_src_package(self) -> None:
         """从 src 布局算法切换到普通布局后，sys.modules 不留 src 残留。"""
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             src_infer = packaged_root / "SrcAlgo" / "src" / "infer"
             src_infer.mkdir(parents=True)
             (packaged_root / "SrcAlgo" / "src" / "__init__.py").write_text(
@@ -423,7 +424,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
     def test_packaged_runtime_builds_recompute_facts(self) -> None:
         """轻量运行时应按时间线生成通知、删除尾段并拼接代次历史。"""
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             packaged_root.mkdir()
             completed = self._run_isolated_server_script(
                 """
@@ -518,7 +519,7 @@ class OptionalAlgorithmRepositoryTests(unittest.TestCase):
     def test_packaged_runtime_keeps_completed_dummy_port_inventory(self) -> None:
         """轻量运行时只能卸载真实 LoadPort 成品，不能删除已回港 Dummy。"""
         with tempfile.TemporaryDirectory() as temporary_directory:
-            packaged_root = Path(temporary_directory) / "other_alg"
+            packaged_root = Path(temporary_directory) / "alg"
             packaged_root.mkdir()
             completed = self._run_isolated_server_script(
                 """
